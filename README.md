@@ -1,0 +1,70 @@
+# BambuCam-HaYTooL
+
+**Bambu Lab P1S / P1P / A1 / A1 mini** yazıcı kamerasını **Bambu Studio'yu açmadan** ve **LAN-Only modunu etkinleştirmeden** tarayıcıdan izlemek için hafif, tek dosya (`.exe`) Windows aracı.
+
+> **English summary:** Lightweight standalone Windows `.exe` (pure Python stdlib) to view Bambu Lab P1S/P1P/A1/A1 mini chamber camera feeds in your browser without opening Bambu Studio or enabling LAN-Only mode. Connects directly over local TLS port `6000` and serves an MJPEG stream on `http://127.0.0.1:8765/`.
+
+## Özellikler
+
+- **Bambu Studio gerekmez, LAN-Only modu gerekmez:** Yazıcının yerel ağdaki `6000` (TLS) kamera portuna doğrudan bağlanır.
+- **Tek dosya `.exe`:** Kurulum gerektirmez, indirip çift tıklamanız yeterli.
+- **Web Kurulum & Ayarlar paneli:** İlk açılışta IP ve erişim kodunu tarayıcıdan girebilirsiniz. Bilgisayarda Bambu Studio kuruluysa **"Bambu Studio'dan Bul"** butonu erişim kodunu `%APPDATA%\BambuStudio\BambuStudio.conf` dosyasından salt okunur olarak tek tıkla çeker.
+- **Sıfır dış bağımlılık:** Kaynak kod yalnızca Python standart kütüphanesini kullanır.
+- **Tarayıcı araçları:** 180° döndürme (hafızada tutulur), tek tıkla anlık kare indirme (`/frame.jpg`), tam ekran modu ve canlı bağlantı/FPS göstergesi.
+
+## Hızlı Başlangıç (`.exe`)
+
+1. [Releases](../../releases) sayfasından `BambuCam.exe` dosyasını indirin ve bir klasöre koyun.
+2. `BambuCam.exe` dosyasına çift tıklayın — tarayıcı otomatik olarak `http://127.0.0.1:8765/` adresinde açılır.
+3. İlk açılışta açılan **Yazıcı Ayarları** penceresine yazıcınızın yerel IP adresini yazın:
+   - **IP adresi:** Yazıcı ekranında `Ayarlar → WLAN` bölümünde görünür (ör. `192.168.1.45`).
+   - **Erişim Kodu (Access Code):** Yazıcı ekranında görünür veya **"Bambu Studio'dan Bul"** ile otomatik doldurulur.
+4. **Kaydet ve Bağlan**'a tıklayın. Ayarlar `BambuCam.exe` ile aynı klasördeki `config.json` dosyasına kaydedilir ve yayın anında başlar.
+
+## Python ile Çalıştırma (Kaynak Koddan)
+
+Python 3.10+ kuruluysa ek paket yüklemeden doğrudan çalıştırabilirsiniz:
+
+```bat
+python bambu_cam.py
+```
+
+veya `izle.cmd` dosyasına çift tıklayın.
+
+### Komut Satırı Seçenekleri
+
+| Parametre | Açıklama |
+|---|---|
+| `--ip 192.168.1.45` | Yazıcı IP adresini doğrudan verir |
+| `--access-code 12345678` | Erişim kodunu doğrudan verir (veya `BAMBU_ACCESS_CODE` ortam değişkeni) |
+| `--serial 01P0...` | `BambuStudio.conf` içinde birden fazla yazıcı varsa hangisinin kodunun alınacağını seçer |
+| `--bind 0.0.0.0` | Aynı ağdaki telefon/tabletten de izlemek için (`http://<pc-ip>:8765/`) |
+| `--http-port 8765` | Yerel web sunucusu portu (varsayılan `8765`) |
+| `--snapshot kare.jpg` | Tek bir JPEG karesi yakalayıp kaydeder ve çıkar |
+| `--no-browser` | Tarayıcıyı otomatik açmaz |
+| `--debug` | Her kare için boyut/sayı logu yazar |
+
+## Nasıl Çalışır?
+
+- Bambu Lab P1S / P1P / A1 / A1 mini modelleri RTSP yerine **TCP/TLS 6000** portu üzerinden özel "chamber image" protokolü ile JPEG kareleri gönderir.
+- Bağlantı kurulduğunda `bblp` kullanıcısı ve erişim kodu ile 80 baytlık kimlik doğrulama paketi gönderilir; ardından her kare 16 baytlık başlık + JPEG verisi olarak okunup `http://127.0.0.1:8765/stream.mjpeg` üzerinden sunulur.
+- P1S kamerası donanım sınırı gereği yaklaşık **0.7 fps** (~1,4 sn/kare) hızında güncellenir.
+
+## Bilinen Sınırlar & Güvenlik
+
+- Yazıcı kamerası aynı anda **tek izleyici** kabul eder. Bambu Studio'da canlı görüntü açıkken bağlantı kurulamazsa Studio'yu kapatın.
+- Varsayılan olarak sunucu yalnızca `127.0.0.1` (bu bilgisayar) üzerinde dinler. `--bind 0.0.0.0` kullanıldığında ayar uç noktaları (`/api/config`, `/api/detect`) yine yalnızca yerel bilgisayardan kabul edilir, ancak yayın aynı ağdaki cihazlara açılır.
+- `config.json` dosyanız yazıcınızın erişim kodunu içerir; kimseyle paylaşmayın.
+
+## Kaynak Koddan `.exe` Derleme
+
+```bat
+pip install pyinstaller
+pyinstaller --onefile --name BambuCam bambu_cam.py
+```
+
+Çıktı: `dist\BambuCam.exe`
+
+## Lisans
+
+[MIT](LICENSE)
