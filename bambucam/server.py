@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
 
 from . import WEB_DIR, __version__
 from .camera import CameraManager, FrameStore
@@ -16,6 +18,21 @@ STATIC_ASSETS = {
     "/static/style.css": ("style.css", "text/css; charset=utf-8"),
     "/static/app.js": ("app.js", "application/javascript; charset=utf-8"),
 }
+
+CSP_HEADER = (
+    "default-src 'self'; "
+    "img-src 'self' data: blob:; "
+    "style-src 'self'; "
+    "script-src 'self'; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'"
+)
+
+
+@functools.lru_cache(maxsize=16)
+def _load_static_asset(filename: str) -> bytes:
+    return (WEB_DIR / filename).read_bytes()
 
 
 class ViewerHandler(BaseHTTPRequestHandler):
@@ -30,11 +47,31 @@ class ViewerHandler(BaseHTTPRequestHandler):
         host = self.client_address[0] if self.client_address else ""
         return host in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
+    def _is_valid_ui_post(self) -> bool:
+        """CSRF korumasi: yerel istemci + ozel UI basligi + ayni origin kontrolu."""
+        if not self._is_local_client():
+            return False
+        if self.headers.get("X-BambuCam-UI") != "1":
+            return False
+        origin = self.headers.get("Origin")
+        if origin:
+            parsed = urlparse(origin)
+            if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+                return False
+        return True
+
+    def _send_security_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", CSP_HEADER)
+
     def _send(self, code: int, body: bytes, content_type: str) -> None:
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self._send_security_headers()
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -49,9 +86,8 @@ class ViewerHandler(BaseHTTPRequestHandler):
         )
 
     def _serve_static(self, filename: str, content_type: str) -> None:
-        asset_path = WEB_DIR / filename
         try:
-            data = asset_path.read_bytes()
+            data = _load_static_asset(filename)
         except OSError:
             self._send(500, b"web varligi okunamadi", "text/plain; charset=utf-8")
             return
@@ -82,14 +118,14 @@ class ViewerHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
-        if not self._is_local_client():
-            self._send_json(403, {"error": "Ayar degisikligi yalnizca yerel bilgisayardan yapilabilir."})
+        if not self._is_valid_ui_post():
+            self._send_json(403, {"error": "Yetkisiz veya yerel olmayan ayar istegi engellendi."})
             return
 
         if path == "/api/detect":
             entries, source_path = read_all_access_codes_from_conf()
             printers = [{"serial": s, "access_code": c} for s, c in entries.items()]
-            self._send_json(200, {"ok": True, "source": source_path, "printers": printers})
+            self._send_json(200, {"ok": True, "source": bool(source_path), "printers": printers})
             return
 
         if path == "/api/config":
@@ -120,6 +156,7 @@ class ViewerHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
         self.send_header("Pragma", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Connection", "close")
         self.end_headers()
 

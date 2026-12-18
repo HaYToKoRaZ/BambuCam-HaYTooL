@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ipaddress
+import re
 import socket
 import threading
 import time
@@ -10,6 +12,31 @@ from pathlib import Path
 from . import __version__
 from .config import resolve_access_code, save_config
 from .protocol import CAMERA_PORT, open_camera_socket, read_frame
+
+_HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$")
+
+
+def validate_host(host: str) -> str:
+    value = host.strip()
+    if not value or len(value) > 253:
+        raise ValueError("Gecerli bir yazici IP adresi veya ana bilgisayar adi girin.")
+    try:
+        ipaddress.ip_address(value)
+        return value
+    except ValueError:
+        if _HOSTNAME_RE.match(value):
+            return value
+    raise ValueError("Gecersiz IP adresi veya ana bilgisayar adi.")
+
+
+def validate_port(port_value) -> int:
+    try:
+        port = int(port_value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Port numarasi tam sayi olmalidir.") from exc
+    if not (1 <= port <= 65535):
+        raise ValueError("Port 1 ile 65535 arasinda olmalidir.")
+    return port
 
 
 class FrameStore:
@@ -199,13 +226,21 @@ class CameraManager:
         with self.lock:
             new_cfg = dict(self.cfg)
             if "ip" in updates:
-                new_cfg["ip"] = str(updates["ip"] or "").strip()
+                try:
+                    new_cfg["ip"] = validate_host(str(updates["ip"] or ""))
+                except ValueError as exc:
+                    return False, str(exc)
             if "serial" in updates:
-                new_cfg["serial"] = str(updates["serial"] or "").strip()
-            if "port" in updates and updates["port"]:
-                new_cfg["port"] = int(updates["port"])
+                new_cfg["serial"] = str(updates["serial"] or "").strip()[:64]
+            if "port" in updates and updates["port"] not in (None, ""):
+                try:
+                    new_cfg["port"] = validate_port(updates["port"])
+                except ValueError as exc:
+                    return False, str(exc)
             if "access_code" in updates:
                 code_val = str(updates["access_code"] or "").strip()
+                if len(code_val) > 64:
+                    return False, "Erisim kodu cok uzun."
                 if code_val:
                     new_cfg["access_code"] = code_val
                     self.cli_access_code = None
@@ -227,7 +262,6 @@ class CameraManager:
                 "port": int(self.cfg.get("port") or CAMERA_PORT),
                 "has_access_code": bool(code),
                 "code_source": source,
-                "config_path": str(self.config_path),
             }
 
     def stop(self) -> None:

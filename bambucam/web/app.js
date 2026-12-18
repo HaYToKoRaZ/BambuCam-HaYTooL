@@ -87,7 +87,10 @@ $("btnToggleCode").addEventListener("click", () => {
 $("btnDetect").addEventListener("click", async () => {
   clearMsg();
   try {
-    const res = await fetch("/api/detect", { method: "POST" });
+    const res = await fetch("/api/detect", {
+      method: "POST",
+      headers: { "X-BambuCam-UI": "1" },
+    });
     const data = await res.json();
     if (!res.ok) {
       showMsg(data.error || "Otomatik tespit yapilamadi.", false);
@@ -141,7 +144,10 @@ $("btnSave").addEventListener("click", async () => {
   try {
     const res = await fetch("/api/config", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-BambuCam-UI": "1",
+      },
       body: JSON.stringify({ ip, serial, access_code }),
     });
     const data = await res.json();
@@ -193,7 +199,12 @@ async function poll() {
 }
 
 poll();
-setInterval(poll, 2000);
+setInterval(() => {
+  if (!document.hidden) poll();
+}, 2000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) poll();
+});
 
 cam.addEventListener("error", () => {
   setTimeout(() => {
