@@ -4,56 +4,229 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BambuCam HaYTooL — Bambu Lab Yerel Kamera İzleyici</title>
-  <meta name="description" content="Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını Bambu Studio açmadan ve LAN-Only modu açmadan izlemek için hafif Rust Windows uygulaması.">
+  <meta name="description" content="Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını Bambu Studio açmadan, LAN modu açmadan ve internet gerektirmeden izlemek için ~1.48 MB Rust masaüstü uygulaması.">
   <style>
-    :root { color-scheme: dark; --accent: #22c55e; --bg: #0b0f14; --card: #121821; --border: #222c3a; }
+    :root {
+      color-scheme: dark;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --bg: #070b10;
+      --surface: #0f151e;
+      --border: #1f2a38;
+      --text: #e6edf3;
+      --muted: #9aa7b4;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: #e6edf3; line-height: 1.6; }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 56px 20px; }
-    .hero { text-align: center; padding: 32px 0 40px; }
-    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(34,197,94,.16); color: #86efac; border: 1px solid rgba(34,197,94,.4); }
-    h1 { font-size: clamp(30px, 5vw, 48px); margin: 14px 0 12px; letter-spacing: -0.5px; }
-    .lead { max-width: 620px; margin: 0 auto 28px; color: #9aa7b4; font-size: 16px; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #0d1f18 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
+
+    /* Nav */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-radius: 14px;
+      background: rgba(15, 21, 30, 0.78); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); position: sticky; top: 14px; z-index: 30;
+    }
+    .nav-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; text-decoration: none; color: #fff; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+    .nav-links a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover { color: #fff; }
+
+    /* Hero */
+    .hero { text-align: center; padding: 54px 0 36px; }
+    .pill-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
+    .badge {
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--accent-soft); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.42);
+    }
+    h1 { font-size: clamp(32px, 5.4vw, 54px); margin: 0 0 14px; letter-spacing: -1px; line-height: 1.1; }
+    h1 span { color: var(--accent); }
+    .lead { max-width: 680px; margin: 0 auto 28px; color: var(--muted); font-size: 17px; }
     .cta { display: inline-flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-    .btn { padding: 11px 22px; border-radius: 9px; font-weight: 600; text-decoration: none; font-size: 14px; border: 1px solid var(--border); color: #e6edf3; background: var(--card); }
-    .btn.primary { background: #16a34a; border-color: var(--accent); color: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 28px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-    .card h3 { margin: 0 0 6px; font-size: 15px; }
-    .card p { margin: 0; font-size: 13px; color: #9aa7b4; }
-    footer { text-align: center; margin-top: 48px; font-size: 12px; color: #64748b; }
+    .btn {
+      padding: 12px 22px; border-radius: 10px; font-weight: 600; text-decoration: none;
+      font-size: 14px; border: 1px solid var(--border); color: var(--text); background: var(--surface);
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .btn:hover { border-color: #475569; transform: translateY(-1px); }
+    .btn.primary { background: var(--accent-hover); border-color: var(--accent); color: #fff; box-shadow: 0 10px 30px rgba(34, 197, 94, 0.25); }
+    .btn.primary:hover { background: #15803d; }
+
+    /* HyperFrames Promo Video Showcase */
+    .showcase {
+      margin: 34px auto 44px; max-width: 900px; border-radius: 16px; overflow: hidden;
+      border: 1px solid rgba(34, 197, 94, 0.35); background: #000;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+    }
+    .showcase video, .showcase img { display: block; width: 100%; height: auto; }
+
+    /* Stats bar */
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
+      margin: 0 0 46px;
+    }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; text-align: center;
+    }
+    .stat strong { display: block; font-size: 24px; color: var(--accent); margin-bottom: 4px; }
+    .stat span { font-size: 12.5px; color: var(--muted); }
+
+    /* Feature Grid */
+    .sec-title { text-align: center; font-size: 28px; margin: 0 0 8px; letter-spacing: -0.4px; }
+    .sec-sub { text-align: center; color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 48px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 20px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .card:hover { border-color: rgba(34, 197, 94, 0.45); transform: translateY(-2px); }
+    .card .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 6px; display: block; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; color: #fff; }
+    .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    /* Shortcuts */
+    .sc-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
+      margin-bottom: 44px;
+    }
+    .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 20px; margin-top: 14px; }
+    .sc-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; color: #cbd5e1; }
+    kbd { padding: 2px 7px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; background: #1a2330; border: 1px solid #334155; border-radius: 5px; color: #fff; }
+
+    footer { text-align: center; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 12.5px; color: #64748b; }
+    footer a { color: #94a3b8; text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <nav>
+      <a class="nav-brand" href="#">
+        <svg viewBox="0 0 64 64" width="26" height="26">
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#0d121a" stroke="#22c55e" stroke-width="3"/>
+          <circle cx="32" cy="32" r="16" fill="#102c20" stroke="#22c55e" stroke-width="3"/>
+          <circle cx="32" cy="32" r="8" fill="#080c12"/>
+          <circle cx="29" cy="29" r="2.6" fill="#dcfce7"/>
+        </svg>
+        BambuCam HaYTooL
+      </a>
+      <div class="nav-links">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#kisayollar">Kısayollar</a>
+        <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a>
+      </div>
+    </nav>
+
     <section class="hero">
-      <span class="badge">Rust &middot; ~1.4 MB Tek Dosya .exe &middot; Açık Kaynak</span>
-      <h1>BambuCam HaYTooL</h1>
+      <div class="pill-row">
+        <span class="badge">~1.48 MB Saf Rust</span>
+        <span class="badge">İnternet Gerektirmez</span>
+        <span class="badge">Düşük RAM &amp; CPU</span>
+        <span class="badge">Windows &amp; Linux/Unix</span>
+      </div>
+      <h1>BambuCam <span>HaYTooL</span></h1>
       <p class="lead">
-        Bambu Lab P1S / P1P / A1 / A1 mini kamerasını Bambu Studio'yu açmadan ve LAN-Only modunu etkinleştirmeden, çerçevesiz masaüstü penceresinde izleyin.
+        Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını <strong>Bambu Studio açmadan</strong> ve <strong>LAN-Only modu açmadan</strong>, çerçevesiz ve ultra hafif yerel masaüstü oynatıcısında izleyin.
       </p>
       <div class="cta">
-        <a class="btn primary" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest">Windows (.exe) İndir</a>
-        <a class="btn" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub Deposu</a>
+        <a class="btn primary" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest">Windows &amp; Linux İndir (v1.0.0)</a>
+        <a class="btn" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">Kaynak Kodu (GitHub)</a>
       </div>
     </section>
 
-    <section class="grid">
-      <div class="card">
-        <h3>Çerçevesiz Plyr Oynatıcı</h3>
-        <p>Otomatik gizlenen kontroller, fare tekerleğiyle 5x zoom/pan, 180° döndürme ve anında kare kaydı.</p>
-      </div>
-      <div class="card">
-        <h3>PiP &amp; Sistem Tepsisi</h3>
-        <p>Mini Pencere (PiP), Her Zaman Üstte, saatin yanında tepsi simgesi ve arka planda otomatik duraklatma.</p>
-      </div>
-      <div class="card">
-        <h3>Gizlilik Odaklı</h3>
-        <p>Erişim kodları yalnızca yerel ağda kalır; Bambu Studio'dan otomatik eşleştirmede kodlar arayüzde gösterilmez.</p>
+    <div class="showcase">
+      <video autoplay loop muted playsinline poster="assets/promo.gif">
+        <source src="assets/promo.mp4" type="video/mp4">
+        <img src="assets/promo.gif" alt="BambuCam HaYTooL Animasyonlu Önizleme">
+      </video>
+    </div>
+
+    <section class="stats">
+      <div class="stat"><strong>1.48 MB</strong><span>Tek dosya Rust .exe (kurulumsuz)</span></div>
+      <div class="stat"><strong>0 KB</strong><span>İnternet / Bulut kullanımı (%100 yerel)</span></div>
+      <div class="stat"><strong>1x – 5x</strong><span>Fare tekerleği ile akıcı zoom &amp; pan</span></div>
+      <div class="stat"><strong>6 Dil · 6 Tema</strong><span>SVG bayraklı, sistem dili uyumlu</span></div>
+    </section>
+
+    <section id="ozellikler">
+      <h2 class="sec-title">Tüm Özellikler</h2>
+      <p class="sec-sub">Baskı takibini zahmetsiz hale getirmek için tasarlandı.</p>
+      <div class="grid">
+        <div class="card">
+          <span class="kicker">Performans</span>
+          <h3>Düşük RAM &amp; Saf Rust</h3>
+          <p>Electron veya Python çalışma zamanı olmadan doğrudan yerel kod olarak çalışır. Arka planda otomatik duraklatma ile sistemi yormaz.</p>
+        </div>
+        <div class="card">
+          <span class="kicker">Tam Çevrimdışı</span>
+          <h3>İnternet Gereksinimi Yok</h3>
+          <p>Yazıcınıza yalnızca yerel ağ üzerinden TLS port 6000 ile bağlanır. Bulut hesabı, internet bağlantısı veya telemetri gerekmez.</p>
+        </div>
+        <div class="card">
+          <span class="kicker">Yakınlaştırma</span>
+          <h3>Fare Tekerleği ile 5x Zoom &amp; Pan</h3>
+          <p>İlk katmanı veya nozul detaylarını görmek için fare tekerleğiyle 5 kata kadar yakınlaştırın, basılı tutup kamera üzerinde gezinin.</p>
+        </div>
+        <div class="card">
+          <span class="kicker">Oynatıcı</span>
+          <h3>Çerçevesiz Plyr / YouTube Deneyimi</h3>
+          <p>Standart pencere çerçevesi olmadan tam ekran sinematik görünüm, otomatik gizlenen kontroller, duraklatma ve 180° döndürme.</p>
+        </div>
+        <div class="card">
+          <span class="kicker">Çoklu Görev</span>
+          <h3>Mini Pencere (PiP) &amp; Her Zaman Üstte</h3>
+          <p>Çalışırken ekran köşesinde sürüklenebilir mini video penceresi (PiP) açın veya ana pencereyi diğer pencerelerin üstünde sabitleyin.</p>
+        </div>
+        <div class="card">
+          <span class="kicker">Sistem Tepsisi</span>
+          <h3>Saatin Yanında Sessiz Çalışma</h3>
+          <p>Simge durumunda sessiz başlatma, tek tıkla göster/gizle, sağ tıkla Tarayıcıda Aç, Ayarlar, PiP ve anında kare kaydı.</p>
+        </div>
+        <div class="card">
+          <span class="kicker">Kare Kaydı</span>
+          <h3>Sormadan Tek Tıkla Kayıt</h3>
+          <p>Varsayılan olarak uygulamanın yanına veya seçtiğiniz klasöre pencere açmadan tarih-saat damgalı JPEG kareleri kaydeder.</p>
+        </div>
+        <div class="card">
+          <span class="kicker">Gizlilik</span>
+          <h3>Gizli Erişim Bilgileri</h3>
+          <p>"Bambu Studio'dan Bul" erişim kodunu yerel arka planda okur, arayüzde göstermez. Bağlantı sonrası kod ve seri no gizlenir.</p>
+        </div>
+        <div class="card">
+          <span class="kicker">Kişiselleştirme</span>
+          <h3>6 Dil, 6 Tema &amp; Taşınabilir Ayar</h3>
+          <p>SVG bayraklı dil seçici (sistem dilini otomatik algılar), 6 vurgu rengi ve tüm ayarların .exe yanında saklandığı tek config.json.</p>
+        </div>
       </div>
     </section>
 
-    <footer>BambuCam HaYTooL &middot; MIT License &middot; HaYToKoRaZ</footer>
+    <section id="kisayollar" class="sc-box">
+      <h2 class="sec-title" style="font-size:22px; text-align:left;">Klavye Kısayolları</h2>
+      <div class="sc-grid">
+        <div class="sc-item"><span>Duraklat / Devam</span><span><kbd>Space</kbd> <kbd>K</kbd></span></div>
+        <div class="sc-item"><span>Yakınlaştır / Sıfırla</span><span><kbd>Tekerlek</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></div>
+        <div class="sc-item"><span>Kareyi Kaydet</span><span><kbd>S</kbd></span></div>
+        <div class="sc-item"><span>180° Döndür</span><span><kbd>R</kbd></span></div>
+        <div class="sc-item"><span>Her Zaman Üstte</span><span><kbd>T</kbd></span></div>
+        <div class="sc-item"><span>Mini Pencere (PiP)</span><span><kbd>P</kbd></span></div>
+        <div class="sc-item"><span>Tam Ekran</span><span><kbd>F</kbd> <kbd>F11</kbd></span></div>
+        <div class="sc-item"><span>Ayarlar</span><span><kbd>A</kbd></span></div>
+        <div class="sc-item"><span>Küçült / Tepsiye Gizle</span><span><kbd>M</kbd> <kbd>H</kbd></span></div>
+      </div>
+    </section>
+
+    <footer>
+      BambuCam HaYTooL v1.0.0 &middot; <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a> &middot; MIT License &middot; HaYTooL
+    </footer>
   </div>
 </body>
 </html>
