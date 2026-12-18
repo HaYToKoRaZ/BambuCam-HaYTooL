@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use std::process::Command;
 use std::sync::Arc;
 use std::thread;
 use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
@@ -15,6 +16,7 @@ use crate::tray::{create_tray_icon, install_tray_handlers, load_icon_rgba, TrayA
 #[derive(Debug)]
 enum UserEvent {
     ToggleWindow,
+    OpenInBrowser,
     OpenSettings,
     MinimizeWindow,
     ToggleMaximize,
@@ -102,6 +104,7 @@ pub fn run_desktop(
             install_tray_handlers(ids, move |action| {
                 let ev = match action {
                     TrayAction::ToggleWindow => UserEvent::ToggleWindow,
+                    TrayAction::OpenInBrowser => UserEvent::OpenInBrowser,
                     TrayAction::OpenSettings => UserEvent::OpenSettings,
                     TrayAction::TogglePip => UserEvent::TogglePip,
                     TrayAction::ToggleAlwaysOnTop => UserEvent::ToggleAlwaysOnTop,
@@ -124,10 +127,16 @@ pub fn run_desktop(
     let mut pre_pip_pos: Option<PhysicalPosition<i32>> = None;
     let mut pre_pip_aot = false;
 
+    let app_url = url.to_string();
     let sync_js = |wv: &wry::WebView, fs: bool, aot: bool, pip: bool| {
         let js = format!(
             "window.__bambuState && window.__bambuState({{fullscreen:{fs},alwaysOnTop:{aot},pip:{pip}}});"
         );
+        let _ = wv.evaluate_script(&js);
+    };
+
+    let notify_focus = |wv: &wry::WebView, active: bool| {
+        let js = format!("window.__bambuFocus && window.__bambuFocus({active});");
         let _ = wv.evaluate_script(&js);
     };
 
@@ -137,12 +146,19 @@ pub fn run_desktop(
 
         match event {
             Event::WindowEvent {
+                event: WindowEvent::Focused(focused),
+                ..
+            } => {
+                notify_focus(&webview, focused && is_visible);
+            }
+            Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
                 if has_tray {
                     window.set_visible(false);
                     is_visible = false;
+                    notify_focus(&webview, false);
                 } else {
                     manager.stop();
                     server.shutdown();
@@ -154,11 +170,24 @@ pub fn run_desktop(
                     if is_visible {
                         window.set_visible(false);
                         is_visible = false;
+                        notify_focus(&webview, false);
                     } else {
                         window.set_visible(true);
                         window.set_minimized(false);
                         window.set_focus();
                         is_visible = true;
+                        notify_focus(&webview, true);
+                    }
+                }
+                UserEvent::OpenInBrowser => {
+                    #[cfg(windows)]
+                    {
+                        use std::os::windows::process::CommandExt;
+                        const CREATE_NO_WINDOW: u32 = 0x08000000;
+                        let _ = Command::new("rundll32")
+                            .args(["url.dll,FileProtocolHandler", &app_url])
+                            .creation_flags(CREATE_NO_WINDOW)
+                            .spawn();
                     }
                 }
                 UserEvent::OpenSettings => {
@@ -186,6 +215,7 @@ pub fn run_desktop(
                 }
                 UserEvent::MinimizeWindow => {
                     window.set_minimized(true);
+                    notify_focus(&webview, false);
                 }
                 UserEvent::ToggleMaximize => {
                     if is_fullscreen {
@@ -199,6 +229,7 @@ pub fn run_desktop(
                     if has_tray {
                         window.set_visible(false);
                         is_visible = false;
+                        notify_focus(&webview, false);
                     } else {
                         manager.stop();
                         server.shutdown();

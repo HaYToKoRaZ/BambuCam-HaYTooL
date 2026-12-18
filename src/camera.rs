@@ -35,6 +35,8 @@ pub struct PublicConfig {
     pub language: String,
     pub theme: String,
     pub rotated: bool,
+    pub auto_pause_bg: bool,
+    pub auto_resume_fg: bool,
     pub has_access_code: bool,
     pub code_source: String,
     pub using_bambu_auto: bool,
@@ -173,6 +175,8 @@ pub struct ConfigUpdate {
     pub language: Option<String>,
     pub theme: Option<String>,
     pub rotated: Option<bool>,
+    pub auto_pause_bg: Option<bool>,
+    pub auto_resume_fg: Option<bool>,
 }
 
 pub struct CameraManager {
@@ -264,6 +268,12 @@ impl CameraManager {
             }
             if let Some(rot) = upd.rotated {
                 cfg.rotated = rot;
+            }
+            if let Some(ap) = upd.auto_pause_bg {
+                cfg.auto_pause_bg = ap;
+            }
+            if let Some(ar) = upd.auto_resume_fg {
+                cfg.auto_resume_fg = ar;
             }
 
             if let Some(idx) = upd.detected_index {
@@ -398,6 +408,8 @@ impl CameraManager {
             language: cfg.language.clone(),
             theme: cfg.theme.clone(),
             rotated: cfg.rotated,
+            auto_pause_bg: cfg.auto_pause_bg,
+            auto_resume_fg: cfg.auto_resume_fg,
             has_access_code: code.is_some(),
             code_source: source.to_string(),
             using_bambu_auto: source == "BambuStudio.conf",

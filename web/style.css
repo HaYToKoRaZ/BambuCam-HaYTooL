@@ -454,25 +454,91 @@ body {
   color: #cbd5e1;
 }
 
-/* Dil & Tema secicileri */
-.lang-chips {
+/* Ust bar sag acilir dil & tema menuleri */
+.header-pickers {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
-.lang-chip {
-  background: #0d1014;
-  color: var(--text);
-  border: 1px solid #334155;
+.dropdown {
+  position: relative;
+}
+
+.drop-btn {
+  height: 30px;
+  padding: 0 9px;
   border-radius: 7px;
-  padding: 5px 9px;
+  border: 1px solid #2b3645;
+  background: #0d1218;
+  color: var(--text);
   font-size: 12px;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  cursor: pointer;
   transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.drop-btn:hover {
+  border-color: #475569;
+  background: #161f2b;
+}
+
+#langDropCurrent {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.theme-dot-preview {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-soft);
+}
+
+.drop-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 148px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #111720;
+  border: 1px solid #2b3645;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: modal-enter 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.drop-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.drop-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.drop-item.active {
+  background: var(--accent-soft);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .flag-svg {
@@ -483,47 +549,87 @@ body {
   display: block;
 }
 
-.lang-chip:hover {
-  border-color: #64748b;
-}
-
-.lang-chip.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.theme-swatches {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.swatch {
-  width: 26px;
-  height: 26px;
+.sw-dot {
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  border: 2px solid transparent;
-  background: var(--sw);
+  flex: none;
+}
+
+.sw-dot[data-sw="green"]  { background: #22c55e; }
+.sw-dot[data-sw="blue"]   { background: #3b82f6; }
+.sw-dot[data-sw="amber"]  { background: #f59e0b; }
+.sw-dot[data-sw="purple"] { background: #a855f7; }
+.sw-dot[data-sw="rose"]   { background: #f43f5e; }
+.sw-dot[data-sw="cyan"]   { background: #06b6d4; }
+
+/* Oynatici tercih switch satirlari */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
-.swatch[data-theme-pick="green"]  { --sw: #22c55e; }
-.swatch[data-theme-pick="blue"]   { --sw: #3b82f6; }
-.swatch[data-theme-pick="amber"]  { --sw: #f59e0b; }
-.swatch[data-theme-pick="purple"] { --sw: #a855f7; }
-.swatch[data-theme-pick="rose"]   { --sw: #f43f5e; }
-.swatch[data-theme-pick="cyan"]   { --sw: #06b6d4; }
-
-.swatch:hover {
-  transform: scale(1.1);
+.toggle-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
 }
 
-.swatch.active {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 3px var(--accent-soft);
+.toggle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-info strong {
+  font-size: 12.5px;
+  color: #e6edf3;
+  font-weight: 500;
+}
+
+.toggle-info span {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.switch {
+  appearance: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: #273242;
+  border: 1px solid #334155;
+  position: relative;
+  flex: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.16s ease;
+}
+
+.switch:checked {
+  background: var(--accent-hover);
+  border-color: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(16px);
+  background: #ffffff;
 }
 
 /* Segmented tabs & sik ayar kartlari */

@@ -31,8 +31,16 @@ pub struct AppConfig {
     pub theme: String,
     #[serde(default)]
     pub rotated: bool,
+    #[serde(default)]
+    pub auto_pause_bg: bool,
+    #[serde(default = "default_true")]
+    pub auto_resume_fg: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub bambu_conf_path: String,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_port() -> u16 {
@@ -77,6 +85,8 @@ impl Default for AppConfig {
             language: default_language(),
             theme: default_theme(),
             rotated: false,
+            auto_pause_bg: false,
+            auto_resume_fg: true,
             bambu_conf_path: String::new(),
         }
     }

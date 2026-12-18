@@ -29,6 +29,9 @@ let hideUiTimer = null;
 let nativeFullscreen = false;
 let nativePip = false;
 let paused = false;
+let autoPaused = false;
+let autoPauseBg = false;
+let autoResumeFg = true;
 let hoveringControls = false;
 let selectedDetectedIndex = null;
 let currentLangPref = "auto";
@@ -75,35 +78,76 @@ function applyTranslations() {
 function applyTheme(theme) {
   currentTheme = theme || "green";
   document.body.setAttribute("data-theme", currentTheme);
-  document.querySelectorAll(".swatch").forEach((sw) => {
-    sw.classList.toggle("active", sw.getAttribute("data-theme-pick") === currentTheme);
+  document.querySelectorAll("#themeMenu .drop-item").forEach((el) => {
+    el.classList.toggle("active", el.getAttribute("data-theme-pick") === currentTheme);
   });
 }
 
-function renderLangChips() {
-  const wrap = $("langChips");
-  wrap.innerHTML = "";
-  (window.BAMBU_LANGS || []).forEach((item) => {
+function closeDropdowns() {
+  $("langMenu").classList.add("hidden");
+  $("themeMenu").classList.add("hidden");
+}
+
+function renderLangDropdown() {
+  const menu = $("langMenu");
+  const current = $("langDropCurrent");
+  menu.innerHTML = "";
+  const langs = window.BAMBU_LANGS || [];
+  const activeItem = langs.find((l) => l.code === currentLangPref) || langs[0];
+  if (activeItem) {
+    current.innerHTML = (activeItem.svg || "") + "<span>" + activeItem.label + "</span>";
+  }
+  langs.forEach((item) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "lang-chip" + (currentLangPref === item.code ? " active" : "");
+    btn.className = "drop-item" + (currentLangPref === item.code ? " active" : "");
     btn.innerHTML = (item.svg || "") + "<span>" + item.label + "</span>";
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
       currentLangPref = item.code;
-      renderLangChips();
+      renderLangDropdown();
       applyTranslations();
+      closeDropdowns();
       saveUiPrefs({ language: currentLangPref });
     });
-    wrap.appendChild(btn);
+    menu.appendChild(btn);
   });
 }
 
-document.querySelectorAll(".swatch").forEach((sw) => {
-  sw.addEventListener("click", () => {
-    const theme = sw.getAttribute("data-theme-pick") || "green";
+$("btnLangDrop").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isHidden = $("langMenu").classList.contains("hidden");
+  closeDropdowns();
+  if (isHidden) $("langMenu").classList.remove("hidden");
+});
+
+$("btnThemeDrop").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isHidden = $("themeMenu").classList.contains("hidden");
+  closeDropdowns();
+  if (isHidden) $("themeMenu").classList.remove("hidden");
+});
+
+document.querySelectorAll("#themeMenu .drop-item").forEach((item) => {
+  item.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const theme = item.getAttribute("data-theme-pick") || "green";
     applyTheme(theme);
+    closeDropdowns();
     saveUiPrefs({ theme });
   });
+});
+
+document.addEventListener("click", closeDropdowns);
+
+$("chkAutoPauseBg").addEventListener("change", (e) => {
+  autoPauseBg = Boolean(e.target.checked);
+  saveUiPrefs({ auto_pause_bg: autoPauseBg });
+});
+
+$("chkAutoResumeFg").addEventListener("change", (e) => {
+  autoResumeFg = Boolean(e.target.checked);
+  saveUiPrefs({ auto_resume_fg: autoResumeFg });
 });
 
 async function saveUiPrefs(partial) {
@@ -194,6 +238,19 @@ window.__bambuToast = (msg, ok) => {
 
 window.__bambuOpenSettings = () => {
   openSettings();
+};
+
+window.__bambuFocus = (active) => {
+  if (!emptyBox.classList.contains("hidden")) return;
+  if (!active) {
+    if (autoPauseBg && !nativePip && !paused) {
+      autoPaused = true;
+      setPausedState(true);
+    }
+  } else if (autoResumeFg && autoPaused && paused) {
+    autoPaused = false;
+    setPausedState(false);
+  }
 };
 
 // Ayarlar sekmeleri (Yazici / Gorunum & Kayit / Kisayollar)
@@ -326,9 +383,8 @@ window.addEventListener("resize", () => {
 });
 
 // Duraklat / Devam Et
-function togglePause() {
-  if (!emptyBox.classList.contains("hidden")) return;
-  paused = !paused;
+function setPausedState(nextPaused) {
+  paused = nextPaused;
   iconPlay.classList.toggle("hidden", !paused);
   iconPause.classList.toggle("hidden", paused);
   pausedBadge.classList.toggle("hidden", !paused);
@@ -343,6 +399,12 @@ function togglePause() {
     poll();
     revealControls();
   }
+}
+
+function togglePause() {
+  if (!emptyBox.classList.contains("hidden")) return;
+  autoPaused = false;
+  setPausedState(!paused);
 }
 
 $("btnPlayPause").addEventListener("click", togglePause);
@@ -447,8 +509,12 @@ async function openSettings() {
       $("inpCode").value = "";
       $("inpSerial").value = "";
       currentLangPref = cfg.language || "auto";
+      autoPauseBg = Boolean(cfg.auto_pause_bg);
+      autoResumeFg = cfg.auto_resume_fg !== false;
+      $("chkAutoPauseBg").checked = autoPauseBg;
+      $("chkAutoResumeFg").checked = autoResumeFg;
       applyTheme(cfg.theme || "green");
-      renderLangChips();
+      renderLangDropdown();
       applyTranslations();
 
       // Kameraya baglandiysa veya kayitli erisim kodu / Bambu eslesmesi varsa gizle
@@ -613,6 +679,8 @@ $("btnSave").addEventListener("click", async () => {
     language: currentLangPref,
     theme: currentTheme,
     rotated: isRotated,
+    auto_pause_bg: autoPauseBg,
+    auto_resume_fg: autoResumeFg,
   };
   if (selectedDetectedIndex !== null) {
     payload.detected_index = selectedDetectedIndex;
@@ -658,14 +726,18 @@ async function initFromConfig() {
       $("appVersion").textContent = "v" + (cfg.version || "1.0.0");
       currentLangPref = cfg.language || "auto";
       isRotated = Boolean(cfg.rotated);
+      autoPauseBg = Boolean(cfg.auto_pause_bg);
+      autoResumeFg = cfg.auto_resume_fg !== false;
+      $("chkAutoPauseBg").checked = autoPauseBg;
+      $("chkAutoResumeFg").checked = autoResumeFg;
       rotBtn.classList.toggle("active", isRotated);
       applyTheme(cfg.theme || "green");
-      renderLangChips();
+      renderLangDropdown();
       applyTranslations();
       applyTransform();
     }
   } catch (_) {
-    renderLangChips();
+    renderLangDropdown();
     applyTranslations();
   }
 }

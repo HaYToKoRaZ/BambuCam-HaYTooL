@@ -5,6 +5,7 @@ const ICON_BYTES: &[u8] = include_bytes!("../assets/icon.ico");
 
 pub struct TrayMenuIds {
     pub toggle: MenuId,
+    pub open_browser: MenuId,
     pub settings: MenuId,
     pub pip: MenuId,
     pub always_on_top: MenuId,
@@ -25,6 +26,7 @@ pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
     let icon = Icon::from_rgba(rgba, w, h).map_err(|e| format!("Tepsi ikonu olusturulamadi: {e}"))?;
 
     let item_toggle = MenuItem::new("Goster / Gizle", true, None);
+    let item_browser = MenuItem::new("Tarayicida Ac", true, None);
     let item_settings = MenuItem::new("Ayarlar", true, None);
     let item_pip = MenuItem::new("Mini Pencere (PiP)", true, None);
     let item_aot = MenuItem::new("Her Zaman Ustte", true, None);
@@ -33,6 +35,7 @@ pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
 
     let ids = TrayMenuIds {
         toggle: item_toggle.id().clone(),
+        open_browser: item_browser.id().clone(),
         settings: item_settings.id().clone(),
         pip: item_pip.id().clone(),
         always_on_top: item_aot.id().clone(),
@@ -42,6 +45,7 @@ pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
 
     let menu = Menu::new();
     let _ = menu.append(&item_toggle);
+    let _ = menu.append(&item_browser);
     let _ = menu.append(&item_settings);
     let _ = menu.append(&PredefinedMenuItem::separator());
     let _ = menu.append(&item_pip);
@@ -70,6 +74,8 @@ where
     MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
         if event.id == ids.toggle {
             d_menu(TrayAction::ToggleWindow);
+        } else if event.id == ids.open_browser {
+            d_menu(TrayAction::OpenInBrowser);
         } else if event.id == ids.settings {
             d_menu(TrayAction::OpenSettings);
         } else if event.id == ids.pip {
@@ -99,6 +105,7 @@ where
 #[derive(Debug, Clone, Copy)]
 pub enum TrayAction {
     ToggleWindow,
+    OpenInBrowser,
     OpenSettings,
     TogglePip,
     ToggleAlwaysOnTop,

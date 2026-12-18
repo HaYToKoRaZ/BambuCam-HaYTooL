@@ -84,6 +84,8 @@ struct ConfigPayload {
     language: Option<String>,
     theme: Option<String>,
     rotated: Option<bool>,
+    auto_pause_bg: Option<bool>,
+    auto_resume_fg: Option<bool>,
 }
 
 fn is_local_peer(peer: Option<SocketAddr>) -> bool {
@@ -277,6 +279,8 @@ fn handle_client(
                 language: parsed.language,
                 theme: parsed.theme,
                 rotated: parsed.rotated,
+                auto_pause_bg: parsed.auto_pause_bg,
+                auto_resume_fg: parsed.auto_resume_fg,
             };
             match manager.update_config(upd) {
                 Ok(source) => send_json(&mut stream, 200, "OK", &json!({"ok": true, "code_source": source})),

@@ -135,9 +135,37 @@
             <span class="ver-line">BambuCam HaYTooL <strong id="appVersion">v1.0.0</strong></span>
           </div>
         </div>
-        <button class="icon-btn" id="btnModalX" type="button" aria-label="Kapat">
-          <svg viewBox="0 0 12 12" width="12" height="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>
-        </button>
+
+        <div class="header-pickers">
+          <!-- Dil Acilir Menu -->
+          <div class="dropdown" id="langDropdown">
+            <button class="drop-btn" id="btnLangDrop" type="button" title="Dil / Language">
+              <span id="langDropCurrent"></span>
+              <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2.5 4.5 6 8 9.5 4.5"/></svg>
+            </button>
+            <div class="drop-menu hidden" id="langMenu"></div>
+          </div>
+
+          <!-- Tema Rengi Acilir Menu -->
+          <div class="dropdown" id="themeDropdown">
+            <button class="drop-btn" id="btnThemeDrop" type="button" title="Tema Rengi">
+              <span class="theme-dot-preview" id="themeDotCurrent"></span>
+              <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2.5 4.5 6 8 9.5 4.5"/></svg>
+            </button>
+            <div class="drop-menu hidden" id="themeMenu">
+              <button type="button" class="drop-item" data-theme-pick="green"><span class="sw-dot" data-sw="green"></span><span>Bambu Yeşili</span></button>
+              <button type="button" class="drop-item" data-theme-pick="blue"><span class="sw-dot" data-sw="blue"></span><span>Okyanus Mavisi</span></button>
+              <button type="button" class="drop-item" data-theme-pick="amber"><span class="sw-dot" data-sw="amber"></span><span>Kehribar</span></button>
+              <button type="button" class="drop-item" data-theme-pick="purple"><span class="sw-dot" data-sw="purple"></span><span>Mor</span></button>
+              <button type="button" class="drop-item" data-theme-pick="rose"><span class="sw-dot" data-sw="rose"></span><span>Mercan</span></button>
+              <button type="button" class="drop-item" data-theme-pick="cyan"><span class="sw-dot" data-sw="cyan"></span><span>Camgöbeği</span></button>
+            </div>
+          </div>
+
+          <button class="icon-btn" id="btnModalX" type="button" aria-label="Kapat">
+            <svg viewBox="0 0 12 12" width="12" height="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>
+          </button>
+        </div>
       </div>
 
       <!-- Segmented Tab Bar -->
@@ -199,7 +227,7 @@
           </div>
         </div>
 
-        <!-- SEKME 2: GORUNUM & KAYIT -->
+        <!-- SEKME 2: OYNATICI & KAYIT -->
         <div class="tab-pane hidden" id="pane-appearance">
           <div class="settings-card">
             <div class="card-label" data-i18n="sectionCapture">Kare Kaydı</div>
@@ -214,22 +242,21 @@
           </div>
 
           <div class="settings-card">
-            <div class="card-label" data-i18n="sectionPersonalize">Kişiselleştirme</div>
-            <div class="field">
-              <label data-i18n="langLabel">Dil (Language)</label>
-              <div class="lang-chips" id="langChips"></div>
-            </div>
-            <div class="field last">
-              <label data-i18n="themeLabel">Tema Rengi</label>
-              <div class="theme-swatches" id="themeSwatches">
-                <button type="button" class="swatch" data-theme-pick="green" title="Bambu Yeşili"></button>
-                <button type="button" class="swatch" data-theme-pick="blue" title="Okyanus Mavisi"></button>
-                <button type="button" class="swatch" data-theme-pick="amber" title="Kehribar"></button>
-                <button type="button" class="swatch" data-theme-pick="purple" title="Mor"></button>
-                <button type="button" class="swatch" data-theme-pick="rose" title="Mercan Kırmızısı"></button>
-                <button type="button" class="swatch" data-theme-pick="cyan" title="Camgöbeği"></button>
+            <div class="card-label" data-i18n="sectionPlayer">Oynatıcı Davranışı</div>
+            <label class="toggle-row">
+              <div class="toggle-info">
+                <strong data-i18n="autoPauseLabel">Arka planda otomatik duraklat</strong>
+                <span data-i18n="autoPauseDesc">Pencere arka plana geçtiğinde veya tepsiye gizlendiğinde akışı duraklatır.</span>
               </div>
-            </div>
+              <input type="checkbox" class="switch" id="chkAutoPauseBg">
+            </label>
+            <label class="toggle-row">
+              <div class="toggle-info">
+                <strong data-i18n="autoResumeLabel">Öne gelince otomatik devam et</strong>
+                <span data-i18n="autoResumeDesc">Pencere tekrar öne geldiğinde canlı yayını otomatik başlatır.</span>
+              </div>
+              <input type="checkbox" class="switch" id="chkAutoResumeFg">
+            </label>
           </div>
         </div>
 
