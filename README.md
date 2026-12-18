@@ -1,45 +1,74 @@
-# BambuCam-HaYTooL
+<p align="center">
+  <img src="web/icon.png" alt="BambuCam HaYTooL" width="72" height="72" />
+</p>
 
-**Bambu Lab P1S / P1P / A1 / A1 mini** yazıcı kamerasını **Bambu Studio'yu açmadan** ve **LAN-Only modunu etkinleştirmeden** izlemek için **Rust** ile geliştirilmiş hafif, tek dosya (`.exe`) Windows masaüstü uygulaması.
+<h1 align="center">BambuCam HaYTooL</h1>
 
-> **English summary:** Lightweight native Windows `.exe` written in Rust (`tao` + `wry` WebView2 + `tray-icon`) to watch Bambu Lab P1S/P1P/A1/A1 mini chamber cameras without opening Bambu Studio or enabling LAN-Only mode. Connects directly over local TLS port `6000`.
+<p align="center">
+  <strong>Bambu Lab P1S / P1P / A1 / A1 mini</strong> kamerasını <strong>Bambu Studio açmadan</strong> ve <strong>LAN-Only modunu etkinleştirmeden</strong> izlemek için <strong>Rust</strong> ile yazılmış ultra hafif (~1.48 MB), %100 yerel masaüstü uygulaması.
+</p>
 
-## Özellikler
+<p align="center">
+  <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20%26%20Linux-22c55e?style=for-the-badge" alt="Download"></a>
+  <img src="https://img.shields.io/badge/Rust-1.48%20MB%20Single%20EXE-orange?style=for-the-badge" alt="Rust">
+  <img src="https://img.shields.io/badge/Offline-Zero%20Internet-3b82f6?style=for-the-badge" alt="Offline">
+  <img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT">
+</p>
 
-- **Saf Rust, tek dosya `.exe` (CMD yok, tarayıcı sekmesi yok):** Windows yerleşik Edge WebView2 penceresinde anında açılır.
-- **YouTube / Plyr tarzı oynatıcı:** Otomatik gizlenen üst/alt kontrol çubuğu, duraklatma (`Space`), 180° döndürme (`R`), tek tıkla anlık kare kaydetme (`S`) ve gerçek tam ekran (`F` / `F11`).
-- **Her Zaman Üstte (`T`) & Mini Pencere / PiP (`P`):** Tek tuşla ekran köşesinde sürüklenebilir, çerçevesiz mini video penceresi.
-- **Saatin yanında sistem tepsisi simgesi:** `X` ile pencere tepsiye gizlenir; sol tıkla geri gelir, sağ tıkla PiP / Her Zaman Üstte / Kareyi Kaydet / Çıkış yapılır.
-- **Gizlilik odaklı Kurulum & Ayarlar:** **"Bambu Studio'dan Bul"** özelliği erişim kodunu ve seri numarasını yalnızca yerel arka planda okur, **arayüzde asla göstermez**. Kare kayıt klasörü Ayarlar'dan seçilir; her kare kaydında pencere sormadan doğrudan o klasöre kaydeder.
+<p align="center">
+  <img src="assets/promo.gif" alt="BambuCam HaYTooL Demo" width="840" />
+</p>
 
-## Hızlı Başlangıç
+> **English summary:** Ultra-lightweight (~1.48 MB) native **Rust** desktop app (`tao` + `wry` WebView2/WebKitGTK + `tray-icon`) to watch Bambu Lab P1S/P1P/A1/A1 mini chamber cameras directly over local TLS port `6000` — no Bambu Studio, no LAN-Only mode, no cloud, no internet required.
 
-1. [Releases](../../releases) sayfasından `BambuCam.exe` dosyasını indirip çalıştırın.
-2. İlk açılışta açılan **Ayarlar** penceresinde yazıcınızın yerel IP adresini girin ve **"Bambu Studio'dan Bul"** (veya elle erişim kodu) ile eşleştirin.
-3. İsterseniz **Resim Kayıt Klasörü** seçip **Kaydet ve Bağlan**'a basın.
+---
 
-## Modüler Rust Mimarisi
+## Öne Çıkan Özellikler
 
-```text
-src/
-├── main.rs        # Uygulama giriş noktası (Windows GUI subsystem)
-├── config.rs      # config.json + BambuStudio.conf salt okunur tespiti (maskeli)
-├── protocol.rs    # Bambu P1/A1 TLS (port 6000) kamera protokolü
-├── camera.rs      # FrameStore, CameraManager, canlı yeniden bağlanma ve anlık kare kaydı
-├── server.rs      # Gömülü yerel HTTP/MJPEG sunucusu + CSRF/CSP koruması
-├── desktop.rs     # tao + wry WebView2 penceresi (Tam Ekran, PiP, Her Zaman Üstte, Klasör Seçici)
-└── tray.rs        # Windows sistem tepsisi (saatin yanındaki simge)
-web/               # Derleme anında binary içine gömülen HTML/CSS/JS arayüzü
-assets/icon.ico    # Uygulama ve tepsi ikonu
-```
+- **~1.48 MB Saf Rust & Düşük RAM:** Electron veya Python şişkinliği yok; anında açılır, arka planda otomatik duraklatma ile minimum CPU/RAM harcar.
+- **İnternet Gerektirmez (%100 Yerel Ağ):** Bulut hesabı, dış sunucu veya telemetri yok. Yazıcının yerel ağdaki `6000` (TLS) portuna doğrudan bağlanır.
+- **Bambu Studio Yok · LAN-Only Modu Yok:** Yazıcınızda LAN-Only modunu açmanıza gerek kalmadan çalışır.
+- **Çerçevesiz Plyr / YouTube Tarzı Oynatıcı:** Otomatik gizlenen üst/alt kontrol barları, sürüklenebilir başlık ve kendi pencere butonları.
+- **Fare Tekerleği ile 5x Zoom & Sürükleme (Pan):** Baskı detaylarını yakından incelemek için fare tekerleğiyle (`1.0x–5.0x`) yakınlaştırın ve sürükleyin.
+- **Mini Pencere (PiP) & Her Zaman Üstte:** Tek tuşla ekran köşesinde sürüklenebilir, çerçevesiz mini video penceresi (`P`) veya Her Zaman Üstte sabitleme (`T`).
+- **Sistem Tepsisi & Sessiz Başlatma:** Saatin yanındaki simgeden *Göster/Gizle*, *Tarayıcıda Aç*, *Ayarlar*, *PiP*, *Her Zaman Üstte*, *Kareyi Kaydet* ve *Çıkış*; isteğe bağlı **Simge durumunda başlat** (`--minimized`).
+- **Sormadan Tek Tıkla Kare Kaydı:** Varsayılan olarak `.exe`'nin yanına (veya seçtiğiniz klasöre) anında JPEG kaydeder (`S`).
+- **Gizlilik Odaklı Eşleştirme:** *"Bambu Studio'dan Bul"* erişim kodunu ve seri numarasını yalnızca yerel arka planda okur, arayüzde **asla göstermez**; bağlandıktan sonra erişim alanları gizlenir.
+- **6 Dil (SVG Bayraklı) & 6 Tema Rengi:** Sistem dilini otomatik algılar (`TR`, `EN`, `DE`, `ES`, `FR`, `RU`); tüm ayarlar `.exe` yanındaki `config.json` dosyasında saklanır.
+
+---
+
+## Klavye Kısayolları
+
+| Kısayol | İşlev |
+|---|---|
+| `Space` / `K` / Tek tık | Duraklat / Devam Et |
+| `Fare Tekerleği` / `+` / `-` / `0` | Yakınlaştır (`1x–5x`) / Sıfırla |
+| `S` | Kareyi Kaydet (anında kayıt klasörüne) |
+| `R` | Görüntüyü 180° Döndür |
+| `T` | Her Zaman Üstte (Pin) |
+| `P` | Mini Pencere / Picture-in-Picture (PiP) |
+| `F` / `F11` / Çift tık | Tam Ekran |
+| `A` / `,` | Ayarlar |
+| `M` / `H` | Küçült / Tepsiye Gizle |
+| `Esc` | Kapat / Tam Ekrandan Çık / PiP'ten Çık |
+
+---
+
+## İndirme & Kurulum
+
+1. [Releases](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest) sayfasından işletim sisteminize uygun dosyayı indirin:
+   - **Windows:** `BambuCam-HaYTooL-v1.0.0-windows-x64.exe`
+   - **Linux / Unix:** `BambuCam-HaYTooL-v1.0.0-linux-x64.tar.gz`
+2. Çalıştırın — ilk açılışta açılan **Ayarlar** penceresinde yazıcınızın yerel IP adresini girin ve **"Bambu Studio'dan Bul"** (veya elle erişim kodu) ile bağlanın.
 
 ## Kaynak Koddan Derleme
 
-```bat
+```bash
 cargo test
 cargo build --release
 ```
 
 ## Lisans
 
-[MIT](LICENSE)
+[MIT](LICENSE) — HaYTooL

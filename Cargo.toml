@@ -20,7 +20,7 @@ tao = "0.32"
 tray-icon = "0.19"
 wry = "0.50"
 
-[build-dependencies]
+[target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"
 
 [profile.release]

@@ -196,6 +196,14 @@ pub fn run_desktop(
                             .creation_flags(CREATE_NO_WINDOW)
                             .spawn();
                     }
+                    #[cfg(target_os = "linux")]
+                    {
+                        let _ = Command::new("xdg-open").arg(&app_url).spawn();
+                    }
+                    #[cfg(target_os = "macos")]
+                    {
+                        let _ = Command::new("open").arg(&app_url).spawn();
+                    }
                 }
                 UserEvent::OpenSettings => {
                     if !is_visible {
