@@ -12,8 +12,8 @@ fn main() {
         res.set("LegalCopyright", "Copyright (c) 2026 HaYTooL (MIT License)");
         res.set("OriginalFilename", "BambuCam.exe");
         res.set("InternalName", "BambuCam");
-        res.set("FileVersion", "1.0.0");
-        res.set("ProductVersion", "1.0.0");
+        res.set("FileVersion", "1.0.1");
+        res.set("ProductVersion", "1.0.1");
         if let Err(err) = res.compile() {
             eprintln!("winresource uyarisi: {err}");
         }
