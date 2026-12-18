@@ -123,7 +123,7 @@ def main() -> int:
         server_thread = threading.Thread(target=server.serve_forever, daemon=True, name="bambu-http")
         server_thread.start()
         try:
-            open_desktop_window(url, title="BambuCam — HaYTooL")
+            open_desktop_window(url, store, title="BambuCam — HaYTooL")
         finally:
             manager.stop()
             server.shutdown()

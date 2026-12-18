@@ -7,10 +7,28 @@ const stage = $("stage");
 const emptyBox = $("emptyBox");
 const backdrop = $("settingsBackdrop");
 const modalMsg = $("modalMsg");
+const toastEl = $("toast");
+const fsBtn = $("fs");
 
 let autoSetupShown = false;
 let detectedPrinters = [];
+let toastTimer = null;
+let nativeFullscreen = false;
 
+function desktopApi() {
+  return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
+}
+
+function showToast(text, ok = true) {
+  toastEl.textContent = text;
+  toastEl.className = "toast " + (ok ? "ok" : "err");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.className = "toast hidden";
+  }, 3200);
+}
+
+// 180 derece dondurme
 $("rot").addEventListener("click", () => {
   cam.classList.toggle("rot");
   try {
@@ -24,14 +42,75 @@ try {
   }
 } catch (_) {}
 
-$("fs").addEventListener("click", () => {
+// Tam ekran (yerel WebView2 penceresi + tarayici yedegi)
+async function toggleFullscreen() {
+  const api = desktopApi();
+  if (api && typeof api.toggle_fullscreen === "function") {
+    try {
+      const res = await api.toggle_fullscreen();
+      nativeFullscreen = Boolean(res && res.fullscreen);
+      document.body.classList.toggle("is-fullscreen", nativeFullscreen);
+      fsBtn.textContent = nativeFullscreen ? "Tam ekrandan cik" : "Tam ekran";
+      return;
+    } catch (_) {}
+  }
   if (document.fullscreenElement) {
     document.exitFullscreen();
   } else if (stage.requestFullscreen) {
     stage.requestFullscreen();
   }
+}
+
+fsBtn.addEventListener("click", toggleFullscreen);
+cam.addEventListener("dblclick", toggleFullscreen);
+
+document.addEventListener("fullscreenchange", () => {
+  const active = Boolean(document.fullscreenElement);
+  fsBtn.textContent = active ? "Tam ekrandan cik" : "Tam ekran";
 });
 
+// Anlik kareyi kaydet (yerel 'Farkli Kaydet' penceresi + tarayici indirme yedegi)
+$("btnSnap").addEventListener("click", async () => {
+  const api = desktopApi();
+  if (api && typeof api.save_snapshot === "function") {
+    try {
+      const res = await api.save_snapshot();
+      if (res && res.cancelled) return;
+      if (res && res.ok) {
+        showToast("Kare kaydedildi: " + (res.filename || res.path), true);
+      } else {
+        showToast((res && res.error) || "Kare kaydedilemedi.", false);
+      }
+      return;
+    } catch (_) {
+      showToast("Kare kaydi sirasinda hata olustu.", false);
+      return;
+    }
+  }
+
+  try {
+    const res = await fetch("/frame.jpg", { cache: "no-store" });
+    if (!res.ok) {
+      showToast("Kamera hazir degil, kare alinamadi.", false);
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    a.href = url;
+    a.download = "bambucam_" + stamp + ".jpg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Kare indirildi.", true);
+  } catch (_) {
+    showToast("Kare alinamadi.", false);
+  }
+});
+
+// Ayarlar modali
 function showMsg(text, ok) {
   modalMsg.textContent = text;
   modalMsg.className = "msg " + (ok ? "ok" : "err");
@@ -51,6 +130,7 @@ async function openSettings() {
       const cfg = await res.json();
       $("inpIp").value = cfg.ip || "";
       $("inpSerial").value = cfg.serial || "";
+      $("inpPort").value = String(cfg.port || 6000);
       $("inpCode").value = "";
       $("codeHint").textContent = cfg.has_access_code
         ? "Mevcut kod kaynagi: " + cfg.code_source + " (degistirmek istemiyorsaniz bos birakin)."
@@ -71,9 +151,25 @@ $("btnCancel").addEventListener("click", closeSettings);
 backdrop.addEventListener("click", (e) => {
   if (e.target === backdrop) closeSettings();
 });
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !backdrop.classList.contains("hidden")) {
-    closeSettings();
+
+document.addEventListener("keydown", async (e) => {
+  if (e.key === "Escape") {
+    if (!backdrop.classList.contains("hidden")) {
+      closeSettings();
+      return;
+    }
+    if (nativeFullscreen) {
+      const api = desktopApi();
+      if (api && typeof api.exit_fullscreen === "function") {
+        await api.exit_fullscreen();
+        nativeFullscreen = false;
+        document.body.classList.remove("is-fullscreen");
+        fsBtn.textContent = "Tam ekran";
+      }
+    }
+  } else if (e.key === "F11") {
+    e.preventDefault();
+    toggleFullscreen();
   }
 });
 
@@ -132,11 +228,35 @@ $("printerPicker").addEventListener("change", (e) => {
   }
 });
 
+$("btnReset").addEventListener("click", async () => {
+  clearMsg();
+  try {
+    const res = await fetch("/api/config/reset", {
+      method: "POST",
+      headers: { "X-BambuCam-UI": "1" },
+    });
+    if (!res.ok) {
+      showMsg("Ayarlar sifirlanamadi.", false);
+      return;
+    }
+    $("inpIp").value = "";
+    $("inpSerial").value = "";
+    $("inpCode").value = "";
+    $("inpPort").value = "6000";
+    $("codeHint").textContent = "Kayitli ayarlar temizlendi. Yeni yazici bilgilerini girin.";
+    showMsg("Ayarlar sifirlandi.", true);
+    poll();
+  } catch (_) {
+    showMsg("Sifirlama sirasinda hata olustu.", false);
+  }
+});
+
 $("btnSave").addEventListener("click", async () => {
   clearMsg();
   const ip = $("inpIp").value.trim();
   const serial = $("inpSerial").value.trim();
   const access_code = $("inpCode").value.trim();
+  const port = Number($("inpPort").value) || 6000;
   if (!ip) {
     showMsg("Yazici IP adresi bos olamaz.", false);
     return;
@@ -148,7 +268,7 @@ $("btnSave").addEventListener("click", async () => {
         "Content-Type": "application/json",
         "X-BambuCam-UI": "1",
       },
-      body: JSON.stringify({ ip, serial, access_code }),
+      body: JSON.stringify({ ip, serial, access_code, port }),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
@@ -160,7 +280,7 @@ $("btnSave").addEventListener("click", async () => {
     setTimeout(() => {
       closeSettings();
       poll();
-    }, 700);
+    }, 650);
   } catch (_) {
     showMsg("Kaydetme sirasinda hata olustu.", false);
   }

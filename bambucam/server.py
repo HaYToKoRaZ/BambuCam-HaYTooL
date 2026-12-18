@@ -128,6 +128,11 @@ class ViewerHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "source": bool(source_path), "printers": printers})
             return
 
+        if path == "/api/config/reset":
+            self.manager.reset_config()
+            self._send_json(200, {"ok": True})
+            return
+
         if path == "/api/config":
             try:
                 length = int(self.headers.get("Content-Length") or 0)

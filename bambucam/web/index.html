@@ -13,14 +13,14 @@
     <span id="status">baglaniyor...</span>
     <span class="spacer"></span>
     <button id="rot" type="button" title="Goruntuyu 180 derece cevir">Dondur 180&deg;</button>
-    <a class="btn" href="/frame.jpg" target="_blank" rel="noopener">Kare al</a>
-    <button id="fs" type="button">Tam ekran</button>
-    <button id="btnSettings" type="button">Ayarlar</button>
+    <button id="btnSnap" type="button" title="Anlik kamera karesini JPEG olarak kaydet">Kareyi Kaydet</button>
+    <button id="fs" type="button" title="Tam ekran (F11 veya goruntuye cift tik)">Tam ekran</button>
+    <button id="btnSettings" type="button" title="Yazici IP ve erisim kodu ayarlari">Ayarlar</button>
   </header>
 
   <main>
     <div class="stage" id="stage">
-      <img id="cam" alt="Kamera goruntusu" src="/stream.mjpeg">
+      <img id="cam" alt="Kamera goruntusu" src="/stream.mjpeg" title="Tam ekran icin cift tiklayin">
     </div>
     <div class="empty hidden" id="emptyBox">
       <h2>Yazici henuz ayarlanmadi</h2>
@@ -32,13 +32,15 @@
     </div>
   </main>
 
-  <footer>BambuCam-HaYTooL &middot; Kareler dogrudan yazicidan gelir (P1S ~0.7 fps).</footer>
+  <footer>BambuCam-HaYTooL &middot; Kareler dogrudan yazicidan gelir (P1S ~0.7 fps) &middot; Tam ekran: cift tik / F11</footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <div class="backdrop hidden" id="settingsBackdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <h2 id="modalTitle">Yazici Ayarlari</h2>
       <p class="sub">
-        Ayarlar uygulama klasorundeki <code>config.json</code> dosyasina kaydedilir ve hemen uygulanir.
+        Ayarlar uygulama klasorundeki <code>config.json</code> dosyasina kaydedilir ve yeniden baslatmadan hemen uygulanir.
       </p>
 
       <div class="field">
@@ -56,9 +58,15 @@
         <div class="hint" id="codeHint">Yazici ekranindan veya Bambu Studio'dan otomatik alinabilir.</div>
       </div>
 
-      <div class="field">
-        <label for="inpSerial">Seri Numarasi (opsiyonel)</label>
-        <input id="inpSerial" type="text" placeholder="Birden fazla yazici varsa secim icin" autocomplete="off">
+      <div class="grid-2">
+        <div class="field">
+          <label for="inpSerial">Seri Numarasi (opsiyonel)</label>
+          <input id="inpSerial" type="text" placeholder="Coklu yazici secimi" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="inpPort">Kamera Portu</label>
+          <input id="inpPort" type="number" min="1" max="65535" value="6000">
+        </div>
       </div>
 
       <div class="field hidden" id="printerPickerWrap">
@@ -69,7 +77,10 @@
       <div id="modalMsg" class="msg hidden"></div>
 
       <div class="actions">
-        <button type="button" id="btnDetect">Bambu Studio'dan Bul</button>
+        <div class="actions-left">
+          <button type="button" id="btnDetect">Bambu Studio'dan Bul</button>
+          <button type="button" class="danger" id="btnReset" title="Kayitli yazici ayarlarini temizle">Sifirla</button>
+        </div>
         <div class="actions-right">
           <button type="button" id="btnCancel">Kapat</button>
           <button type="button" class="primary" id="btnSave">Kaydet ve Baglan</button>

@@ -14,6 +14,7 @@ body {
   font-family: "Segoe UI", system-ui, sans-serif;
   display: flex;
   flex-direction: column;
+  user-select: none;
 }
 
 header {
@@ -101,6 +102,16 @@ button.primary:hover {
   background: #15803d;
 }
 
+button.danger {
+  background: #2a161a;
+  border-color: #7f1d1d;
+  color: #fca5a5;
+}
+
+button.danger:hover {
+  background: #451a1f;
+}
+
 main {
   flex: 1;
   display: flex;
@@ -120,6 +131,7 @@ main {
   max-height: calc(100vh - 130px);
   border-radius: 10px;
   background: #000000;
+  cursor: pointer;
 }
 
 #cam.rot {
@@ -136,6 +148,23 @@ main {
 .stage:fullscreen #cam {
   max-height: 100vh;
   border-radius: 0;
+}
+
+body.is-fullscreen {
+  background: #000000;
+}
+
+body.is-fullscreen main {
+  padding: 6px;
+}
+
+body.is-fullscreen #cam {
+  max-height: calc(100vh - 70px);
+  border-radius: 4px;
+}
+
+body.is-fullscreen footer {
+  display: none;
 }
 
 .empty {
@@ -170,6 +199,31 @@ footer {
   text-align: center;
 }
 
+.toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: #151b23;
+  border: 1px solid #334155;
+  color: #e6edf3;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 80;
+  animation: modal-enter 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast.ok {
+  border-color: #16a34a;
+  color: #bbf7d0;
+}
+
+.toast.err {
+  border-color: #dc2626;
+  color: #fecaca;
+}
+
 .backdrop {
   position: fixed;
   inset: 0;
@@ -183,13 +237,14 @@ footer {
 
 .modal {
   width: 100%;
-  max-width: 440px;
+  max-width: 470px;
   background: #151b23;
   border: 1px solid #2b3645;
   border-radius: 12px;
   padding: 20px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
   animation: modal-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: text;
 }
 
 @keyframes modal-enter {
@@ -204,7 +259,8 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal {
+  .modal,
+  .toast {
     animation: none;
   }
   button:active,
@@ -223,6 +279,12 @@ footer {
   font-size: 12px;
   color: #9aa7b4;
   line-height: 1.45;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  gap: 10px;
 }
 
 .field {
@@ -295,8 +357,10 @@ footer {
   align-items: center;
   gap: 8px;
   margin-top: 16px;
+  flex-wrap: wrap;
 }
 
+.actions-left,
 .actions-right {
   display: flex;
   gap: 8px;

@@ -264,6 +264,22 @@ class CameraManager:
                 "code_source": source,
             }
 
+    def reset_config(self) -> None:
+        with self.lock:
+            if self.thread is not None:
+                self.thread.stop()
+                self.thread = None
+            self.cli_access_code = None
+            self.cfg["ip"] = ""
+            self.cfg["serial"] = ""
+            self.cfg["access_code"] = ""
+            self.cfg["port"] = CAMERA_PORT
+            save_config(self.config_path, self.cfg)
+            self.store.reset_for_reconfig(
+                configured=False,
+                error="Kurulum gerekli: Yazici IP, Erisim kodu",
+            )
+
     def stop(self) -> None:
         with self.lock:
             if self.thread is not None:
