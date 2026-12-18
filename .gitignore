@@ -6,6 +6,7 @@ BambuStudio.conf.*
 *.jpg
 *.jpeg
 *.png
+!web/icon.png
 
 # Rust derleme ciktilari
 /target/
