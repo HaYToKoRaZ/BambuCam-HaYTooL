@@ -14,6 +14,9 @@ use crate::tray::{create_tray_icon, install_tray_handlers, load_icon_rgba, TrayA
 #[derive(Debug)]
 enum UserEvent {
     ToggleWindow,
+    MinimizeWindow,
+    ToggleMaximize,
+    CloseToTray,
     ToggleFullscreen,
     ExitFullscreen,
     ToggleAlwaysOnTop,
@@ -40,7 +43,9 @@ pub fn run_desktop(
     let proxy = event_loop.create_proxy();
 
     let mut wb = WindowBuilder::new()
-        .with_title("BambuCam — HaYTooL")
+        .with_title("BambuCam HaYTooL")
+        .with_decorations(false)
+        .with_resizable(true)
         .with_inner_size(LogicalSize::new(1060.0, 640.0))
         .with_min_inner_size(LogicalSize::new(320.0, 190.0));
 
@@ -61,6 +66,9 @@ pub fn run_desktop(
         .with_ipc_handler(move |req| {
             if let Ok(msg) = serde_json::from_str::<IpcMessage>(req.body()) {
                 let ev = match msg.cmd.as_str() {
+                    "minimize_window" => Some(UserEvent::MinimizeWindow),
+                    "toggle_maximize" => Some(UserEvent::ToggleMaximize),
+                    "close_to_tray" => Some(UserEvent::CloseToTray),
                     "toggle_fullscreen" => Some(UserEvent::ToggleFullscreen),
                     "exit_fullscreen" => Some(UserEvent::ExitFullscreen),
                     "toggle_always_on_top" => Some(UserEvent::ToggleAlwaysOnTop),
@@ -68,6 +76,7 @@ pub fn run_desktop(
                     "drag_window" => Some(UserEvent::DragWindow),
                     "pick_folder" => Some(UserEvent::PickSnapshotFolder),
                     "save_snapshot" => Some(UserEvent::SaveSnapshot),
+                    "quit_app" => Some(UserEvent::Quit),
                     _ => None,
                 };
                 if let Some(e) = ev {
@@ -142,10 +151,29 @@ pub fn run_desktop(
                         is_visible = true;
                     }
                 }
+                UserEvent::MinimizeWindow => {
+                    window.set_minimized(true);
+                }
+                UserEvent::ToggleMaximize => {
+                    if is_fullscreen {
+                        is_fullscreen = false;
+                        window.set_fullscreen(None);
+                    }
+                    window.set_maximized(!window.is_maximized());
+                    sync_js(&webview, is_fullscreen, is_always_on_top, is_pip);
+                }
+                UserEvent::CloseToTray => {
+                    if has_tray {
+                        window.set_visible(false);
+                        is_visible = false;
+                    } else {
+                        manager.stop();
+                        server.shutdown();
+                        *control_flow = ControlFlow::Exit;
+                    }
+                }
                 UserEvent::ToggleFullscreen => {
                     if is_pip {
-                        // PiP'ten cik once
-                        window.set_decorations(true);
                         is_pip = false;
                         is_always_on_top = pre_pip_aot;
                         window.set_always_on_top(is_always_on_top);
@@ -180,6 +208,9 @@ pub fn run_desktop(
                         is_fullscreen = false;
                         window.set_fullscreen(None);
                     }
+                    if window.is_maximized() {
+                        window.set_maximized(false);
+                    }
                     if !is_pip {
                         pre_pip_size = Some(window.inner_size());
                         pre_pip_pos = window.outer_position().ok();
@@ -187,11 +218,9 @@ pub fn run_desktop(
 
                         is_pip = true;
                         is_always_on_top = true;
-                        window.set_decorations(false);
                         window.set_always_on_top(true);
                         window.set_inner_size(LogicalSize::new(420.0, 245.0));
 
-                        // Ekranin sag alt kosesine yerlestir
                         if let Some(monitor) = window.current_monitor().or_else(|| window.primary_monitor()) {
                             let scale = monitor.scale_factor();
                             let mon_pos = monitor.position();
@@ -207,7 +236,6 @@ pub fn run_desktop(
                     } else {
                         is_pip = false;
                         is_always_on_top = pre_pip_aot;
-                        window.set_decorations(true);
                         window.set_always_on_top(is_always_on_top);
                         if let Some(sz) = pre_pip_size.take() {
                             window.set_inner_size(sz);
@@ -222,7 +250,7 @@ pub fn run_desktop(
                     sync_js(&webview, is_fullscreen, is_always_on_top, is_pip);
                 }
                 UserEvent::DragWindow => {
-                    if is_pip {
+                    if !is_fullscreen {
                         let _ = window.drag_window();
                     }
                 }

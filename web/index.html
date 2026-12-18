@@ -3,37 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BambuCam — HaYTooL</title>
+  <title>BambuCam HaYTooL</title>
+  <link rel="icon" type="image/png" href="/static/icon.png">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body data-theme="green">
   <div class="player ui-visible" id="player">
-    <!-- Video sahnesi -->
+    <!-- Video sahnesi (zoom + pan destekli) -->
     <div class="stage" id="stage">
-      <img id="cam" alt="Kamera goruntusu" src="/stream.mjpeg" draggable="false">
+      <img id="cam" alt="BambuCam HaYTooL" src="/stream.mjpeg" draggable="false">
       <div class="paused-badge hidden" id="pausedBadge">DURAKLATILDI</div>
     </div>
 
     <!-- Kurulum yapilmamissa bos ekran -->
     <div class="empty hidden" id="emptyBox">
       <div class="empty-card">
-        <h2>Yazici henuz ayarlanmadi</h2>
-        <p>
-          Bambu P1S / P1P / A1 yazicinizin yerel IP adresini girin.
-          Bambu Studio bu bilgisayarda kuruluysa yazicinizi tek tikla guvenle eslestirebilirsiniz.
+        <img class="empty-logo" src="/static/icon.png" alt="BambuCam HaYTooL" width="52" height="52">
+        <h2 data-i18n="emptyTitle">Yazıcı henüz ayarlanmadı</h2>
+        <p data-i18n="emptyDesc">
+          Bambu P1S / P1P / A1 yazıcınızın yerel IP adresini girin.
         </p>
-        <button class="btn primary" id="btnOpenSetup" type="button">Kurulumu Baslat</button>
+        <button class="btn primary" id="btnOpenSetup" type="button" data-i18n="startSetup">Kurulumu Başlat</button>
       </div>
     </div>
 
-    <!-- Ust yuzen bar (YouTube / Plyr stili) -->
+    <!-- Cercevesiz ust baslik + pencere dugmeleri (suruklenebilir) -->
     <div class="overlay-top" id="overlayTop">
-      <div class="brand">
+      <div class="brand" id="dragArea">
+        <img class="brand-icon" src="/static/icon.png" alt="" width="20" height="20" draggable="false">
+        <span class="title">BambuCam HaYTooL</span>
         <span id="dot" class="dot"></span>
-        <span class="title">BambuCam</span>
-        <span id="livePill" class="live-pill">BAGLANIYOR</span>
+        <span id="livePill" class="live-pill">BAĞLANIYOR</span>
       </div>
-      <span class="shortcuts-hint">Space: Duraklat &middot; S: Kaydet &middot; T: Ustte &middot; P: PiP &middot; F: Tam Ekran</span>
+
+      <div class="win-controls">
+        <button class="win-btn" id="btnWinMin" type="button" title="Küçült (M)" aria-label="Minimize">
+          <svg viewBox="0 0 12 12" width="11" height="11"><rect x="1" y="5.5" width="10" height="1.2" fill="currentColor"/></svg>
+        </button>
+        <button class="win-btn" id="btnWinMax" type="button" title="Büyüt / Geri Yükle" aria-label="Maximize">
+          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="9" height="9" rx="1"/></svg>
+        </button>
+        <button class="win-btn win-close" id="btnWinClose" type="button" title="Tepsiye Gizle (H)" aria-label="Close">
+          <svg viewBox="0 0 12 12" width="11" height="11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>
+        </button>
+      </div>
     </div>
 
     <!-- Alt Plyr / YouTube kontrol cubugu -->
@@ -41,7 +54,7 @@
       <div class="live-bar"><div class="live-bar-fill" id="liveBarFill"></div></div>
       <div class="controls-row">
         <div class="controls-left">
-          <button class="icon-btn" id="btnPlayPause" type="button" title="Duraklat / Devam Et (Space)" aria-label="Duraklat veya Devam Et">
+          <button class="icon-btn" id="btnPlayPause" type="button" title="Duraklat / Devam Et (Space)">
             <svg id="iconPause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
               <rect x="6" y="5" width="4" height="14" rx="1"/>
               <rect x="14" y="5" width="4" height="14" rx="1"/>
@@ -50,46 +63,47 @@
               <path d="M8 5.14v14l11-7-11-7z"/>
             </svg>
           </button>
-          <span id="status" class="telemetry">baglaniyor...</span>
+          <span id="status" class="telemetry">...</span>
+          <button class="zoom-pill hidden" id="btnZoomReset" type="button" title="Yakınlaştırmayı Sıfırla (0)">1.0x</button>
         </div>
 
         <div class="controls-right">
-          <button class="icon-btn" id="rot" type="button" title="180° Dondur (R)" aria-label="180 derece dondur">
+          <button class="icon-btn" id="rot" type="button" title="180° Döndür (R)">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
               <polyline points="21 3 21 9 15 9"/>
             </svg>
           </button>
 
-          <button class="icon-btn" id="btnSnap" type="button" title="Kareyi Kaydet — aninda kayit klasorune (S)" aria-label="Kareyi Kaydet">
+          <button class="icon-btn" id="btnSnap" type="button" title="Kareyi Kaydet (S)">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
               <circle cx="12" cy="13" r="4"/>
             </svg>
           </button>
 
-          <button class="icon-btn" id="btnPin" type="button" title="Her Zaman Ustte Kal (T)" aria-label="Her Zaman Ustte Kal">
+          <button class="icon-btn" id="btnPin" type="button" title="Her Zaman Üstte (T)">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 17v5"/>
               <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
             </svg>
           </button>
 
-          <button class="icon-btn" id="btnPip" type="button" title="Mini Pencere / Picture-in-Picture (P)" aria-label="Mini Pencere">
+          <button class="icon-btn" id="btnPip" type="button" title="Mini Pencere / PiP (P)">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="4" width="20" height="16" rx="2"/>
               <rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor"/>
             </svg>
           </button>
 
-          <button class="icon-btn" id="btnSettings" type="button" title="Yazici ve Kayit Ayarlari" aria-label="Ayarlar">
+          <button class="icon-btn" id="btnSettings" type="button" title="Ayarlar (A)">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"/>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
           </button>
 
-          <button class="icon-btn" id="fs" type="button" title="Tam Ekran (F / F11)" aria-label="Tam Ekran">
+          <button class="icon-btn" id="fs" type="button" title="Tam Ekran (F / F11)">
             <svg id="iconFsEnter" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="15 3 21 3 21 9"/>
               <polyline points="9 21 3 21 3 15"/>
@@ -113,79 +127,120 @@
   <!-- Ayarlar Modali -->
   <div class="backdrop hidden" id="settingsBackdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <h2 id="modalTitle">Ayarlar</h2>
-      <p class="sub">
-        Ayarlar yerel <code>config.json</code> dosyasina kaydedilir ve hemen uygulanir.
-      </p>
-
-      <div class="grid-2">
-        <div class="field">
-          <label for="inpIp">Yazici IP Adresi *</label>
-          <input id="inpIp" type="text" placeholder="ornegin 192.168.1.100" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="inpPort">Port</label>
-          <input id="inpPort" type="number" min="1" max="65535" value="6000">
-        </div>
-      </div>
-
-      <!-- Bambu Studio guvenli eslestirme rozeti (erisim kodu & seri no gizli!) -->
-      <div class="bambu-badge hidden" id="bambuAutoBadge">
-        <div class="bambu-badge-text">
-          <strong>Bambu Studio ile guvenle eslestirildi</strong>
-          <span id="bambuAutoDesc">Erisim kodu ve seri numarasi guvenlik icin arayuzde gosterilmez.</span>
-        </div>
-        <button class="link-btn" type="button" id="btnSwitchManual">Elle gir</button>
-      </div>
-
-      <!-- Coklu yazici secici (yalnizca maskeli etiketler) -->
-      <div class="field hidden" id="printerPickerWrap">
-        <label for="printerPicker">Bambu Studio Yazicisi</label>
-        <select id="printerPicker"></select>
-      </div>
-
-      <!-- Manuel giris bolumu (Bambu'dan bulununca gizlenir) -->
-      <div id="manualCredsWrap">
-        <div class="field">
-          <label for="inpCode">Erisim Kodu (Access Code)</label>
-          <div class="row">
-            <input id="inpCode" type="password" placeholder="8 haneli erisim kodu" autocomplete="off">
-            <button class="btn" type="button" id="btnToggleCode">Goster</button>
+      <div class="modal-header">
+        <div class="modal-brand">
+          <img src="/static/icon.png" alt="" width="26" height="26">
+          <div>
+            <h2 id="modalTitle" data-i18n="settingsTitle">Ayarlar</h2>
+            <span class="ver-line">BambuCam HaYTooL <strong id="appVersion">v1.0.0</strong></span>
           </div>
-          <div class="hint" id="codeHint">Yazici ekranindan (Ayarlar &rarr; WLAN) veya Bambu Studio'dan otomatik alinabilir.</div>
+        </div>
+        <button class="icon-btn" id="btnModalX" type="button" aria-label="Kapat">
+          <svg viewBox="0 0 12 12" width="12" height="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpIp" data-i18n="ipLabel">Yazıcı IP Adresi *</label>
+            <input id="inpIp" type="text" placeholder="192.168.1.100" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="inpPort" data-i18n="portLabel">Port</label>
+            <input id="inpPort" type="number" min="1" max="65535" value="6000">
+          </div>
+        </div>
+
+        <!-- Baglandiktan veya Bambu'dan bulduktan sonra gizlenen erisim bilgileri -->
+        <div class="bambu-badge hidden" id="bambuAutoBadge">
+          <div class="bambu-badge-text">
+            <strong data-i18n="credsProtectedTitle">Kamera erişim bilgileri gizli</strong>
+            <span id="bambuAutoDesc" data-i18n="credsProtectedDesc">Erişim kodu ve seri numarası güvenlik için arayüzde gösterilmez.</span>
+          </div>
+          <button class="link-btn" type="button" id="btnSwitchManual" data-i18n="changeCreds">Değiştir</button>
+        </div>
+
+        <div class="field hidden" id="printerPickerWrap">
+          <label for="printerPicker" data-i18n="bambuPicker">Bambu Studio Yazıcısı</label>
+          <select id="printerPicker"></select>
+        </div>
+
+        <div id="manualCredsWrap">
+          <div class="field">
+            <label for="inpCode" data-i18n="codeLabel">Erişim Kodu (Access Code)</label>
+            <div class="row">
+              <input id="inpCode" type="password" placeholder="••••••••" autocomplete="off">
+              <button class="btn" type="button" id="btnToggleCode" data-i18n="show">Göster</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inpSerial" data-i18n="serialLabel">Seri Numarası (opsiyonel)</label>
+            <input id="inpSerial" type="text" placeholder="01P0..." autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Resim kayit klasoru -->
+        <div class="field">
+          <label for="inpSnapshotDir" data-i18n="snapshotDirLabel">Resim Kayıt Klasörü</label>
+          <div class="row">
+            <input id="inpSnapshotDir" type="text" autocomplete="off">
+            <button class="btn" type="button" id="btnPickFolder" data-i18n="pickFolder">Klasör Seç...</button>
+          </div>
+          <div class="hint" data-i18n="snapshotDirHint">Varsayılan: uygulamanın bulunduğu klasör.</div>
+        </div>
+
+        <!-- Dil & Tema rengi -->
+        <div class="field">
+          <label data-i18n="langLabel">Dil (Language)</label>
+          <div class="lang-chips" id="langChips"></div>
         </div>
 
         <div class="field">
-          <label for="inpSerial">Seri Numarasi (opsiyonel)</label>
-          <input id="inpSerial" type="text" placeholder="Yalnizca elle secim icin" autocomplete="off">
+          <label data-i18n="themeLabel">Tema Rengi</label>
+          <div class="theme-swatches" id="themeSwatches">
+            <button type="button" class="swatch" data-theme-pick="green" title="Bambu Yeşili"></button>
+            <button type="button" class="swatch" data-theme-pick="blue" title="Okyanus Mavisi"></button>
+            <button type="button" class="swatch" data-theme-pick="amber" title="Kehribar"></button>
+            <button type="button" class="swatch" data-theme-pick="purple" title="Mor"></button>
+            <button type="button" class="swatch" data-theme-pick="rose" title="Mercan Kırmızısı"></button>
+            <button type="button" class="swatch" data-theme-pick="cyan" title="Camgöbeği"></button>
+          </div>
         </div>
-      </div>
 
-      <!-- Kare kayit klasoru -->
-      <div class="field">
-        <label for="inpSnapshotDir">Resim Kayit Klasoru</label>
-        <div class="row">
-          <input id="inpSnapshotDir" type="text" placeholder="Ornegin C:\Users\...\Pictures\BambuCam" autocomplete="off">
-          <button class="btn" type="button" id="btnPickFolder">Klasor Sec...</button>
+        <!-- Klavye kisayollari ozeti -->
+        <div class="shortcuts-box">
+          <div class="shortcuts-title" data-i18n="shortcutsTitle">Klavye Kısayolları</div>
+          <div class="shortcuts-grid">
+            <div><kbd>Space</kbd> / <kbd>K</kbd> <span data-i18n="scPause">Duraklat / Devam</span></div>
+            <div><kbd>S</kbd> <span data-i18n="scSnap">Kareyi Kaydet</span></div>
+            <div><kbd>Tekerlek</kbd> / <kbd>+</kbd><kbd>-</kbd><kbd>0</kbd> <span data-i18n="scZoom">Yakınlaştır / Sıfırla</span></div>
+            <div><kbd>R</kbd> <span data-i18n="scRot">180° Döndür</span></div>
+            <div><kbd>T</kbd> <span data-i18n="scPin">Her Zaman Üstte</span></div>
+            <div><kbd>P</kbd> <span data-i18n="scPip">Mini Pencere (PiP)</span></div>
+            <div><kbd>F</kbd> / <kbd>F11</kbd> <span data-i18n="scFs">Tam Ekran</span></div>
+            <div><kbd>A</kbd> <span data-i18n="scSettings">Ayarlar</span></div>
+            <div><kbd>M</kbd> / <kbd>H</kbd> <span data-i18n="scMinHide">Küçült / Tepsiye Gizle</span></div>
+          </div>
         </div>
-        <div class="hint">Kareyi Kaydet'e bastiginizda sormadan dogrudan bu klasore kaydedilir.</div>
-      </div>
 
-      <div id="modalMsg" class="msg hidden"></div>
+        <div id="modalMsg" class="msg hidden"></div>
+      </div>
 
       <div class="actions">
         <div class="actions-left">
-          <button class="btn" type="button" id="btnDetect">Bambu Studio'dan Bul</button>
-          <button class="btn danger" type="button" id="btnReset" title="Kayitli yazici ayarlarini temizle">Sifirla</button>
+          <button class="btn" type="button" id="btnDetect" data-i18n="btnDetect">Bambu Studio'dan Bul</button>
+          <button class="btn danger" type="button" id="btnReset" data-i18n="btnReset">Sıfırla</button>
         </div>
         <div class="actions-right">
-          <button class="btn" type="button" id="btnCancel">Kapat</button>
-          <button class="btn primary" type="button" id="btnSave">Kaydet ve Baglan</button>
+          <button class="btn" type="button" id="btnCancel" data-i18n="btnCancel">Kapat</button>
+          <button class="btn primary" type="button" id="btnSave" data-i18n="btnSave">Kaydet</button>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="/static/i18n.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

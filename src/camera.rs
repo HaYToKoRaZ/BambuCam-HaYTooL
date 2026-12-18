@@ -28,9 +28,13 @@ pub struct CameraStatus {
 
 #[derive(Debug, Serialize)]
 pub struct PublicConfig {
+    pub version: &'static str,
     pub ip: String,
     pub port: u16,
     pub snapshot_dir: String,
+    pub language: String,
+    pub theme: String,
+    pub rotated: bool,
     pub has_access_code: bool,
     pub code_source: String,
     pub using_bambu_auto: bool,
@@ -166,6 +170,9 @@ pub struct ConfigUpdate {
     pub access_code: Option<String>,
     pub detected_index: Option<usize>,
     pub snapshot_dir: Option<String>,
+    pub language: Option<String>,
+    pub theme: Option<String>,
+    pub rotated: Option<bool>,
 }
 
 pub struct CameraManager {
@@ -223,6 +230,12 @@ impl CameraManager {
     }
 
     pub fn update_config(&self, upd: ConfigUpdate) -> Result<&'static str, String> {
+        let needs_reconnect = upd.ip.is_some()
+            || upd.port.is_some()
+            || upd.detected_index.is_some()
+            || upd.serial.is_some()
+            || upd.access_code.is_some();
+
         {
             let mut cfg = self.cfg.lock().unwrap();
             if let Some(ip) = upd.ip {
@@ -236,6 +249,21 @@ impl CameraManager {
                 if !trimmed.is_empty() {
                     cfg.snapshot_dir = trimmed.to_string();
                 }
+            }
+            if let Some(lang) = upd.language {
+                let trimmed = lang.trim();
+                if !trimmed.is_empty() && trimmed.len() <= 10 {
+                    cfg.language = trimmed.to_string();
+                }
+            }
+            if let Some(theme) = upd.theme {
+                let trimmed = theme.trim();
+                if matches!(trimmed, "green" | "blue" | "amber" | "purple" | "rose" | "cyan") {
+                    cfg.theme = trimmed.to_string();
+                }
+            }
+            if let Some(rot) = upd.rotated {
+                cfg.rotated = rot;
             }
 
             if let Some(idx) = upd.detected_index {
@@ -263,6 +291,10 @@ impl CameraManager {
 
             save_config(&self.config_path, &cfg)
                 .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
+            if !needs_reconnect {
+                let (_, src) = resolve_access_code(&cfg);
+                return Ok(src);
+            }
         }
 
         self.start_or_restart()
@@ -318,9 +350,13 @@ impl CameraManager {
         let cfg = self.cfg.lock().unwrap();
         let (code, source) = resolve_access_code(&cfg);
         PublicConfig {
+            version: env!("CARGO_PKG_VERSION"),
             ip: cfg.ip.clone(),
             port: cfg.port,
             snapshot_dir: cfg.snapshot_dir.clone(),
+            language: cfg.language.clone(),
+            theme: cfg.theme.clone(),
+            rotated: cfg.rotated,
             has_access_code: code.is_some(),
             code_source: source.to_string(),
             using_bambu_auto: source == "BambuStudio.conf",

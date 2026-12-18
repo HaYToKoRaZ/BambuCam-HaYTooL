@@ -13,7 +13,9 @@ use crate::config::detect_bambu_printers;
 
 const INDEX_HTML: &[u8] = include_bytes!("../web/index.html");
 const STYLE_CSS: &[u8] = include_bytes!("../web/style.css");
+const I18N_JS: &[u8] = include_bytes!("../web/i18n.js");
 const APP_JS: &[u8] = include_bytes!("../web/app.js");
+const ICON_PNG: &[u8] = include_bytes!("../web/icon.png");
 
 const CSP_HEADER: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
 
@@ -80,6 +82,9 @@ struct ConfigPayload {
     access_code: Option<String>,
     detected_index: Option<usize>,
     snapshot_dir: Option<String>,
+    language: Option<String>,
+    theme: Option<String>,
+    rotated: Option<bool>,
 }
 
 fn is_local_peer(peer: Option<SocketAddr>) -> bool {
@@ -155,6 +160,15 @@ fn handle_client(
         ("GET", "/static/style.css") => {
             send_bytes(&mut stream, 200, "OK", "text/css; charset=utf-8", STYLE_CSS);
         }
+        ("GET", "/static/i18n.js") => {
+            send_bytes(
+                &mut stream,
+                200,
+                "OK",
+                "application/javascript; charset=utf-8",
+                I18N_JS,
+            );
+        }
         ("GET", "/static/app.js") => {
             send_bytes(
                 &mut stream,
@@ -163,6 +177,9 @@ fn handle_client(
                 "application/javascript; charset=utf-8",
                 APP_JS,
             );
+        }
+        ("GET", "/static/icon.png") => {
+            send_bytes(&mut stream, 200, "OK", "image/png", ICON_PNG);
         }
         ("GET", "/status") => {
             let body = serde_json::to_vec(&store.status()).unwrap_or_default();
@@ -263,6 +280,9 @@ fn handle_client(
                 access_code: parsed.access_code,
                 detected_index: parsed.detected_index,
                 snapshot_dir: parsed.snapshot_dir,
+                language: parsed.language,
+                theme: parsed.theme,
+                rotated: parsed.rotated,
             };
             match manager.update_config(upd) {
                 Ok(source) => send_json(&mut stream, 200, "OK", &json!({"ok": true, "code_source": source})),

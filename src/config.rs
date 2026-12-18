@@ -25,6 +25,12 @@ pub struct AppConfig {
     pub fps: f64,
     #[serde(default = "default_snapshot_dir_string")]
     pub snapshot_dir: String,
+    #[serde(default = "default_language")]
+    pub language: String,
+    #[serde(default = "default_theme")]
+    pub theme: String,
+    #[serde(default)]
+    pub rotated: bool,
 }
 
 fn default_port() -> u16 {
@@ -39,16 +45,16 @@ fn default_bind() -> String {
 fn default_fps() -> f64 {
     5.0
 }
+fn default_language() -> String {
+    "auto".to_string()
+}
+fn default_theme() -> String {
+    "green".to_string()
+}
 
+/// Varsayilan kare kayit klasoru: exe'nin bulundugu klasor.
 pub fn default_snapshot_dir() -> PathBuf {
-    if let Ok(profile) = env::var("USERPROFILE") {
-        let pictures = PathBuf::from(&profile).join("Pictures");
-        if pictures.is_dir() {
-            return pictures.join("BambuCam");
-        }
-        return PathBuf::from(profile).join("BambuCam");
-    }
-    app_dir().join("snapshots")
+    app_dir()
 }
 
 fn default_snapshot_dir_string() -> String {
@@ -66,6 +72,9 @@ impl Default for AppConfig {
             bind: default_bind(),
             fps: default_fps(),
             snapshot_dir: default_snapshot_dir_string(),
+            language: default_language(),
+            theme: default_theme(),
+            rotated: false,
         }
     }
 }
@@ -95,6 +104,12 @@ pub fn load_config(path: &Path) -> AppConfig {
     }
     if cfg.fps <= 0.0 {
         cfg.fps = default_fps();
+    }
+    if cfg.language.trim().is_empty() {
+        cfg.language = default_language();
+    }
+    if cfg.theme.trim().is_empty() {
+        cfg.theme = default_theme();
     }
     cfg
 }

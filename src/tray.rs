@@ -46,7 +46,7 @@ pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
     let _ = menu.append(&item_quit);
 
     let tray = TrayIconBuilder::new()
-        .with_tooltip("BambuCam — HaYTooL")
+        .with_tooltip("BambuCam HaYTooL")
         .with_icon(icon)
         .with_menu(Box::new(menu))
         .build()
