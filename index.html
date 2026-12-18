@@ -1,51 +1,99 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BambuCam HaYTooL — Bambu Lab Yerel Kamera İzleyici</title>
-  <meta name="description" content="Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını Bambu Studio açmadan, LAN modu açmadan ve internet gerektirmeden izlemek için ~1.48 MB Rust masaüstü uygulaması.">
+  <title>BambuCam HaYTooL — Local Bambu Lab Camera Viewer</title>
+  <meta name="description" content="Ultra-lightweight (~1.48 MB) native Rust desktop viewer for Bambu Lab P1S, P1P, A1 & A1 mini cameras. No Bambu Studio, no LAN-Only mode, zero internet required.">
   <style>
     :root {
-      color-scheme: dark;
       --accent: #22c55e;
       --accent-hover: #16a34a;
-      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-soft: rgba(34, 197, 94, 0.14);
       --bg: #070b10;
+      --bg-glow: #0d1f18;
       --surface: #0f151e;
+      --surface-nav: rgba(15, 21, 30, 0.82);
       --border: #1f2a38;
       --text: #e6edf3;
       --muted: #9aa7b4;
+      --kbd-bg: #1a2330;
+      --kbd-border: #334155;
+      --shadow: rgba(0, 0, 0, 0.55);
     }
+
+    html[data-color-mode="light"] {
+      --accent: #16a34a;
+      --accent-hover: #15803d;
+      --accent-soft: rgba(22, 163, 74, 0.12);
+      --bg: #f6f8fa;
+      --bg-glow: #e4f7ec;
+      --surface: #ffffff;
+      --surface-nav: rgba(255, 255, 255, 0.86);
+      --border: #d8dee6;
+      --text: #0f172a;
+      --muted: #475569;
+      --kbd-bg: #eef2f6;
+      --kbd-border: #cbd5e1;
+      --shadow: rgba(15, 23, 42, 0.12);
+    }
+
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #0d1f18 0%, var(--bg) 52%);
+      background: radial-gradient(circle at 50% 0%, var(--bg-glow) 0%, var(--bg) 52%);
       color: var(--text);
       line-height: 1.6;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
 
     /* Nav */
     nav {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px; border-radius: 14px;
-      background: rgba(15, 21, 30, 0.78); border: 1px solid var(--border);
-      backdrop-filter: blur(12px); position: sticky; top: 14px; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 16px; border-radius: 14px;
+      background: var(--surface-nav); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); position: sticky; top: 14px; z-index: 40;
+      box-shadow: 0 8px 28px var(--shadow);
     }
-    .nav-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; text-decoration: none; color: #fff; }
-    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
-    .nav-links a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
-    .nav-links a:hover { color: #fff; }
+    .nav-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; text-decoration: none; color: var(--text); }
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .nav-links { display: flex; align-items: center; gap: 14px; font-size: 13px; margin-right: 4px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; transition: color 0.15s; }
+    .nav-links a:hover { color: var(--text); }
+
+    /* Dropdown & Theme Toggle */
+    .dropdown { position: relative; }
+    .nav-btn {
+      height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .nav-btn:hover { border-color: var(--accent); }
+    .drop-menu {
+      position: absolute; top: calc(100% + 6px); right: 0; min-width: 130px; padding: 5px;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      box-shadow: 0 14px 36px var(--shadow); display: flex; flex-direction: column; gap: 2px; z-index: 60;
+    }
+    .drop-menu.hidden { display: none; }
+    .drop-item {
+      width: 100%; border: none; background: transparent; color: var(--text); font-size: 12px;
+      padding: 6px 9px; border-radius: 6px; display: flex; align-items: center; gap: 8px;
+      cursor: pointer; text-align: left;
+    }
+    .drop-item:hover { background: var(--accent-soft); }
+    .drop-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .flag-svg { width: 18px; height: 12px; border-radius: 2px; flex: none; display: block; }
 
     /* Hero */
-    .hero { text-align: center; padding: 54px 0 36px; }
+    .hero { text-align: center; padding: 52px 0 34px; }
     .pill-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
     .badge {
       padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      background: var(--accent-soft); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.42);
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(34, 197, 94, 0.38);
     }
     h1 { font-size: clamp(32px, 5.4vw, 54px); margin: 0 0 14px; letter-spacing: -1px; line-height: 1.1; }
     h1 span { color: var(--accent); }
@@ -57,31 +105,25 @@
       display: inline-flex; align-items: center; gap: 8px;
       transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease;
     }
-    .btn:hover { border-color: #475569; transform: translateY(-1px); }
-    .btn.primary { background: var(--accent-hover); border-color: var(--accent); color: #fff; box-shadow: 0 10px 30px rgba(34, 197, 94, 0.25); }
-    .btn.primary:hover { background: #15803d; }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn.primary { background: var(--accent-hover); border-color: var(--accent); color: #fff; box-shadow: 0 10px 28px rgba(34, 197, 94, 0.25); }
+    .btn.primary:hover { filter: brightness(1.06); }
 
-    /* HyperFrames Promo Video Showcase */
+    /* Promo Video Showcase */
     .showcase {
       margin: 34px auto 44px; max-width: 900px; border-radius: 16px; overflow: hidden;
       border: 1px solid rgba(34, 197, 94, 0.35); background: #000;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 24px 70px var(--shadow);
     }
     .showcase video, .showcase img { display: block; width: 100%; height: auto; }
 
-    /* Stats bar */
-    .stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
-      margin: 0 0 46px;
-    }
-    .stat {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px; text-align: center;
-    }
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 46px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; }
     .stat strong { display: block; font-size: 24px; color: var(--accent); margin-bottom: 4px; }
     .stat span { font-size: 12.5px; color: var(--muted); }
 
-    /* Feature Grid */
+    /* Features */
     .sec-title { text-align: center; font-size: 28px; margin: 0 0 8px; letter-spacing: -0.4px; }
     .sec-sub { text-align: center; color: var(--muted); font-size: 14px; margin: 0 0 28px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 48px; }
@@ -89,22 +131,20 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 20px;
       transition: border-color 0.18s ease, transform 0.18s ease;
     }
-    .card:hover { border-color: rgba(34, 197, 94, 0.45); transform: translateY(-2px); }
+    .card:hover { border-color: rgba(34, 197, 94, 0.5); transform: translateY(-2px); }
     .card .kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 6px; display: block; }
-    .card h3 { margin: 0 0 6px; font-size: 16px; color: #fff; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; color: var(--text); }
     .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
 
     /* Shortcuts */
-    .sc-box {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
-      margin-bottom: 44px;
-    }
+    .sc-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 44px; }
     .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 20px; margin-top: 14px; }
-    .sc-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; color: #cbd5e1; }
-    kbd { padding: 2px 7px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; background: #1a2330; border: 1px solid #334155; border-radius: 5px; color: #fff; }
+    .sc-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text); }
+    kbd { padding: 2px 7px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; background: var(--kbd-bg); border: 1px solid var(--kbd-border); border-radius: 5px; color: var(--text); }
 
-    footer { text-align: center; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 12.5px; color: #64748b; }
-    footer a { color: #94a3b8; text-decoration: none; }
+    footer { text-align: center; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+    footer a { color: var(--accent); text-decoration: none; }
+    @media (max-width: 640px) { .nav-links { display: none; } }
   </style>
 </head>
 <body>
@@ -119,114 +159,284 @@
         </svg>
         BambuCam HaYTooL
       </a>
-      <div class="nav-links">
-        <a href="#ozellikler">Özellikler</a>
-        <a href="#kisayollar">Kısayollar</a>
-        <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a>
+
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="#features" data-i18n="navFeatures">Features</a>
+          <a href="#shortcuts" data-i18n="navShortcuts">Shortcuts</a>
+          <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a>
+        </div>
+
+        <!-- SVG Flag Language Dropdown -->
+        <div class="dropdown">
+          <button class="nav-btn" id="btnLang" type="button" aria-label="Language">
+            <span id="langCurrent" style="display:inline-flex;align-items:center;gap:6px;"></span>
+            <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2.5 4.5 6 8 9.5 4.5"/></svg>
+          </button>
+          <div class="drop-menu hidden" id="langMenu"></div>
+        </div>
+
+        <!-- Light / Dark Theme Toggle (Auto-detects OS preference) -->
+        <button class="nav-btn" id="btnMode" type="button" title="Light / Dark Theme" aria-label="Toggle Theme">
+          <svg id="iconSun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="iconMoon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
       </div>
     </nav>
 
     <section class="hero">
       <div class="pill-row">
-        <span class="badge">~1.48 MB Saf Rust</span>
-        <span class="badge">İnternet Gerektirmez</span>
-        <span class="badge">Düşük RAM &amp; CPU</span>
+        <span class="badge" data-i18n="pillRust">~1.48 MB Pure Rust</span>
+        <span class="badge" data-i18n="pillOffline">Zero Internet Required</span>
+        <span class="badge" data-i18n="pillRam">Low RAM &amp; CPU</span>
         <span class="badge">Windows &amp; Linux/Unix</span>
       </div>
       <h1>BambuCam <span>HaYTooL</span></h1>
-      <p class="lead">
-        Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını <strong>Bambu Studio açmadan</strong> ve <strong>LAN-Only modu açmadan</strong>, çerçevesiz ve ultra hafif yerel masaüstü oynatıcısında izleyin.
+      <p class="lead" data-i18n="heroLead">
+        Watch your Bambu Lab P1S, P1P, A1 &amp; A1 mini chamber camera without opening Bambu Studio or enabling LAN-Only mode — in a frameless, ultra-fast native desktop player.
       </p>
       <div class="cta">
-        <a class="btn primary" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest">Windows &amp; Linux İndir (v1.0.0)</a>
-        <a class="btn" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">Kaynak Kodu (GitHub)</a>
+        <a class="btn primary" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest" data-i18n="ctaDownload">Download for Windows &amp; Linux</a>
+        <a class="btn" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL" data-i18n="ctaSource">Source Code (GitHub)</a>
       </div>
     </section>
 
     <div class="showcase">
       <video autoplay loop muted playsinline poster="assets/promo.gif">
         <source src="assets/promo.mp4" type="video/mp4">
-        <img src="assets/promo.gif" alt="BambuCam HaYTooL Animasyonlu Önizleme">
+        <img src="assets/promo.gif" alt="BambuCam HaYTooL Animated Preview">
       </video>
     </div>
 
     <section class="stats">
-      <div class="stat"><strong>1.48 MB</strong><span>Tek dosya Rust .exe (kurulumsuz)</span></div>
-      <div class="stat"><strong>0 KB</strong><span>İnternet / Bulut kullanımı (%100 yerel)</span></div>
-      <div class="stat"><strong>1x – 5x</strong><span>Fare tekerleği ile akıcı zoom &amp; pan</span></div>
-      <div class="stat"><strong>6 Dil · 6 Tema</strong><span>SVG bayraklı, sistem dili uyumlu</span></div>
+      <div class="stat"><strong>1.48 MB</strong><span data-i18n="stat1">Single Rust binary, zero install</span></div>
+      <div class="stat"><strong>0 KB</strong><span data-i18n="stat2">Internet / Cloud traffic (100% local)</span></div>
+      <div class="stat"><strong>1x – 5x</strong><span data-i18n="stat3">Smooth mouse-wheel zoom &amp; pan</span></div>
+      <div class="stat"><strong>6 Lang · 6 Theme</strong><span data-i18n="stat4">SVG flags &amp; auto OS detection</span></div>
     </section>
 
-    <section id="ozellikler">
-      <h2 class="sec-title">Tüm Özellikler</h2>
-      <p class="sec-sub">Baskı takibini zahmetsiz hale getirmek için tasarlandı.</p>
+    <section id="features">
+      <h2 class="sec-title" data-i18n="featTitle">All Features</h2>
+      <p class="sec-sub" data-i18n="featSub">Built to make 3D print monitoring effortless, private, and instant.</p>
       <div class="grid">
-        <div class="card">
-          <span class="kicker">Performans</span>
-          <h3>Düşük RAM &amp; Saf Rust</h3>
-          <p>Electron veya Python çalışma zamanı olmadan doğrudan yerel kod olarak çalışır. Arka planda otomatik duraklatma ile sistemi yormaz.</p>
-        </div>
-        <div class="card">
-          <span class="kicker">Tam Çevrimdışı</span>
-          <h3>İnternet Gereksinimi Yok</h3>
-          <p>Yazıcınıza yalnızca yerel ağ üzerinden TLS port 6000 ile bağlanır. Bulut hesabı, internet bağlantısı veya telemetri gerekmez.</p>
-        </div>
-        <div class="card">
-          <span class="kicker">Yakınlaştırma</span>
-          <h3>Fare Tekerleği ile 5x Zoom &amp; Pan</h3>
-          <p>İlk katmanı veya nozul detaylarını görmek için fare tekerleğiyle 5 kata kadar yakınlaştırın, basılı tutup kamera üzerinde gezinin.</p>
-        </div>
-        <div class="card">
-          <span class="kicker">Oynatıcı</span>
-          <h3>Çerçevesiz Plyr / YouTube Deneyimi</h3>
-          <p>Standart pencere çerçevesi olmadan tam ekran sinematik görünüm, otomatik gizlenen kontroller, duraklatma ve 180° döndürme.</p>
-        </div>
-        <div class="card">
-          <span class="kicker">Çoklu Görev</span>
-          <h3>Mini Pencere (PiP) &amp; Her Zaman Üstte</h3>
-          <p>Çalışırken ekran köşesinde sürüklenebilir mini video penceresi (PiP) açın veya ana pencereyi diğer pencerelerin üstünde sabitleyin.</p>
-        </div>
-        <div class="card">
-          <span class="kicker">Sistem Tepsisi</span>
-          <h3>Saatin Yanında Sessiz Çalışma</h3>
-          <p>Simge durumunda sessiz başlatma, tek tıkla göster/gizle, sağ tıkla Tarayıcıda Aç, Ayarlar, PiP ve anında kare kaydı.</p>
-        </div>
-        <div class="card">
-          <span class="kicker">Kare Kaydı</span>
-          <h3>Sormadan Tek Tıkla Kayıt</h3>
-          <p>Varsayılan olarak uygulamanın yanına veya seçtiğiniz klasöre pencere açmadan tarih-saat damgalı JPEG kareleri kaydeder.</p>
-        </div>
-        <div class="card">
-          <span class="kicker">Gizlilik</span>
-          <h3>Gizli Erişim Bilgileri</h3>
-          <p>"Bambu Studio'dan Bul" erişim kodunu yerel arka planda okur, arayüzde göstermez. Bağlantı sonrası kod ve seri no gizlenir.</p>
-        </div>
-        <div class="card">
-          <span class="kicker">Kişiselleştirme</span>
-          <h3>6 Dil, 6 Tema &amp; Taşınabilir Ayar</h3>
-          <p>SVG bayraklı dil seçici (sistem dilini otomatik algılar), 6 vurgu rengi ve tüm ayarların .exe yanında saklandığı tek config.json.</p>
-        </div>
+        <div class="card"><span class="kicker" data-i18n="kPerf">Performance</span><h3 data-i18n="f1t">Low RAM &amp; Pure Rust</h3><p data-i18n="f1d">No Electron or Python bloat. Launches instantly and auto-pauses in the background to keep CPU &amp; RAM minimal.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kOffline">100% Offline</span><h3 data-i18n="f2t">Zero Internet Needed</h3><p data-i18n="f2d">Connects directly over local LAN TLS port 6000. No cloud account, no external servers, zero telemetry.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kZoom">Inspection</span><h3 data-i18n="f3t">Mouse-Wheel 5x Zoom &amp; Pan</h3><p data-i18n="f3d">Inspect first layers and nozzle details up to 5x magnification with mouse wheel and click-drag panning.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kPlayer">Player</span><h3 data-i18n="f4t">Frameless Plyr-Style UI</h3><p data-i18n="f4d">Borderless cinematic viewport with auto-hiding controls, freeze-frame pause, 180° rotation, and fullscreen.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kMulti">Multitasking</span><h3 data-i18n="f5t">Mini Window (PiP) &amp; Always on Top</h3><p data-i18n="f5d">Pop into a draggable frameless mini video window in the corner or pin the viewer above all windows.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kTray">System Tray</span><h3 data-i18n="f6t">Silent Tray &amp; Start Minimized</h3><p data-i18n="f6d">Start silently next to the clock. Right-click for Open in Browser, Settings, PiP, Always on Top, and Snapshot.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kSnap">Snapshots</span><h3 data-i18n="f7t">Instant 1-Click Capture</h3><p data-i18n="f7d">Saves timestamped JPEGs directly next to the executable (or your chosen folder) with zero dialog popups.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kPriv">Privacy</span><h3 data-i18n="f8t">Hidden Credentials</h3><p data-i18n="f8d">Auto-detect from Bambu Studio reads credentials locally in the backend and never exposes them in the UI.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kPers">Portable</span><h3 data-i18n="f9t">6 Languages, 6 Themes &amp; JSON Config</h3><p data-i18n="f9d">SVG flag language picker (auto system language), 6 accent colors, and all settings stored in a portable config.json.</p></div>
       </div>
     </section>
 
-    <section id="kisayollar" class="sc-box">
-      <h2 class="sec-title" style="font-size:22px; text-align:left;">Klavye Kısayolları</h2>
+    <section id="shortcuts" class="sc-box">
+      <h2 class="sec-title" style="font-size:22px; text-align:left;" data-i18n="scTitle">Keyboard Shortcuts</h2>
       <div class="sc-grid">
-        <div class="sc-item"><span>Duraklat / Devam</span><span><kbd>Space</kbd> <kbd>K</kbd></span></div>
-        <div class="sc-item"><span>Yakınlaştır / Sıfırla</span><span><kbd>Tekerlek</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></div>
-        <div class="sc-item"><span>Kareyi Kaydet</span><span><kbd>S</kbd></span></div>
-        <div class="sc-item"><span>180° Döndür</span><span><kbd>R</kbd></span></div>
-        <div class="sc-item"><span>Her Zaman Üstte</span><span><kbd>T</kbd></span></div>
-        <div class="sc-item"><span>Mini Pencere (PiP)</span><span><kbd>P</kbd></span></div>
-        <div class="sc-item"><span>Tam Ekran</span><span><kbd>F</kbd> <kbd>F11</kbd></span></div>
-        <div class="sc-item"><span>Ayarlar</span><span><kbd>A</kbd></span></div>
-        <div class="sc-item"><span>Küçült / Tepsiye Gizle</span><span><kbd>M</kbd> <kbd>H</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scPause">Play / Pause</span><span><kbd>Space</kbd> <kbd>K</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scZoom">Zoom / Reset</span><span><kbd>Wheel</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scSnap">Save Snapshot</span><span><kbd>S</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scRot">Rotate 180°</span><span><kbd>R</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scPin">Always on Top</span><span><kbd>T</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scPip">Mini Window (PiP)</span><span><kbd>P</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scFs">Fullscreen</span><span><kbd>F</kbd> <kbd>F11</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scSet">Settings</span><span><kbd>A</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scMin">Minimize / Hide to Tray</span><span><kbd>M</kbd> <kbd>H</kbd></span></div>
       </div>
     </section>
 
     <footer>
-      BambuCam HaYTooL v1.0.0 &middot; <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a> &middot; MIT License &middot; HaYTooL
+      BambuCam HaYTooL &middot; <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a> &middot; MIT License &middot; HaYTooL
     </footer>
   </div>
+
+  <script>
+    const LANGS = [
+      { code: "auto", label: "Auto", svg: '<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" rx="2" fill="#1e293b"/><circle cx="9" cy="6" r="4.2" fill="none" stroke="#93c5fd" stroke-width="1"/><ellipse cx="9" cy="6" rx="2" ry="4.2" fill="none" stroke="#93c5fd" stroke-width="0.8"/><line x1="4.8" y1="6" x2="13.2" y2="6" stroke="#93c5fd" stroke-width="0.8"/></svg>' },
+      { code: "tr", label: "TR", svg: '<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" rx="2" fill="#E30A17"/><circle cx="7.4" cy="6" r="2.7" fill="#fff"/><circle cx="8.15" cy="6" r="2.15" fill="#E30A17"/><polygon points="11.2,4.8 11.55,5.7 12.5,5.7 11.75,6.25 12.05,7.15 11.2,6.6 10.35,7.15 10.65,6.25 9.9,5.7 10.85,5.7" fill="#fff"/></svg>' },
+      { code: "en", label: "EN", svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="ukc"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#ukc)"><rect width="18" height="12" fill="#012169"/><path d="M0,0 L18,12 M18,0 L0,12" stroke="#fff" stroke-width="2.4"/><path d="M0,0 L18,12 M18,0 L0,12" stroke="#C8102E" stroke-width="1.2"/><path d="M9,0 V12 M0,6 H18" stroke="#fff" stroke-width="3.6"/><path d="M9,0 V12 M0,6 H18" stroke="#C8102E" stroke-width="2"/></g></svg>' },
+      { code: "de", label: "DE", svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="dec"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#dec)"><rect width="18" height="4" y="0" fill="#111"/><rect width="18" height="4" y="4" fill="#DD0000"/><rect width="18" height="4" y="8" fill="#FFCE00"/></g></svg>' },
+      { code: "es", label: "ES", svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="esc"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#esc)"><rect width="18" height="3" y="0" fill="#AA151B"/><rect width="18" height="6" y="3" fill="#F1BF00"/><rect width="18" height="3" y="9" fill="#AA151B"/></g></svg>' },
+      { code: "fr", label: "FR", svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="frc"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#frc)"><rect width="6" height="12" x="0" fill="#0055A4"/><rect width="6" height="12" x="6" fill="#fff"/><rect width="6" height="12" x="12" fill="#EF4135"/></g></svg>' },
+      { code: "ru", label: "RU", svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="ruc"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#ruc)"><rect width="18" height="4" y="0" fill="#fff"/><rect width="18" height="4" y="4" fill="#0039A6"/><rect width="18" height="4" y="8" fill="#D52B1E"/></g></svg>' },
+    ];
+
+    const I18N = {
+      en: {
+        navFeatures: "Features", navShortcuts: "Shortcuts",
+        pillRust: "~1.48 MB Pure Rust", pillOffline: "Zero Internet Required", pillRam: "Low RAM & CPU",
+        heroLead: "Watch your Bambu Lab P1S, P1P, A1 & A1 mini chamber camera without opening Bambu Studio or enabling LAN-Only mode — in a frameless, ultra-fast native desktop player.",
+        ctaDownload: "Download for Windows & Linux", ctaSource: "Source Code (GitHub)",
+        stat1: "Single Rust binary, zero install", stat2: "Internet / Cloud traffic (100% local)", stat3: "Smooth mouse-wheel zoom & pan", stat4: "SVG flags & auto OS detection",
+        featTitle: "All Features", featSub: "Built to make 3D print monitoring effortless, private, and instant.",
+        kPerf: "Performance", f1t: "Low RAM & Pure Rust", f1d: "No Electron or Python bloat. Launches instantly and auto-pauses in the background to keep CPU & RAM minimal.",
+        kOffline: "100% Offline", f2t: "Zero Internet Needed", f2d: "Connects directly over local LAN TLS port 6000. No cloud account, no external servers, zero telemetry.",
+        kZoom: "Inspection", f3t: "Mouse-Wheel 5x Zoom & Pan", f3d: "Inspect first layers and nozzle details up to 5x magnification with mouse wheel and click-drag panning.",
+        kPlayer: "Player", f4t: "Frameless Plyr-Style UI", f4d: "Borderless cinematic viewport with auto-hiding controls, freeze-frame pause, 180° rotation, and fullscreen.",
+        kMulti: "Multitasking", f5t: "Mini Window (PiP) & Always on Top", f5d: "Pop into a draggable frameless mini video window in the corner or pin the viewer above all windows.",
+        kTray: "System Tray", f6t: "Silent Tray & Start Minimized", f6d: "Start silently next to the clock. Right-click for Open in Browser, Settings, PiP, Always on Top, and Snapshot.",
+        kSnap: "Snapshots", f7t: "Instant 1-Click Capture", f7d: "Saves timestamped JPEGs directly next to the executable (or your chosen folder) with zero dialog popups.",
+        kPriv: "Privacy", f8t: "Hidden Credentials", f8d: "Auto-detect from Bambu Studio reads credentials locally in the backend and never exposes them in the UI.",
+        kPers: "Portable", f9t: "6 Languages, 6 Themes & JSON Config", f9d: "SVG flag language picker (auto system language), 6 accent colors, and all settings stored in a portable config.json.",
+        scTitle: "Keyboard Shortcuts", scPause: "Play / Pause", scZoom: "Zoom / Reset", scSnap: "Save Snapshot", scRot: "Rotate 180°", scPin: "Always on Top", scPip: "Mini Window (PiP)", scFs: "Fullscreen", scSet: "Settings", scMin: "Minimize / Hide to Tray"
+      },
+      tr: {
+        navFeatures: "Özellikler", navShortcuts: "Kısayollar",
+        pillRust: "~1.48 MB Saf Rust", pillOffline: "İnternet Gerektirmez", pillRam: "Düşük RAM & CPU",
+        heroLead: "Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını Bambu Studio açmadan ve LAN-Only modu açmadan, çerçevesiz ve ultra hafif yerel masaüstü oynatıcısında izleyin.",
+        ctaDownload: "Windows & Linux İndir", ctaSource: "Kaynak Kodu (GitHub)",
+        stat1: "Tek dosya Rust, kurulumsuz", stat2: "İnternet / Bulut kullanımı (%100 yerel)", stat3: "Fare tekerleği ile akıcı zoom & pan", stat4: "SVG bayraklı & otomatik sistem dili",
+        featTitle: "Tüm Özellikler", featSub: "Baskı takibini zahmetsiz, gizli ve anlık hale getirmek için tasarlandı.",
+        kPerf: "Performans", f1t: "Düşük RAM & Saf Rust", f1d: "Electron veya Python şişkinliği yok. Anında açılır, arka planda otomatik duraklatma ile sistemi yormaz.",
+        kOffline: "Tam Çevrimdışı", f2t: "İnternet Gereksinimi Yok", f2d: "Yazıcınıza yalnızca yerel ağda TLS port 6000 ile bağlanır. Bulut hesabı, dış sunucu veya telemetri yok.",
+        kZoom: "Yakınlaştırma", f3t: "Fare Tekerleği ile 5x Zoom & Pan", f3d: "İlk katmanı veya nozul detaylarını görmek için fare tekerleğiyle 5 kata kadar yakınlaştırıp sürükleyin.",
+        kPlayer: "Oynatıcı", f4t: "Çerçevesiz Plyr / YouTube Deneyimi", f4d: "Standart pencere çerçevesi olmadan tam ekran sinematik görünüm, otomatik gizlenen kontroller ve 180° döndürme.",
+        kMulti: "Çoklu Görev", f5t: "Mini Pencere (PiP) & Her Zaman Üstte", f5d: "Çalışırken ekran köşesinde sürüklenebilir mini video penceresi (PiP) açın veya pencereyi üstte sabitleyin.",
+        kTray: "Sistem Tepsisi", f6t: "Saatin Yanında Sessiz Başlatma", f6d: "Simge durumunda sessiz başlar; sağ tıkla Tarayıcıda Aç, Ayarlar, PiP, Her Zaman Üstte ve Kare Kaydı sunar.",
+        kSnap: "Kare Kaydı", f7t: "Sormadan Tek Tıkla Kayıt", f7d: "Varsayılan olarak .exe'nin yanına veya seçtiğiniz klasöre pencere açmadan tarih-saat damgalı JPEG kaydeder.",
+        kPriv: "Gizlilik", f8t: "Gizli Erişim Bilgileri", f8d: "Bambu Studio'dan Bul erişim kodunu yerel arka planda okur, arayüzde asla göstermez; bağlanınca gizler.",
+        kPers: "Taşınabilir", f9t: "6 Dil, 6 Tema & JSON Ayar", f9d: "SVG bayraklı dil seçici (sistem dilini otomatik algılar), 6 tema rengi ve .exe yanında taşınabilir config.json.",
+        scTitle: "Klavye Kısayolları", scPause: "Duraklat / Devam", scZoom: "Yakınlaştır / Sıfırla", scSnap: "Kareyi Kaydet", scRot: "180° Döndür", scPin: "Her Zaman Üstte", scPip: "Mini Pencere (PiP)", scFs: "Tam Ekran", scSet: "Ayarlar", scMin: "Küçült / Tepsiye Gizle"
+      },
+      de: {
+        navFeatures: "Funktionen", navShortcuts: "Kürzel",
+        pillRust: "~1.48 MB Reines Rust", pillOffline: "Kein Internet nötig", pillRam: "Wenig RAM & CPU",
+        heroLead: "Sehen Sie Ihre Bambu Lab P1S/P1P/A1 Kamera ohne Bambu Studio und ohne LAN-Only-Modus in einem rahmenlosen, blitzschnellen Desktop-Player.",
+        ctaDownload: "Für Windows & Linux laden", ctaSource: "Quellcode (GitHub)",
+        stat1: "Einzelne Rust-Datei, ohne Installation", stat2: "Internet / Cloud (100% lokal)", stat3: "Flüssiger 5x Zoom & Pan per Mausrad", stat4: "SVG-Flaggen & automatische Sprache",
+        featTitle: "Alle Funktionen", featSub: "Entwickelt für mühelose, private und sofortige 3D-Drucküberwachung.",
+        kPerf: "Leistung", f1t: "Wenig RAM & Reines Rust", f1d: "Kein Electron- oder Python-Ballast. Startet sofort und pausiert automatisch im Hintergrund.",
+        kOffline: "100% Offline", f2t: "Kein Internet erforderlich", f2d: "Direkte lokale TLS-Verbindung auf Port 6000. Kein Cloud-Konto, keine Telemetrie.",
+        kZoom: "Inspektion", f3t: "Mausrad 5x Zoom & Pan", f3d: "Prüfen Sie erste Schichten mit bis zu 5x Zoom per Mausrad und ziehen Sie den Bildausschnitt.",
+        kPlayer: "Player", f4t: "Rahmenloser Plyr-Player", f4d: "Randlose Vollbild-Optik mit automatisch ausblendenden Kontrollen und 180°-Drehung.",
+        kMulti: "Multitasking", f5t: "Mini-Fenster (PiP) & Immer im Vordergrund", f5d: "Schwebendes Mini-Videofenster in der Ecke oder Hauptfenster immer im Vordergrund anheften.",
+        kTray: "System-Tray", f6t: "Leiser Tray-Start", f6d: "Minimiert neben der Uhr starten; Rechtsklick für Browser, Einstellungen, PiP und Foto.",
+        kSnap: "Fotos", f7t: "1-Klick-Schnappschuss", f7d: "Speichert JPEGs direkt neben der App oder im Wunschordner ohne Nachfrage.",
+        kPriv: "Privatsphäre", f8t: "Verborgene Zugangsdaten", f8d: "Erkennung aus Bambu Studio liest Codes nur lokal im Backend und zeigt sie nie an.",
+        kPers: "Portabel", f9t: "6 Sprachen, 6 Themen & JSON", f9d: "SVG-Flaggen, 6 Akzentfarben und alle Einstellungen in einer portablen config.json.",
+        scTitle: "Tastenkürzel", scPause: "Pause / Weiter", scZoom: "Zoom / Zurücksetzen", scSnap: "Foto speichern", scRot: "180° drehen", scPin: "Immer im Vordergrund", scPip: "Mini-Fenster (PiP)", scFs: "Vollbild", scSet: "Einstellungen", scMin: "Minimieren / Tray"
+      },
+      es: {
+        navFeatures: "Funciones", navShortcuts: "Atajos",
+        pillRust: "~1.48 MB Rust Puro", pillOffline: "Sin Internet", pillRam: "Bajo RAM y CPU",
+        heroLead: "Mira la cámara de tu Bambu Lab P1S/P1P/A1 sin abrir Bambu Studio ni activar el modo LAN-Only, en un reproductor nativo sin bordes.",
+        ctaDownload: "Descargar para Windows y Linux", ctaSource: "Código Fuente (GitHub)",
+        stat1: "Ejecutable único en Rust", stat2: "Tráfico en la nube (100% local)", stat3: "Zoom 5x y desplazamiento con rueda", stat4: "Banderas SVG e idioma automático",
+        featTitle: "Todas las Funciones", featSub: "Diseñado para supervisar tus impresiones 3D de forma privada e instantánea.",
+        kPerf: "Rendimiento", f1t: "Bajo RAM y Rust Puro", f1d: "Sin Electron ni Python. Abre al instante y pausa automáticamente en segundo plano.",
+        kOffline: "100% Local", f2t: "No Requiere Internet", f2d: "Conexión local TLS en puerto 6000. Sin cuenta en la nube ni telemetría.",
+        kZoom: "Zoom", f3t: "Zoom 5x con Rueda del Ratón", f3d: "Inspecciona la primera capa acercando hasta 5x con la rueda y arrastrando la vista.",
+        kPlayer: "Reproductor", f4t: "Estilo Plyr Sin Bordes", f4d: "Controles flotantes que se ocultan solos, pausa, rotación 180° y pantalla completa.",
+        kMulti: "Multitarea", f5t: "Mini Ventana (PiP) y Siempre Visible", f5d: "Ventana flotante arrastrable en la esquina o fijada sobre otras aplicaciones.",
+        kTray: "Bandeja", f6t: "Inicio Silencioso en Bandeja", f6d: "Inicia junto al reloj; clic derecho para abrir en navegador, ajustes, PiP y captura.",
+        kSnap: "Capturas", f7t: "Captura Instantánea en 1 Clic", f7d: "Guarda imágenes JPEG directamente en tu carpeta sin ventanas de diálogo.",
+        kPriv: "Privacidad", f8t: "Credenciales Ocultas", f8d: "La detección de Bambu Studio nunca expone tu código de acceso en la interfaz.",
+        kPers: "Portátil", f9t: "6 Idiomas, 6 Temas y config.json", f9d: "Selector con banderas SVG, 6 colores y configuración portátil junto al ejecutable.",
+        scTitle: "Atajos de Teclado", scPause: "Pausar / Reanudar", scZoom: "Zoom / Restablecer", scSnap: "Guardar captura", scRot: "Rotar 180°", scPin: "Siempre visible", scPip: "Mini ventana (PiP)", scFs: "Pantalla completa", scSet: "Ajustes", scMin: "Minimizar / Bandeja"
+      },
+      fr: {
+        navFeatures: "Fonctions", navShortcuts: "Raccourcis",
+        pillRust: "~1.48 Mo Rust Pur", pillOffline: "Zéro Internet", pillRam: "Faible RAM & CPU",
+        heroLead: "Regardez la caméra de votre Bambu Lab P1S/P1P/A1 sans ouvrir Bambu Studio ni activer le mode LAN-Only, dans un lecteur natif sans bordures.",
+        ctaDownload: "Télécharger (Windows & Linux)", ctaSource: "Code Source (GitHub)",
+        stat1: "Binaire Rust unique, sans installation", stat2: "Trafic cloud (100% local)", stat3: "Zoom 5x fluide à la molette", stat4: "Drapeaux SVG & langue auto",
+        featTitle: "Toutes les Fonctions", featSub: "Conçu pour surveiller vos impressions 3D simplement et en toute confidentialité.",
+        kPerf: "Performance", f1t: "Faible RAM & Rust Pur", f1d: "Sans Electron ni Python. Démarrage instantané et pause automatique en arrière-plan.",
+        kOffline: "100% Hors-ligne", f2t: "Aucun Internet Requis", f2d: "Connexion locale directe TLS port 6000. Aucun cloud, aucune télémétrie.",
+        kZoom: "Zoom", f3t: "Zoom 5x à la Molette", f3d: "Zoomez jusqu'à 5x sur votre impression et déplacez la vue à la souris.",
+        kPlayer: "Lecteur", f4t: "Lecteur Sans Bordures Style Plyr", f4d: "Contrôles auto-masqués, pause, rotation 180° et plein écran natif.",
+        kMulti: "Multitâche", f5t: "Mini Fenêtre (PiP) & Toujours au-dessus", f5d: "Mini fenêtre flottante déplaçable ou fenêtre épinglée au-dessus des autres.",
+        kTray: "Barre système", f6t: "Démarrage Silencieux", f6d: "Démarre réduit près de l'horloge avec menu rapide (Navigateur, Paramètres, PiP, Capture).",
+        kSnap: "Captures", f7t: "Capture Instantanée en 1 Clic", f7d: "Enregistre directement en JPEG dans le dossier choisi sans boîte de dialogue.",
+        kPriv: "Confidentialité", f8t: "Identifiants Masqués", f8d: "La détection Bambu Studio lit les codes localement sans jamais les afficher.",
+        kPers: "Portable", f9t: "6 Langues, 6 Thèmes & JSON", f9d: "Drapeaux SVG, 6 couleurs d'accent et fichier config.json portable.",
+        scTitle: "Raccourcis Clavier", scPause: "Pause / Lecture", scZoom: "Zoom / Réinit.", scSnap: "Capturer", scRot: "Pivoter 180°", scPin: "Toujours au-dessus", scPip: "Mini fenêtre (PiP)", scFs: "Plein écran", scSet: "Paramètres", scMin: "Réduire / Zone de notif"
+      },
+      ru: {
+        navFeatures: "Функции", navShortcuts: "Клавиши",
+        pillRust: "~1.48 МБ Чистый Rust", pillOffline: "Без Интернета", pillRam: "Минимум RAM и CPU",
+        heroLead: "Смотрите камеру Bambu Lab P1S/P1P/A1 без запуска Bambu Studio и без режима LAN-Only — в быстром безрамочном приложении на Rust.",
+        ctaDownload: "Скачать для Windows и Linux", ctaSource: "Исходный код (GitHub)",
+        stat1: "Один файл Rust, без установки", stat2: "Облачный трафик (100% локально)", stat3: "Плавный зум 5x колесом мыши", stat4: "SVG-флаги и автоязык системы",
+        featTitle: "Все Возможности", featSub: "Создано для удобного, быстрого и приватного контроля 3D-печати.",
+        kPerf: "Скорость", f1t: "Минимум RAM и Чистый Rust", f1d: "Без Electron и Python. Мгновенный запуск и автопауза в фоновом режиме.",
+        kOffline: "100% Офлайн", f2t: "Интернет Не Требуется", f2d: "Прямое локальное TLS-подключение (порт 6000). Без облака и телеметрии.",
+        kZoom: "Увеличение", f3t: "Зум 5x Колесом Мыши", f3d: "Приближайте первый слой до 5x колесом мыши и перемещайте кадр перетаскиванием.",
+        kPlayer: "Плеер", f4t: "Безрамочный Плеер в Стиле Plyr", f4d: "Автоскрытие панели управления, пауза, поворот 180° и полный экран.",
+        kMulti: "Окна", f5t: "Мини-окно (PiP) и Поверх Окон", f5d: "Компактное перетаскиваемое окно в углу экрана или закрепление поверх всех окон.",
+        kTray: "Трей", f6t: "Тихий Запуск в Трее", f6d: "Запуск рядом с часами; ПКМ — браузер, настройки, PiP и мгновенный снимок.",
+        kSnap: "Снимки", f7t: "Сохранение в 1 Клик", f7d: "Сохраняет JPEG сразу в выбранную папку без лишних диалоговых окон.",
+        kPriv: "Приватность", f8t: "Скрытые Коды Доступа", f8d: "Поиск из Bambu Studio читает код локально и никогда не показывает его в интерфейсе.",
+        kPers: "Настройка", f9t: "6 Языков, 6 Тем и config.json", f9d: "Выбор языка с SVG-флагами, 6 цветов акцента и портативный config.json.",
+        scTitle: "Горячие Клавиши", scPause: "Пауза / Старт", scZoom: "Зум / Сброс", scSnap: "Снимок", scRot: "Поворот 180°", scPin: "Поверх окон", scPip: "Мини-окно (PiP)", scFs: "Полный экран", scSet: "Настройки", scMin: "Свернуть / В трей"
+      }
+    };
+
+    // Light / Dark Mode (auto OS preference by default)
+    const mqLight = window.matchMedia("(prefers-color-scheme: light)");
+    let modePref = localStorage.getItem("bambucam.site.mode") || "auto";
+
+    function applyColorMode() {
+      const effective = modePref === "auto" ? (mqLight.matches ? "light" : "dark") : modePref;
+      document.documentElement.setAttribute("data-color-mode", effective);
+      document.getElementById("iconSun").style.display = effective === "dark" ? "block" : "none";
+      document.getElementById("iconMoon").style.display = effective === "light" ? "block" : "none";
+    }
+    applyColorMode();
+    mqLight.addEventListener("change", () => { if (modePref === "auto") applyColorMode(); });
+
+    document.getElementById("btnMode").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-color-mode") || "dark";
+      modePref = cur === "dark" ? "light" : "dark";
+      localStorage.setItem("bambucam.site.mode", modePref);
+      applyColorMode();
+    });
+
+    // Language (auto system language by default)
+    let langPref = localStorage.getItem("bambucam.site.lang") || "auto";
+    function resolveLang(pref) {
+      if (pref && pref !== "auto" && I18N[pref]) return pref;
+      const sys = (navigator.language || "en").slice(0, 2).toLowerCase();
+      return I18N[sys] ? sys : "en";
+    }
+    function applyLang() {
+      const code = resolveLang(langPref);
+      const dict = I18N[code] || I18N.en;
+      document.documentElement.lang = code;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const k = el.getAttribute("data-i18n");
+        if (dict[k]) el.textContent = dict[k];
+      });
+      const menu = document.getElementById("langMenu");
+      const cur = document.getElementById("langCurrent");
+      const active = LANGS.find((l) => l.code === langPref) || LANGS[0];
+      cur.innerHTML = active.svg + "<span>" + active.label + "</span>";
+      menu.innerHTML = "";
+      LANGS.forEach((item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "drop-item" + (langPref === item.code ? " active" : "");
+        b.innerHTML = item.svg + "<span>" + item.label + "</span>";
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          langPref = item.code;
+          localStorage.setItem("bambucam.site.lang", langPref);
+          menu.classList.add("hidden");
+          applyLang();
+        });
+        menu.appendChild(b);
+      });
+    }
+    applyLang();
+
+    document.getElementById("btnLang").addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("langMenu").classList.toggle("hidden");
+    });
+    document.addEventListener("click", () => {
+      document.getElementById("langMenu").classList.add("hidden");
+    });
+  </script>
 </body>
 </html>
