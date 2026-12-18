@@ -27,7 +27,7 @@ jobs:
 
       - name: Build single-file desktop BambuCam.exe (no console)
         run: |
-          pyinstaller --noconfirm --clean --onefile --noconsole --name BambuCam --paths . --add-data "bambucam/web;bambucam/web" --collect-all webview bambu_cam.py
+          pyinstaller --noconfirm --clean --onefile --noconsole --name BambuCam --icon bambucam/assets/icon.ico --paths . --add-data "bambucam/web;bambucam/web" --add-data "bambucam/assets;bambucam/assets" --collect-all webview --collect-all pystray bambu_cam.py
 
       - name: Verify binary & generate SHA256 checksum
         shell: pwsh

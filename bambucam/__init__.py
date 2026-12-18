@@ -9,9 +9,12 @@ __version__ = "1.0.0"
 
 if getattr(sys, "frozen", False):
     APP_DIR = Path(sys.executable).resolve().parent
-    WEB_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR)) / "bambucam" / "web"
+    _BASE = Path(getattr(sys, "_MEIPASS", APP_DIR)) / "bambucam"
 else:
     APP_DIR = Path(__file__).resolve().parent.parent
-    WEB_DIR = Path(__file__).resolve().parent / "web"
+    _BASE = Path(__file__).resolve().parent
 
-__all__ = ["__version__", "APP_DIR", "WEB_DIR"]
+WEB_DIR = _BASE / "web"
+ASSETS_DIR = _BASE / "assets"
+
+__all__ = ["__version__", "APP_DIR", "WEB_DIR", "ASSETS_DIR"]

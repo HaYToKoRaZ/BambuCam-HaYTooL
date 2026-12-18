@@ -1,19 +1,30 @@
 const $ = (id) => document.getElementById(id);
 
+const player = $("player");
 const dot = $("dot");
+const livePill = $("livePill");
+const liveBarFill = $("liveBarFill");
 const statusEl = $("status");
 const cam = $("cam");
 const stage = $("stage");
 const emptyBox = $("emptyBox");
+const pausedBadge = $("pausedBadge");
 const backdrop = $("settingsBackdrop");
 const modalMsg = $("modalMsg");
 const toastEl = $("toast");
-const fsBtn = $("fs");
+const rotBtn = $("rot");
+const iconPlay = $("iconPlay");
+const iconPause = $("iconPause");
+const iconFsEnter = $("iconFsEnter");
+const iconFsExit = $("iconFsExit");
 
 let autoSetupShown = false;
 let detectedPrinters = [];
 let toastTimer = null;
+let hideUiTimer = null;
 let nativeFullscreen = false;
+let paused = false;
+let hoveringControls = false;
 
 function desktopApi() {
   return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
@@ -28,49 +39,114 @@ function showToast(text, ok = true) {
   }, 3200);
 }
 
-// 180 derece dondurme
-$("rot").addEventListener("click", () => {
-  cam.classList.toggle("rot");
-  try {
-    localStorage.setItem("bambu.cam.rot", cam.classList.contains("rot") ? "1" : "0");
-  } catch (_) {}
+// YouTube / Plyr stili otomatik gizlenen kontrol cubugu
+function revealControls() {
+  player.classList.add("ui-visible");
+  if (hideUiTimer) clearTimeout(hideUiTimer);
+  hideUiTimer = setTimeout(() => {
+    if (!paused && !hoveringControls && backdrop.classList.contains("hidden")) {
+      player.classList.remove("ui-visible");
+    }
+  }, 2600);
+}
+
+player.addEventListener("mousemove", revealControls);
+player.addEventListener("mouseenter", revealControls);
+$("controlBar").addEventListener("mouseenter", () => {
+  hoveringControls = true;
+  player.classList.add("ui-visible");
+});
+$("controlBar").addEventListener("mouseleave", () => {
+  hoveringControls = false;
+  revealControls();
+});
+revealControls();
+
+// Duraklat / Devam Et (Space / K / tek tik)
+async function togglePause() {
+  if (!emptyBox.classList.contains("hidden")) return;
+  paused = !paused;
+  iconPlay.classList.toggle("hidden", !paused);
+  iconPause.classList.toggle("hidden", paused);
+  pausedBadge.classList.toggle("hidden", !paused);
+  if (paused) {
+    // Son kareyi dondur
+    cam.src = "/frame.jpg?t=" + Date.now();
+    livePill.textContent = "DURAKLATILDI";
+    livePill.className = "live-pill paused";
+    liveBarFill.className = "live-bar-fill paused";
+    player.classList.add("ui-visible");
+  } else {
+    cam.src = "/stream.mjpeg?t=" + Date.now();
+    poll();
+    revealControls();
+  }
+}
+
+$("btnPlayPause").addEventListener("click", togglePause);
+
+// Tek tik = duraklat, cift tik = tam ekran (YouTube davranisi)
+let clickTimer = null;
+cam.addEventListener("click", () => {
+  if (clickTimer) {
+    clearTimeout(clickTimer);
+    clickTimer = null;
+    toggleFullscreen();
+  } else {
+    clickTimer = setTimeout(() => {
+      clickTimer = null;
+      togglePause();
+    }, 220);
+  }
 });
 
+// 180 derece dondurme
+function toggleRotate() {
+  const isRot = cam.classList.toggle("rot");
+  rotBtn.classList.toggle("active", isRot);
+  try {
+    localStorage.setItem("bambu.cam.rot", isRot ? "1" : "0");
+  } catch (_) {}
+}
+
+rotBtn.addEventListener("click", toggleRotate);
 try {
   if (localStorage.getItem("bambu.cam.rot") === "1") {
     cam.classList.add("rot");
+    rotBtn.classList.add("active");
   }
 } catch (_) {}
 
 // Tam ekran (yerel WebView2 penceresi + tarayici yedegi)
+function updateFsIcon(active) {
+  iconFsEnter.classList.toggle("hidden", active);
+  iconFsExit.classList.toggle("hidden", !active);
+}
+
 async function toggleFullscreen() {
   const api = desktopApi();
   if (api && typeof api.toggle_fullscreen === "function") {
     try {
       const res = await api.toggle_fullscreen();
       nativeFullscreen = Boolean(res && res.fullscreen);
-      document.body.classList.toggle("is-fullscreen", nativeFullscreen);
-      fsBtn.textContent = nativeFullscreen ? "Tam ekrandan cik" : "Tam ekran";
+      updateFsIcon(nativeFullscreen);
       return;
     } catch (_) {}
   }
   if (document.fullscreenElement) {
     document.exitFullscreen();
-  } else if (stage.requestFullscreen) {
-    stage.requestFullscreen();
+  } else if (player.requestFullscreen) {
+    player.requestFullscreen();
   }
 }
 
-fsBtn.addEventListener("click", toggleFullscreen);
-cam.addEventListener("dblclick", toggleFullscreen);
-
+$("fs").addEventListener("click", toggleFullscreen);
 document.addEventListener("fullscreenchange", () => {
-  const active = Boolean(document.fullscreenElement);
-  fsBtn.textContent = active ? "Tam ekrandan cik" : "Tam ekran";
+  updateFsIcon(Boolean(document.fullscreenElement));
 });
 
-// Anlik kareyi kaydet (yerel 'Farkli Kaydet' penceresi + tarayici indirme yedegi)
-$("btnSnap").addEventListener("click", async () => {
+// Anlik kareyi kaydet (yerel 'Farkli Kaydet' penceresi + tarayici yedegi)
+async function saveSnapshot() {
   const api = desktopApi();
   if (api && typeof api.save_snapshot === "function") {
     try {
@@ -108,7 +184,9 @@ $("btnSnap").addEventListener("click", async () => {
   } catch (_) {
     showToast("Kare alinamadi.", false);
   }
-});
+}
+
+$("btnSnap").addEventListener("click", saveSnapshot);
 
 // Ayarlar modali
 function showMsg(text, ok) {
@@ -124,6 +202,7 @@ function clearMsg() {
 async function openSettings() {
   clearMsg();
   $("printerPickerWrap").classList.add("hidden");
+  player.classList.add("ui-visible");
   try {
     const res = await fetch("/api/config", { cache: "no-store" });
     if (res.ok) {
@@ -143,6 +222,7 @@ async function openSettings() {
 
 function closeSettings() {
   backdrop.classList.add("hidden");
+  revealControls();
 }
 
 $("btnSettings").addEventListener("click", openSettings);
@@ -152,9 +232,11 @@ backdrop.addEventListener("click", (e) => {
   if (e.target === backdrop) closeSettings();
 });
 
+// Klavye kisayollari (YouTube / Plyr stili)
 document.addEventListener("keydown", async (e) => {
+  const modalOpen = !backdrop.classList.contains("hidden");
   if (e.key === "Escape") {
-    if (!backdrop.classList.contains("hidden")) {
+    if (modalOpen) {
       closeSettings();
       return;
     }
@@ -163,13 +245,28 @@ document.addEventListener("keydown", async (e) => {
       if (api && typeof api.exit_fullscreen === "function") {
         await api.exit_fullscreen();
         nativeFullscreen = false;
-        document.body.classList.remove("is-fullscreen");
-        fsBtn.textContent = "Tam ekran";
+        updateFsIcon(false);
       }
     }
-  } else if (e.key === "F11") {
+    return;
+  }
+  if (modalOpen) return;
+
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+  if (e.key === "F11" || e.key === "f" || e.key === "F") {
     e.preventDefault();
     toggleFullscreen();
+  } else if (e.key === " " || e.key === "k" || e.key === "K") {
+    e.preventDefault();
+    togglePause();
+  } else if (e.key === "r" || e.key === "R") {
+    e.preventDefault();
+    toggleRotate();
+  } else if (e.key === "s" || e.key === "S") {
+    e.preventDefault();
+    saveSnapshot();
   }
 });
 
@@ -275,6 +372,10 @@ $("btnSave").addEventListener("click", async () => {
       showMsg(data.error || "Ayarlar kaydedilemedi.", false);
       return;
     }
+    paused = false;
+    iconPlay.classList.add("hidden");
+    iconPause.classList.remove("hidden");
+    pausedBadge.classList.add("hidden");
     showMsg("Kaydedildi! Kameraya baglaniliyor...", true);
     cam.src = "/stream.mjpeg?t=" + Date.now();
     setTimeout(() => {
@@ -292,6 +393,9 @@ async function poll() {
     const s = await res.json();
     if (!s.configured) {
       dot.className = "dot warn";
+      livePill.textContent = "KURULUM";
+      livePill.className = "live-pill";
+      liveBarFill.className = "live-bar-fill offline";
       statusEl.textContent = s.error || "Kurulum bekleniyor";
       stage.classList.add("hidden");
       emptyBox.classList.remove("hidden");
@@ -303,17 +407,26 @@ async function poll() {
     }
     stage.classList.remove("hidden");
     emptyBox.classList.add("hidden");
+    if (paused) return;
     if (s.connected) {
       dot.className = "dot ok";
-      const age = s.last_frame_age != null ? " - son kare " + s.last_frame_age + " sn once" : "";
-      statusEl.textContent =
-        "Bagli" + age + " - " + s.fps.toFixed(1) + " fps - " + s.frames_total + " kare";
+      livePill.textContent = "CANLI";
+      livePill.className = "live-pill live";
+      liveBarFill.className = "live-bar-fill";
+      const age = s.last_frame_age != null ? " · " + s.last_frame_age + " sn" : "";
+      statusEl.textContent = s.fps.toFixed(1) + " fps · " + s.frames_total + " kare" + age;
     } else {
       dot.className = "dot err";
-      statusEl.textContent = s.error ? "Baglanti yok: " + s.error : "Baglanti yok, deneniyor...";
+      livePill.textContent = "BAGLANTI YOK";
+      livePill.className = "live-pill";
+      liveBarFill.className = "live-bar-fill offline";
+      statusEl.textContent = s.error ? s.error : "Baglaniyor...";
     }
   } catch (_) {
     dot.className = "dot err";
+    livePill.textContent = "CEVRIMDISI";
+    livePill.className = "live-pill";
+    liveBarFill.className = "live-bar-fill offline";
     statusEl.textContent = "Sunucuya ulasilamiyor";
   }
 }
@@ -327,7 +440,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 cam.addEventListener("error", () => {
-  setTimeout(() => {
-    cam.src = "/stream.mjpeg?t=" + Date.now();
-  }, 3000);
+  if (!paused) {
+    setTimeout(() => {
+      cam.src = "/stream.mjpeg?t=" + Date.now();
+    }, 3000);
+  }
 });

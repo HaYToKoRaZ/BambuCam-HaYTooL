@@ -1,8 +1,8 @@
-"""Yerel masaustu penceresi (Windows Edge WebView2 / pywebview).
+"""Yerel masaustu penceresi (Windows Edge WebView2 / pywebview) ve sistem tepsisi.
 
 CMD penceresi ve dis tarayici olmadan kamera yayinini dogrudan uygulama
-penceresi icinde gosterir; yerel tam ekran ve 'Farkli Kaydet' kare kaydi
-icin JS koprusu (window.pywebview.api) sunar.
+penceresi icinde gosterir; yerel tam ekran, 'Farkli Kaydet' kare kaydi
+ve saatin yaninda sistem tepsisi simgesi sunar.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from .camera import FrameStore
+from .tray import TrayController
 
 
 def is_desktop_available() -> bool:
@@ -29,6 +30,8 @@ class DesktopAPI:
         self._store = store
         self._window = None
         self._is_fullscreen = False
+        self._is_visible = True
+        self._quitting = False
 
     def bind_window(self, window) -> None:
         self._window = window
@@ -45,6 +48,39 @@ class DesktopAPI:
             self._window.toggle_fullscreen()
             self._is_fullscreen = False
         return {"ok": True, "fullscreen": self._is_fullscreen}
+
+    def show_window(self) -> None:
+        if self._window is None:
+            return
+        self._window.show()
+        try:
+            self._window.restore()
+        except Exception:  # noqa: BLE001
+            pass
+        self._is_visible = True
+
+    def hide_window(self) -> None:
+        if self._window is None:
+            return
+        self._window.hide()
+        self._is_visible = False
+
+    def toggle_window(self) -> None:
+        if self._is_visible:
+            self.hide_window()
+        else:
+            self.show_window()
+
+    def request_quit(self) -> None:
+        self._quitting = True
+        if self._window is not None:
+            try:
+                self._window.destroy()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def should_allow_close(self) -> bool:
+        return self._quitting
 
     def save_snapshot(self) -> dict:
         if self._window is None:
@@ -83,7 +119,7 @@ class DesktopAPI:
 
 
 def open_desktop_window(url: str, store: FrameStore, title: str = "BambuCam — HaYTooL") -> bool:
-    """Yerel pencereyi acar ve pencere kapanana kadar bloklar."""
+    """Yerel pencereyi ve sistem tepsisi simgesini baslatir."""
     try:
         import webview
     except ImportError:
@@ -94,13 +130,44 @@ def open_desktop_window(url: str, store: FrameStore, title: str = "BambuCam — 
         title=title,
         url=url,
         width=1060,
-        height=700,
-        min_size=(640, 420),
-        background_color="#0d1014",
+        height=640,
+        min_size=(640, 400),
+        background_color="#000000",
         text_select=False,
         js_api=api,
     )
     api.bind_window(window)
+
+    tray_active = False
+
+    def _on_tray_snapshot() -> None:
+        api.show_window()
+        api.save_snapshot()
+
+    def _on_tray_fullscreen() -> None:
+        api.show_window()
+        api.toggle_fullscreen()
+
+    tray = TrayController(
+        on_toggle_window=api.toggle_window,
+        on_fullscreen=_on_tray_fullscreen,
+        on_snapshot=_on_tray_snapshot,
+        on_quit=api.request_quit,
+    )
+
+    def _on_closing():
+        # Tepsi simgesi aktifse X'e basinca uygulamayi kapatmak yerine tepsiye gizle
+        if tray_active and not api.should_allow_close():
+            api.hide_window()
+            return False
+        return True
+
+    window.events.closing += _on_closing
+    tray_active = tray.start()
+
     gui = "edgechromium" if sys.platform == "win32" else None
-    webview.start(gui=gui)
+    try:
+        webview.start(gui=gui)
+    finally:
+        tray.stop()
     return True
