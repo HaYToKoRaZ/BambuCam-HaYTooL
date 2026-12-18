@@ -526,41 +526,117 @@ body {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* Klavye kisayollari kutusu */
-.shortcuts-box {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #0d1014;
-  border: 1px solid #232c37;
+/* Segmented tabs & sik ayar kartlari */
+.seg-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #0b0f14;
+  border: 1px solid #202a36;
+  margin-bottom: 14px;
 }
 
-.shortcuts-title {
+.seg-tab {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.seg-tab:hover {
+  color: #e2e8f0;
+}
+
+.seg-tab.active {
+  background: #1d2633;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.settings-card {
+  background: #0e131a;
+  border: 1px solid #202a36;
+  border-radius: 10px;
+  padding: 13px 14px;
+  margin-bottom: 11px;
+}
+
+.settings-card:last-child {
+  margin-bottom: 0;
+}
+
+.card-label {
   font-size: 11px;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.6px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
-.shortcuts-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px;
+.card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.card-head-row .card-label {
+  margin-bottom: 0;
+}
+
+.btn.sm {
+  padding: 5px 10px;
   font-size: 11px;
+}
+
+.field.last {
+  margin-bottom: 0;
+}
+
+/* Klavye kisayollari listesi */
+.shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12px;
   color: #cbd5e1;
+}
+
+.sc-row:last-child {
+  border-bottom: none;
+}
+
+.sc-keys {
+  display: inline-flex;
+  gap: 4px;
 }
 
 kbd {
   display: inline-block;
-  padding: 1px 5px;
-  font-size: 10px;
+  padding: 2px 7px;
+  font-size: 11px;
   font-family: ui-monospace, Consolas, monospace;
   color: #f8fafc;
-  background: #1e293b;
+  background: #1a2330;
   border: 1px solid #334155;
-  border-radius: 4px;
+  border-radius: 5px;
 }
 
 /* Bildirim toast */

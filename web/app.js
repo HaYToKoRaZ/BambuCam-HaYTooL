@@ -192,6 +192,26 @@ window.__bambuToast = (msg, ok) => {
   showToast(msg, Boolean(ok));
 };
 
+window.__bambuOpenSettings = () => {
+  openSettings();
+};
+
+// Ayarlar sekmeleri (Yazici / Gorunum & Kayit / Kisayollar)
+function selectSettingsTab(tabName) {
+  document.querySelectorAll(".seg-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+  });
+  document.querySelectorAll(".tab-pane").forEach((pane) => {
+    pane.classList.toggle("hidden", pane.id !== "pane-" + tabName);
+  });
+}
+
+document.querySelectorAll(".seg-tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    selectSettingsTab(btn.getAttribute("data-tab") || "printer");
+  });
+});
+
 // Cercevesiz pencere kontrolleri
 $("dragArea").addEventListener("mousedown", (e) => {
   if (e.button === 0) sendIpc("drag_window");
@@ -412,6 +432,7 @@ function setCredsHiddenUi(hidden, desc) {
 
 async function openSettings() {
   clearMsg();
+  selectSettingsTab("printer");
   selectedDetectedIndex = null;
   $("printerPickerWrap").classList.add("hidden");
   player.classList.add("ui-visible");

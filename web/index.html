@@ -124,12 +124,12 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Ayarlar Modali -->
+  <!-- Ayarlar Modali (3 Sekmeli Sik Tasarim) -->
   <div class="backdrop hidden" id="settingsBackdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-header">
         <div class="modal-brand">
-          <img src="/static/icon.png" alt="" width="26" height="26">
+          <img src="/static/icon.png" alt="" width="28" height="28">
           <div>
             <h2 id="modalTitle" data-i18n="settingsTitle">Ayarlar</h2>
             <span class="ver-line">BambuCam HaYTooL <strong id="appVersion">v1.0.0</strong></span>
@@ -140,87 +140,114 @@
         </button>
       </div>
 
+      <!-- Segmented Tab Bar -->
+      <div class="seg-tabs" role="tablist">
+        <button class="seg-tab active" type="button" role="tab" data-tab="printer" data-i18n="tabPrinter">Yazıcı</button>
+        <button class="seg-tab" type="button" role="tab" data-tab="appearance" data-i18n="tabAppearance">Görünüm &amp; Kayıt</button>
+        <button class="seg-tab" type="button" role="tab" data-tab="shortcuts" data-i18n="tabShortcuts">Kısayollar</button>
+      </div>
+
       <div class="modal-body">
-        <div class="grid-2">
-          <div class="field">
-            <label for="inpIp" data-i18n="ipLabel">Yazıcı IP Adresi *</label>
-            <input id="inpIp" type="text" placeholder="192.168.1.100" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="inpPort" data-i18n="portLabel">Port</label>
-            <input id="inpPort" type="number" min="1" max="65535" value="6000">
-          </div>
-        </div>
-
-        <!-- Baglandiktan veya Bambu'dan bulduktan sonra gizlenen erisim bilgileri -->
-        <div class="bambu-badge hidden" id="bambuAutoBadge">
-          <div class="bambu-badge-text">
-            <strong data-i18n="credsProtectedTitle">Kamera erişim bilgileri gizli</strong>
-            <span id="bambuAutoDesc" data-i18n="credsProtectedDesc">Erişim kodu ve seri numarası güvenlik için arayüzde gösterilmez.</span>
-          </div>
-          <button class="link-btn" type="button" id="btnSwitchManual" data-i18n="changeCreds">Değiştir</button>
-        </div>
-
-        <div class="field hidden" id="printerPickerWrap">
-          <label for="printerPicker" data-i18n="bambuPicker">Bambu Studio Yazıcısı</label>
-          <select id="printerPicker"></select>
-        </div>
-
-        <div id="manualCredsWrap">
-          <div class="field">
-            <label for="inpCode" data-i18n="codeLabel">Erişim Kodu (Access Code)</label>
-            <div class="row">
-              <input id="inpCode" type="password" placeholder="••••••••" autocomplete="off">
-              <button class="btn" type="button" id="btnToggleCode" data-i18n="show">Göster</button>
+        <!-- SEKME 1: YAZICI -->
+        <div class="tab-pane" id="pane-printer">
+          <div class="settings-card">
+            <div class="card-label" data-i18n="sectionConn">Bağlantı</div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="inpIp" data-i18n="ipLabel">Yazıcı IP Adresi *</label>
+                <input id="inpIp" type="text" placeholder="192.168.1.100" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="inpPort" data-i18n="portLabel">Port</label>
+                <input id="inpPort" type="number" min="1" max="65535" value="6000">
+              </div>
             </div>
           </div>
-          <div class="field">
-            <label for="inpSerial" data-i18n="serialLabel">Seri Numarası (opsiyonel)</label>
-            <input id="inpSerial" type="text" placeholder="01P0..." autocomplete="off">
+
+          <div class="settings-card">
+            <div class="card-head-row">
+              <span class="card-label" data-i18n="sectionAccess">Erişim</span>
+              <button class="btn sm" type="button" id="btnDetect" data-i18n="btnDetect">Bambu Studio'dan Bul</button>
+            </div>
+
+            <div class="bambu-badge hidden" id="bambuAutoBadge">
+              <div class="bambu-badge-text">
+                <strong data-i18n="credsProtectedTitle">Kamera erişim bilgileri gizli</strong>
+                <span id="bambuAutoDesc" data-i18n="credsProtectedDesc">Erişim kodu ve seri numarası güvenlik için arayüzde gösterilmez.</span>
+              </div>
+              <button class="link-btn" type="button" id="btnSwitchManual" data-i18n="changeCreds">Değiştir</button>
+            </div>
+
+            <div class="field hidden" id="printerPickerWrap">
+              <label for="printerPicker" data-i18n="bambuPicker">Bambu Studio Yazıcısı</label>
+              <select id="printerPicker"></select>
+            </div>
+
+            <div id="manualCredsWrap">
+              <div class="field">
+                <label for="inpCode" data-i18n="codeLabel">Erişim Kodu (Access Code)</label>
+                <div class="row">
+                  <input id="inpCode" type="password" placeholder="••••••••" autocomplete="off">
+                  <button class="btn" type="button" id="btnToggleCode" data-i18n="show">Göster</button>
+                </div>
+              </div>
+              <div class="field last">
+                <label for="inpSerial" data-i18n="serialLabel">Seri Numarası (opsiyonel)</label>
+                <input id="inpSerial" type="text" placeholder="01P0..." autocomplete="off">
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Resim kayit klasoru -->
-        <div class="field">
-          <label for="inpSnapshotDir" data-i18n="snapshotDirLabel">Resim Kayıt Klasörü</label>
-          <div class="row">
-            <input id="inpSnapshotDir" type="text" autocomplete="off">
-            <button class="btn" type="button" id="btnPickFolder" data-i18n="pickFolder">Klasör Seç...</button>
+        <!-- SEKME 2: GORUNUM & KAYIT -->
+        <div class="tab-pane hidden" id="pane-appearance">
+          <div class="settings-card">
+            <div class="card-label" data-i18n="sectionCapture">Kare Kaydı</div>
+            <div class="field last">
+              <label for="inpSnapshotDir" data-i18n="snapshotDirLabel">Resim Kayıt Klasörü</label>
+              <div class="row">
+                <input id="inpSnapshotDir" type="text" autocomplete="off">
+                <button class="btn" type="button" id="btnPickFolder" data-i18n="pickFolder">Klasör Seç...</button>
+              </div>
+              <div class="hint" data-i18n="snapshotDirHint">Varsayılan: uygulamanın bulunduğu klasör.</div>
+            </div>
           </div>
-          <div class="hint" data-i18n="snapshotDirHint">Varsayılan: uygulamanın bulunduğu klasör.</div>
-        </div>
 
-        <!-- Dil & Tema rengi -->
-        <div class="field">
-          <label data-i18n="langLabel">Dil (Language)</label>
-          <div class="lang-chips" id="langChips"></div>
-        </div>
-
-        <div class="field">
-          <label data-i18n="themeLabel">Tema Rengi</label>
-          <div class="theme-swatches" id="themeSwatches">
-            <button type="button" class="swatch" data-theme-pick="green" title="Bambu Yeşili"></button>
-            <button type="button" class="swatch" data-theme-pick="blue" title="Okyanus Mavisi"></button>
-            <button type="button" class="swatch" data-theme-pick="amber" title="Kehribar"></button>
-            <button type="button" class="swatch" data-theme-pick="purple" title="Mor"></button>
-            <button type="button" class="swatch" data-theme-pick="rose" title="Mercan Kırmızısı"></button>
-            <button type="button" class="swatch" data-theme-pick="cyan" title="Camgöbeği"></button>
+          <div class="settings-card">
+            <div class="card-label" data-i18n="sectionPersonalize">Kişiselleştirme</div>
+            <div class="field">
+              <label data-i18n="langLabel">Dil (Language)</label>
+              <div class="lang-chips" id="langChips"></div>
+            </div>
+            <div class="field last">
+              <label data-i18n="themeLabel">Tema Rengi</label>
+              <div class="theme-swatches" id="themeSwatches">
+                <button type="button" class="swatch" data-theme-pick="green" title="Bambu Yeşili"></button>
+                <button type="button" class="swatch" data-theme-pick="blue" title="Okyanus Mavisi"></button>
+                <button type="button" class="swatch" data-theme-pick="amber" title="Kehribar"></button>
+                <button type="button" class="swatch" data-theme-pick="purple" title="Mor"></button>
+                <button type="button" class="swatch" data-theme-pick="rose" title="Mercan Kırmızısı"></button>
+                <button type="button" class="swatch" data-theme-pick="cyan" title="Camgöbeği"></button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Klavye kisayollari ozeti -->
-        <div class="shortcuts-box">
-          <div class="shortcuts-title" data-i18n="shortcutsTitle">Klavye Kısayolları</div>
-          <div class="shortcuts-grid">
-            <div><kbd>Space</kbd> / <kbd>K</kbd> <span data-i18n="scPause">Duraklat / Devam</span></div>
-            <div><kbd>S</kbd> <span data-i18n="scSnap">Kareyi Kaydet</span></div>
-            <div><kbd>Tekerlek</kbd> / <kbd>+</kbd><kbd>-</kbd><kbd>0</kbd> <span data-i18n="scZoom">Yakınlaştır / Sıfırla</span></div>
-            <div><kbd>R</kbd> <span data-i18n="scRot">180° Döndür</span></div>
-            <div><kbd>T</kbd> <span data-i18n="scPin">Her Zaman Üstte</span></div>
-            <div><kbd>P</kbd> <span data-i18n="scPip">Mini Pencere (PiP)</span></div>
-            <div><kbd>F</kbd> / <kbd>F11</kbd> <span data-i18n="scFs">Tam Ekran</span></div>
-            <div><kbd>A</kbd> <span data-i18n="scSettings">Ayarlar</span></div>
-            <div><kbd>M</kbd> / <kbd>H</kbd> <span data-i18n="scMinHide">Küçült / Tepsiye Gizle</span></div>
+        <!-- SEKME 3: KISAYOLLAR -->
+        <div class="tab-pane hidden" id="pane-shortcuts">
+          <div class="settings-card">
+            <div class="card-label" data-i18n="shortcutsTitle">Klavye Kısayolları</div>
+            <div class="shortcuts-list">
+              <div class="sc-row"><span data-i18n="scPause">Duraklat / Devam</span><span class="sc-keys"><kbd>Space</kbd> <kbd>K</kbd></span></div>
+              <div class="sc-row"><span data-i18n="scSnap">Kareyi Kaydet</span><span class="sc-keys"><kbd>S</kbd></span></div>
+              <div class="sc-row"><span data-i18n="scZoom">Yakınlaştır / Sıfırla</span><span class="sc-keys"><kbd>Tekerlek</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></div>
+              <div class="sc-row"><span data-i18n="scRot">180° Döndür</span><span class="sc-keys"><kbd>R</kbd></span></div>
+              <div class="sc-row"><span data-i18n="scPin">Her Zaman Üstte</span><span class="sc-keys"><kbd>T</kbd></span></div>
+              <div class="sc-row"><span data-i18n="scPip">Mini Pencere (PiP)</span><span class="sc-keys"><kbd>P</kbd></span></div>
+              <div class="sc-row"><span data-i18n="scFs">Tam Ekran</span><span class="sc-keys"><kbd>F</kbd> <kbd>F11</kbd></span></div>
+              <div class="sc-row"><span data-i18n="scSettings">Ayarlar</span><span class="sc-keys"><kbd>A</kbd></span></div>
+              <div class="sc-row"><span data-i18n="scMinHide">Küçült / Tepsiye Gizle</span><span class="sc-keys"><kbd>M</kbd> <kbd>H</kbd></span></div>
+            </div>
           </div>
         </div>
 
@@ -229,7 +256,6 @@
 
       <div class="actions">
         <div class="actions-left">
-          <button class="btn" type="button" id="btnDetect" data-i18n="btnDetect">Bambu Studio'dan Bul</button>
           <button class="btn danger" type="button" id="btnReset" data-i18n="btnReset">Sıfırla</button>
         </div>
         <div class="actions-right">

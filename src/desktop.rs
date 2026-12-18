@@ -15,6 +15,7 @@ use crate::tray::{create_tray_icon, install_tray_handlers, load_icon_rgba, TrayA
 #[derive(Debug)]
 enum UserEvent {
     ToggleWindow,
+    OpenSettings,
     MinimizeWindow,
     ToggleMaximize,
     CloseToTray,
@@ -101,6 +102,7 @@ pub fn run_desktop(
             install_tray_handlers(ids, move |action| {
                 let ev = match action {
                     TrayAction::ToggleWindow => UserEvent::ToggleWindow,
+                    TrayAction::OpenSettings => UserEvent::OpenSettings,
                     TrayAction::TogglePip => UserEvent::TogglePip,
                     TrayAction::ToggleAlwaysOnTop => UserEvent::ToggleAlwaysOnTop,
                     TrayAction::SaveSnapshot => UserEvent::SaveSnapshot,
@@ -158,6 +160,29 @@ pub fn run_desktop(
                         window.set_focus();
                         is_visible = true;
                     }
+                }
+                UserEvent::OpenSettings => {
+                    if !is_visible {
+                        window.set_visible(true);
+                        is_visible = true;
+                    }
+                    window.set_minimized(false);
+                    if is_pip {
+                        is_pip = false;
+                        is_always_on_top = pre_pip_aot;
+                        window.set_always_on_top(is_always_on_top);
+                        if let Some(sz) = pre_pip_size.take() {
+                            window.set_inner_size(sz);
+                        } else {
+                            window.set_inner_size(LogicalSize::new(1060.0, 640.0));
+                        }
+                        if let Some(pos) = pre_pip_pos.take() {
+                            window.set_outer_position(pos);
+                        }
+                        sync_js(&webview, is_fullscreen, is_always_on_top, is_pip);
+                    }
+                    window.set_focus();
+                    let _ = webview.evaluate_script("window.__bambuOpenSettings && window.__bambuOpenSettings();");
                 }
                 UserEvent::MinimizeWindow => {
                     window.set_minimized(true);
