@@ -56,11 +56,27 @@ veya `izle.cmd` dosyasına çift tıklayın.
 - Varsayılan olarak sunucu yalnızca `127.0.0.1` (bu bilgisayar) üzerinde dinler. `--bind 0.0.0.0` kullanıldığında ayar uç noktaları (`/api/config`, `/api/detect`) yine yalnızca yerel bilgisayardan kabul edilir, ancak yayın aynı ağdaki cihazlara açılır.
 - `config.json` dosyanız yazıcınızın erişim kodunu içerir; kimseyle paylaşmayın.
 
+## Modüler Mimari
+
+```text
+bambu_cam.py              # CLI giriş noktası
+bambucam/
+├── __init__.py           # Sürüm ve kaynak yolları (kaynak / frozen .exe uyumlu)
+├── config.py             # config.json okuma/yazma + BambuStudio.conf salt okunur tespiti
+├── protocol.py           # Bambu P1/A1 TLS (port 6000) kamera protokolü
+├── camera.py             # FrameStore, CameraThread ve canlı CameraManager
+├── server.py             # HTTP sunucusu, REST API, loopback koruması ve MJPEG akışı
+└── web/
+    ├── index.html        # Arayüz şablonu
+    ├── style.css         # Koyu tema stilleri
+    └── app.js            # Canlı durum, döndürme, tam ekran ve Kurulum/Ayarlar modalı
+```
+
 ## Kaynak Koddan `.exe` Derleme
 
 ```bat
 pip install pyinstaller
-pyinstaller --onefile --name BambuCam bambu_cam.py
+pyinstaller --onefile --name BambuCam --paths . --add-data "bambucam/web;bambucam/web" bambu_cam.py
 ```
 
 Çıktı: `dist\BambuCam.exe`

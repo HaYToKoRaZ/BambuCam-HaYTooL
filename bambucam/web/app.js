@@ -1,0 +1,202 @@
+const $ = (id) => document.getElementById(id);
+
+const dot = $("dot");
+const statusEl = $("status");
+const cam = $("cam");
+const stage = $("stage");
+const emptyBox = $("emptyBox");
+const backdrop = $("settingsBackdrop");
+const modalMsg = $("modalMsg");
+
+let autoSetupShown = false;
+let detectedPrinters = [];
+
+$("rot").addEventListener("click", () => {
+  cam.classList.toggle("rot");
+  try {
+    localStorage.setItem("bambu.cam.rot", cam.classList.contains("rot") ? "1" : "0");
+  } catch (_) {}
+});
+
+try {
+  if (localStorage.getItem("bambu.cam.rot") === "1") {
+    cam.classList.add("rot");
+  }
+} catch (_) {}
+
+$("fs").addEventListener("click", () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else if (stage.requestFullscreen) {
+    stage.requestFullscreen();
+  }
+});
+
+function showMsg(text, ok) {
+  modalMsg.textContent = text;
+  modalMsg.className = "msg " + (ok ? "ok" : "err");
+}
+
+function clearMsg() {
+  modalMsg.className = "msg hidden";
+  modalMsg.textContent = "";
+}
+
+async function openSettings() {
+  clearMsg();
+  $("printerPickerWrap").classList.add("hidden");
+  try {
+    const res = await fetch("/api/config", { cache: "no-store" });
+    if (res.ok) {
+      const cfg = await res.json();
+      $("inpIp").value = cfg.ip || "";
+      $("inpSerial").value = cfg.serial || "";
+      $("inpCode").value = "";
+      $("codeHint").textContent = cfg.has_access_code
+        ? "Mevcut kod kaynagi: " + cfg.code_source + " (degistirmek istemiyorsaniz bos birakin)."
+        : "Yazici ekranindan veya Bambu Studio ile otomatik alinabilir.";
+    }
+  } catch (_) {}
+  backdrop.classList.remove("hidden");
+  $("inpIp").focus();
+}
+
+function closeSettings() {
+  backdrop.classList.add("hidden");
+}
+
+$("btnSettings").addEventListener("click", openSettings);
+$("btnOpenSetup").addEventListener("click", openSettings);
+$("btnCancel").addEventListener("click", closeSettings);
+backdrop.addEventListener("click", (e) => {
+  if (e.target === backdrop) closeSettings();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !backdrop.classList.contains("hidden")) {
+    closeSettings();
+  }
+});
+
+$("btnToggleCode").addEventListener("click", () => {
+  const inp = $("inpCode");
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  $("btnToggleCode").textContent = show ? "Gizle" : "Goster";
+});
+
+$("btnDetect").addEventListener("click", async () => {
+  clearMsg();
+  try {
+    const res = await fetch("/api/detect", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) {
+      showMsg(data.error || "Otomatik tespit yapilamadi.", false);
+      return;
+    }
+    detectedPrinters = data.printers || [];
+    if (!detectedPrinters.length) {
+      showMsg("BambuStudio.conf icinde erisim kodu bulunamadi.", false);
+      return;
+    }
+    if (detectedPrinters.length === 1) {
+      $("inpSerial").value = detectedPrinters[0].serial;
+      $("inpCode").value = detectedPrinters[0].access_code;
+      showMsg("Bambu Studio ayarlarindan 1 yazici bulundu ve dolduruldu.", true);
+      return;
+    }
+    const sel = $("printerPicker");
+    sel.innerHTML = "";
+    detectedPrinters.forEach((printer, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = printer.serial;
+      sel.appendChild(opt);
+    });
+    $("printerPickerWrap").classList.remove("hidden");
+    $("inpSerial").value = detectedPrinters[0].serial;
+    $("inpCode").value = detectedPrinters[0].access_code;
+    showMsg(detectedPrinters.length + " yazici bulundu. Listeden secip kaydedin.", true);
+  } catch (_) {
+    showMsg("Sunucuya ulasilamadi.", false);
+  }
+});
+
+$("printerPicker").addEventListener("change", (e) => {
+  const printer = detectedPrinters[Number(e.target.value)];
+  if (printer) {
+    $("inpSerial").value = printer.serial;
+    $("inpCode").value = printer.access_code;
+  }
+});
+
+$("btnSave").addEventListener("click", async () => {
+  clearMsg();
+  const ip = $("inpIp").value.trim();
+  const serial = $("inpSerial").value.trim();
+  const access_code = $("inpCode").value.trim();
+  if (!ip) {
+    showMsg("Yazici IP adresi bos olamaz.", false);
+    return;
+  }
+  try {
+    const res = await fetch("/api/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ip, serial, access_code }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showMsg(data.error || "Ayarlar kaydedilemedi.", false);
+      return;
+    }
+    showMsg("Kaydedildi! Kameraya baglaniliyor...", true);
+    cam.src = "/stream.mjpeg?t=" + Date.now();
+    setTimeout(() => {
+      closeSettings();
+      poll();
+    }, 700);
+  } catch (_) {
+    showMsg("Kaydetme sirasinda hata olustu.", false);
+  }
+});
+
+async function poll() {
+  try {
+    const res = await fetch("/status", { cache: "no-store" });
+    const s = await res.json();
+    if (!s.configured) {
+      dot.className = "dot warn";
+      statusEl.textContent = s.error || "Kurulum bekleniyor";
+      stage.classList.add("hidden");
+      emptyBox.classList.remove("hidden");
+      if (!autoSetupShown) {
+        autoSetupShown = true;
+        openSettings();
+      }
+      return;
+    }
+    stage.classList.remove("hidden");
+    emptyBox.classList.add("hidden");
+    if (s.connected) {
+      dot.className = "dot ok";
+      const age = s.last_frame_age != null ? " - son kare " + s.last_frame_age + " sn once" : "";
+      statusEl.textContent =
+        "Bagli" + age + " - " + s.fps.toFixed(1) + " fps - " + s.frames_total + " kare";
+    } else {
+      dot.className = "dot err";
+      statusEl.textContent = s.error ? "Baglanti yok: " + s.error : "Baglanti yok, deneniyor...";
+    }
+  } catch (_) {
+    dot.className = "dot err";
+    statusEl.textContent = "Sunucuya ulasilamiyor";
+  }
+}
+
+poll();
+setInterval(poll, 2000);
+
+cam.addEventListener("error", () => {
+  setTimeout(() => {
+    cam.src = "/stream.mjpeg?t=" + Date.now();
+  }, 3000);
+});

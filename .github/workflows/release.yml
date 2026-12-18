@@ -27,7 +27,7 @@ jobs:
 
       - name: Build single-file BambuCam.exe
         run: |
-          pyinstaller --noconfirm --clean --onefile --name BambuCam bambu_cam.py
+          pyinstaller --noconfirm --clean --onefile --name BambuCam --paths . --add-data "bambucam/web;bambucam/web" bambu_cam.py
 
       - name: Smoke test binary
         run: |
