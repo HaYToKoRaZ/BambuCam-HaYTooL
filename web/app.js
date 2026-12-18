@@ -32,6 +32,7 @@ let paused = false;
 let autoPaused = false;
 let autoPauseBg = false;
 let autoResumeFg = true;
+let startMinimized = false;
 let hoveringControls = false;
 let selectedDetectedIndex = null;
 let currentLangPref = "auto";
@@ -148,6 +149,11 @@ $("chkAutoPauseBg").addEventListener("change", (e) => {
 $("chkAutoResumeFg").addEventListener("change", (e) => {
   autoResumeFg = Boolean(e.target.checked);
   saveUiPrefs({ auto_resume_fg: autoResumeFg });
+});
+
+$("chkStartMinimized").addEventListener("change", (e) => {
+  startMinimized = Boolean(e.target.checked);
+  saveUiPrefs({ start_minimized: startMinimized });
 });
 
 async function saveUiPrefs(partial) {
@@ -511,8 +517,10 @@ async function openSettings() {
       currentLangPref = cfg.language || "auto";
       autoPauseBg = Boolean(cfg.auto_pause_bg);
       autoResumeFg = cfg.auto_resume_fg !== false;
+      startMinimized = Boolean(cfg.start_minimized);
       $("chkAutoPauseBg").checked = autoPauseBg;
       $("chkAutoResumeFg").checked = autoResumeFg;
+      $("chkStartMinimized").checked = startMinimized;
       applyTheme(cfg.theme || "green");
       renderLangDropdown();
       applyTranslations();
@@ -681,6 +689,7 @@ $("btnSave").addEventListener("click", async () => {
     rotated: isRotated,
     auto_pause_bg: autoPauseBg,
     auto_resume_fg: autoResumeFg,
+    start_minimized: startMinimized,
   };
   if (selectedDetectedIndex !== null) {
     payload.detected_index = selectedDetectedIndex;
@@ -728,8 +737,10 @@ async function initFromConfig() {
       isRotated = Boolean(cfg.rotated);
       autoPauseBg = Boolean(cfg.auto_pause_bg);
       autoResumeFg = cfg.auto_resume_fg !== false;
+      startMinimized = Boolean(cfg.start_minimized);
       $("chkAutoPauseBg").checked = autoPauseBg;
       $("chkAutoResumeFg").checked = autoResumeFg;
+      $("chkStartMinimized").checked = startMinimized;
       rotBtn.classList.toggle("active", isRotated);
       applyTheme(cfg.theme || "green");
       renderLangDropdown();

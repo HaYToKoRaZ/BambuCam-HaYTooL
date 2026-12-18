@@ -44,6 +44,7 @@ pub fn run_desktop(
     url: &str,
     manager: Arc<CameraManager>,
     server: ServerHandle,
+    start_minimized: bool,
 ) -> Result<(), String> {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
@@ -52,6 +53,7 @@ pub fn run_desktop(
         .with_title("BambuCam HaYTooL")
         .with_decorations(false)
         .with_resizable(true)
+        .with_visible(!start_minimized)
         .with_inner_size(LogicalSize::new(1060.0, 640.0))
         .with_min_inner_size(LogicalSize::new(320.0, 190.0));
 
@@ -119,7 +121,12 @@ pub fn run_desktop(
     };
 
     let has_tray = tray_state.is_some();
-    let mut is_visible = true;
+    let mut is_visible = !start_minimized;
+    if start_minimized && !has_tray {
+        // Tepsi baslatilamadiysa kullanici pencereyi gorebilsin
+        window.set_visible(true);
+        is_visible = true;
+    }
     let mut is_fullscreen = false;
     let mut is_always_on_top = false;
     let mut is_pip = false;

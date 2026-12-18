@@ -7,6 +7,8 @@ mod protocol;
 mod server;
 mod tray;
 
+use std::env;
+
 use crate::camera::{CameraManager, FrameStore};
 use crate::config::{app_dir, load_config};
 use crate::desktop::run_desktop;
@@ -18,10 +20,14 @@ fn main() {
     let bind = cfg.bind.clone();
     let http_port = cfg.http_port;
     let fps = cfg.fps;
+    let cli_minimized = env::args().any(|a| a == "--minimized" || a == "--tray");
+    let want_minimized = cli_minimized || cfg.start_minimized;
 
     let store = FrameStore::new();
     let manager = CameraManager::new(config_path, cfg, store.clone());
-    let _ = manager.start_or_restart();
+    let configured_ok = manager.start_or_restart().is_ok();
+    // Ilk kurulumda (yazici ayarli degilse) pencere gorunur acilsin; ayarliysa tepside gizli baslat
+    let start_minimized = want_minimized && configured_ok;
 
     let server = match start_server(&bind, http_port, store, manager.clone(), fps) {
         Ok(s) => s,
@@ -38,7 +44,7 @@ fn main() {
     };
     let url = format!("http://{url_host}:{}/", server.port);
 
-    if let Err(err) = run_desktop(&url, manager, server) {
+    if let Err(err) = run_desktop(&url, manager, server, start_minimized) {
         eprintln!("Masaustu penceresi hatasi: {err}");
     }
 }

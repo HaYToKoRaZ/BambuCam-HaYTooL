@@ -35,6 +35,8 @@ pub struct AppConfig {
     pub auto_pause_bg: bool,
     #[serde(default = "default_true")]
     pub auto_resume_fg: bool,
+    #[serde(default)]
+    pub start_minimized: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub bambu_conf_path: String,
 }
@@ -87,6 +89,7 @@ impl Default for AppConfig {
             rotated: false,
             auto_pause_bg: false,
             auto_resume_fg: true,
+            start_minimized: false,
             bambu_conf_path: String::new(),
         }
     }
