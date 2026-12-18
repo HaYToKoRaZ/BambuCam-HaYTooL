@@ -1,11 +1,39 @@
 window.BAMBU_LANGS = [
-  { code: "auto", flag: "🌐", label: "Auto" },
-  { code: "tr", flag: "🇹🇷", label: "TR" },
-  { code: "en", flag: "🇬🇧", label: "EN" },
-  { code: "de", flag: "🇩🇪", label: "DE" },
-  { code: "es", flag: "🇪🇸", label: "ES" },
-  { code: "fr", flag: "🇫🇷", label: "FR" },
-  { code: "ru", flag: "🇷🇺", label: "RU" },
+  {
+    code: "auto",
+    label: "Auto",
+    svg: '<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" rx="2" fill="#1e293b"/><circle cx="9" cy="6" r="4.2" fill="none" stroke="#93c5fd" stroke-width="1"/><ellipse cx="9" cy="6" rx="2" ry="4.2" fill="none" stroke="#93c5fd" stroke-width="0.8"/><line x1="4.8" y1="6" x2="13.2" y2="6" stroke="#93c5fd" stroke-width="0.8"/></svg>',
+  },
+  {
+    code: "tr",
+    label: "TR",
+    svg: '<svg class="flag-svg" viewBox="0 0 18 12"><rect width="18" height="12" rx="2" fill="#E30A17"/><circle cx="7.4" cy="6" r="2.7" fill="#fff"/><circle cx="8.15" cy="6" r="2.15" fill="#E30A17"/><polygon points="11.2,4.8 11.55,5.7 12.5,5.7 11.75,6.25 12.05,7.15 11.2,6.6 10.35,7.15 10.65,6.25 9.9,5.7 10.85,5.7" fill="#fff"/></svg>',
+  },
+  {
+    code: "en",
+    label: "EN",
+    svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="ukc"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#ukc)"><rect width="18" height="12" fill="#012169"/><path d="M0,0 L18,12 M18,0 L0,12" stroke="#fff" stroke-width="2.4"/><path d="M0,0 L18,12 M18,0 L0,12" stroke="#C8102E" stroke-width="1.2"/><path d="M9,0 V12 M0,6 H18" stroke="#fff" stroke-width="3.6"/><path d="M9,0 V12 M0,6 H18" stroke="#C8102E" stroke-width="2"/></g></svg>',
+  },
+  {
+    code: "de",
+    label: "DE",
+    svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="dec"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#dec)"><rect width="18" height="4" y="0" fill="#111"/><rect width="18" height="4" y="4" fill="#DD0000"/><rect width="18" height="4" y="8" fill="#FFCE00"/></g></svg>',
+  },
+  {
+    code: "es",
+    label: "ES",
+    svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="esc"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#esc)"><rect width="18" height="3" y="0" fill="#AA151B"/><rect width="18" height="6" y="3" fill="#F1BF00"/><rect width="18" height="3" y="9" fill="#AA151B"/></g></svg>',
+  },
+  {
+    code: "fr",
+    label: "FR",
+    svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="frc"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#frc)"><rect width="6" height="12" x="0" fill="#0055A4"/><rect width="6" height="12" x="6" fill="#fff"/><rect width="6" height="12" x="12" fill="#EF4135"/></g></svg>',
+  },
+  {
+    code: "ru",
+    label: "RU",
+    svg: '<svg class="flag-svg" viewBox="0 0 18 12"><clipPath id="ruc"><rect width="18" height="12" rx="2"/></clipPath><g clip-path="url(#ruc)"><rect width="18" height="4" y="0" fill="#fff"/><rect width="18" height="4" y="4" fill="#0039A6"/><rect width="18" height="4" y="8" fill="#D52B1E"/></g></svg>',
+  },
 ];
 
 window.BAMBU_I18N = {

@@ -31,6 +31,8 @@ pub struct AppConfig {
     pub theme: String,
     #[serde(default)]
     pub rotated: bool,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub bambu_conf_path: String,
 }
 
 fn default_port() -> u16 {
@@ -75,8 +77,17 @@ impl Default for AppConfig {
             language: default_language(),
             theme: default_theme(),
             rotated: false,
+            bambu_conf_path: String::new(),
         }
     }
+}
+
+/// WebView2 onbellegi exe'nin yaninda degil %LOCALAPPDATA%\BambuCamHaYTooL\WebView2 icinde tutulur.
+pub fn webview_data_dir() -> PathBuf {
+    if let Ok(local) = env::var("LOCALAPPDATA") {
+        return PathBuf::from(local).join("BambuCamHaYTooL").join("WebView2");
+    }
+    env::temp_dir().join("BambuCamHaYTooL").join("WebView2")
 }
 
 pub fn app_dir() -> PathBuf {
@@ -172,10 +183,19 @@ impl DetectedPrinter {
     }
 }
 
-fn bambu_conf_candidates() -> Vec<PathBuf> {
+fn bambu_conf_candidates(custom_path: Option<&str>) -> Vec<PathBuf> {
     let mut list = Vec::new();
+    if let Some(custom) = custom_path {
+        let trimmed = custom.trim();
+        if !trimmed.is_empty() {
+            list.push(PathBuf::from(trimmed));
+        }
+    }
     if let Ok(appdata) = env::var("APPDATA") {
         list.push(PathBuf::from(appdata).join("BambuStudio").join("BambuStudio.conf"));
+    }
+    if let Ok(local) = env::var("LOCALAPPDATA") {
+        list.push(PathBuf::from(local).join("BambuStudio").join("BambuStudio.conf"));
     }
     if let Ok(home) = env::var("HOME") {
         list.push(PathBuf::from(home).join(".config").join("BambuStudio").join("BambuStudio.conf"));
@@ -184,32 +204,55 @@ fn bambu_conf_candidates() -> Vec<PathBuf> {
     list
 }
 
-/// BambuStudio.conf icindeki access_code eslesmelerini salt okunur olarak okur.
-pub fn detect_bambu_printers() -> Vec<DetectedPrinter> {
-    for path in bambu_conf_candidates() {
-        let Ok(text) = fs::read_to_string(&path) else {
-            continue;
-        };
-        let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) else {
-            continue;
-        };
-        let Some(obj) = val.get("access_code").and_then(|v| v.as_object()) else {
-            continue;
-        };
-        let mut sorted = BTreeMap::new();
-        for (serial, code_val) in obj {
-            if let Some(code) = code_val.as_str() {
-                let code = code.trim();
-                if !code.is_empty() {
-                    sorted.insert(serial.clone(), code.to_string());
-                }
+/// BambuStudio.conf sonunda `# ...` yorum satirlari bulunabilir; once "access_code" nesnesini guvenle ayiklar.
+pub fn parse_access_codes_from_conf_text(text: &str) -> Vec<DetectedPrinter> {
+    let Some(key_pos) = text.find("\"access_code\"") else {
+        return Vec::new();
+    };
+    let rest = &text[key_pos + "\"access_code\"".len()..];
+    let Some(brace_start) = rest.find('{') else {
+        return Vec::new();
+    };
+    let after_open = &rest[brace_start..];
+    let Some(brace_end) = after_open.find('}') else {
+        return Vec::new();
+    };
+    let block = &after_open[..=brace_end];
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(block) else {
+        return Vec::new();
+    };
+    let Some(obj) = val.as_object() else {
+        return Vec::new();
+    };
+    let mut sorted = BTreeMap::new();
+    for (serial, code_val) in obj {
+        if let Some(code) = code_val.as_str() {
+            let code = code.trim();
+            if !code.is_empty() {
+                sorted.insert(serial.clone(), code.to_string());
             }
         }
-        if !sorted.is_empty() {
-            return sorted
-                .into_iter()
-                .map(|(serial, access_code)| DetectedPrinter { serial, access_code })
-                .collect();
+    }
+    sorted
+        .into_iter()
+        .map(|(serial, access_code)| DetectedPrinter { serial, access_code })
+        .collect()
+}
+
+/// Belirli bir BambuStudio.conf dosyasindan yazicilari okur.
+pub fn detect_bambu_printers_in_file(path: &Path) -> Vec<DetectedPrinter> {
+    let Ok(text) = fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    parse_access_codes_from_conf_text(&text)
+}
+
+/// BambuStudio.conf icindeki access_code eslesmelerini salt okunur olarak okur.
+pub fn detect_bambu_printers(custom_path: Option<&str>) -> Vec<DetectedPrinter> {
+    for path in bambu_conf_candidates(custom_path) {
+        let found = detect_bambu_printers_in_file(&path);
+        if !found.is_empty() {
+            return found;
         }
     }
     Vec::new()
@@ -225,7 +268,12 @@ pub fn resolve_access_code(cfg: &AppConfig) -> (Option<String>, &'static str) {
     if !cfg.access_code.trim().is_empty() {
         return (Some(cfg.access_code.trim().to_string()), "config.json");
     }
-    let printers = detect_bambu_printers();
+    let custom = if cfg.bambu_conf_path.trim().is_empty() {
+        None
+    } else {
+        Some(cfg.bambu_conf_path.as_str())
+    };
+    let printers = detect_bambu_printers(custom);
     if !cfg.serial.trim().is_empty() {
         if let Some(p) = printers.iter().find(|p| p.serial == cfg.serial.trim()) {
             return (Some(p.access_code.clone()), "BambuStudio.conf");
@@ -255,5 +303,14 @@ mod tests {
             access_code: "12345678".to_string(),
         };
         assert_eq!(p.masked_serial(), "***9999");
+    }
+
+    #[test]
+    fn parses_bambu_conf_with_trailing_hash_comments() {
+        let sample = "{\n  \"access_code\": {\n    \"01P0TEST1234\": \"87654321\"\n  }\n}\n# BambuStudio footer\n";
+        let found = parse_access_codes_from_conf_text(sample);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].serial, "01P0TEST1234");
+        assert_eq!(found[0].access_code, "87654321");
     }
 }

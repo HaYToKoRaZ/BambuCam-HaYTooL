@@ -87,7 +87,7 @@ function renderLangChips() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "lang-chip" + (currentLangPref === item.code ? " active" : "");
-    btn.textContent = item.flag + " " + item.label;
+    btn.innerHTML = (item.svg || "") + "<span>" + item.label + "</span>";
     btn.addEventListener("click", () => {
       currentLangPref = item.code;
       renderLangChips();
@@ -157,6 +157,35 @@ window.__bambuState = (st) => {
 window.__bambuFolderPicked = (dirPath) => {
   $("inpSnapshotDir").value = dirPath;
   showToast(t("folderUpdated"), true);
+};
+
+function applyDetectedPrinters(printers) {
+  selectedDetectedIndex = printers[0].index;
+  $("inpCode").value = "";
+  $("inpSerial").value = "";
+  setCredsHiddenUi(true, printers[0].label + " — " + t("credsProtectedDesc"));
+
+  if (printers.length > 1) {
+    const sel = $("printerPicker");
+    sel.innerHTML = "";
+    printers.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = String(p.index);
+      opt.textContent = p.label;
+      sel.appendChild(opt);
+    });
+    $("printerPickerWrap").classList.remove("hidden");
+  } else {
+    $("printerPickerWrap").classList.add("hidden");
+  }
+  showMsg(printers[0].label, true);
+}
+
+window.__bambuConfPicked = (printers) => {
+  if (Array.isArray(printers) && printers.length) {
+    applyDetectedPrinters(printers);
+    showToast(printers[0].label, true);
+  }
 };
 
 window.__bambuToast = (msg, ok) => {
@@ -510,29 +539,13 @@ $("btnDetect").addEventListener("click", async () => {
     }
     const printers = data.printers || [];
     if (!printers.length) {
-      showMsg("BambuStudio.conf: 0", false);
+      // Otomatik bulunamazsa kullaniciya BambuStudio.conf dosyasini elle sectir
+      showMsg("Otomatik bulunamadı — BambuStudio.conf dosyasını seçin...", false);
+      sendIpc("pick_bambu_conf");
       return;
     }
 
-    selectedDetectedIndex = printers[0].index;
-    $("inpCode").value = "";
-    $("inpSerial").value = "";
-    setCredsHiddenUi(true, printers[0].label + " — " + t("credsProtectedDesc"));
-
-    if (printers.length > 1) {
-      const sel = $("printerPicker");
-      sel.innerHTML = "";
-      printers.forEach((p) => {
-        const opt = document.createElement("option");
-        opt.value = String(p.index);
-        opt.textContent = p.label;
-        sel.appendChild(opt);
-      });
-      $("printerPickerWrap").classList.remove("hidden");
-    } else {
-      $("printerPickerWrap").classList.add("hidden");
-    }
-    showMsg(printers[0].label, true);
+    applyDetectedPrinters(printers);
   } catch (_) {
     showMsg("Error", false);
   }

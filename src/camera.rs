@@ -267,7 +267,12 @@ impl CameraManager {
             }
 
             if let Some(idx) = upd.detected_index {
-                let printers = detect_bambu_printers();
+                let custom = if cfg.bambu_conf_path.trim().is_empty() {
+                    None
+                } else {
+                    Some(cfg.bambu_conf_path.as_str())
+                };
+                let printers = detect_bambu_printers(custom);
                 let picked = printers
                     .get(idx)
                     .ok_or_else(|| "Secilen Bambu Studio yazicisi bulunamadi.".to_string())?;
@@ -307,6 +312,42 @@ impl CameraManager {
         save_config(&self.config_path, &cfg)
             .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
         Ok(dir_str)
+    }
+
+    pub fn set_bambu_conf_path(&self, path: PathBuf) -> Result<Vec<(usize, String)>, String> {
+        let found = crate::config::detect_bambu_printers_in_file(&path);
+        if found.is_empty() {
+            return Err("Secilen dosyada Bambu Studio erisim kodu bulunamadi.".to_string());
+        }
+        let path_str = path.to_string_lossy().into_owned();
+        {
+            let mut cfg = self.cfg.lock().unwrap();
+            cfg.bambu_conf_path = path_str;
+            save_config(&self.config_path, &cfg)
+                .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
+        }
+        let masked = found
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (i, format!("Yazici #{} ({})", i + 1, p.masked_serial())))
+            .collect();
+        Ok(masked)
+    }
+
+    pub fn detect_printers_masked(&self) -> Vec<(usize, String)> {
+        let custom = {
+            let cfg = self.cfg.lock().unwrap();
+            if cfg.bambu_conf_path.trim().is_empty() {
+                None
+            } else {
+                Some(cfg.bambu_conf_path.clone())
+            }
+        };
+        detect_bambu_printers(custom.as_deref())
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (i, format!("Yazici #{} ({})", i + 1, p.masked_serial())))
+            .collect()
     }
 
     pub fn reset_config(&self) -> Result<(), String> {

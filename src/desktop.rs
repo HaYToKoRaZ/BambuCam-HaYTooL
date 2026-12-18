@@ -5,9 +5,10 @@ use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::window::{Fullscreen, Icon as WindowIcon, WindowBuilder};
-use wry::WebViewBuilder;
+use wry::{WebContext, WebViewBuilder};
 
 use crate::camera::CameraManager;
+use crate::config::webview_data_dir;
 use crate::server::ServerHandle;
 use crate::tray::{create_tray_icon, install_tray_handlers, load_icon_rgba, TrayAction};
 
@@ -24,6 +25,8 @@ enum UserEvent {
     DragWindow,
     PickSnapshotFolder,
     FolderPicked(String),
+    PickBambuConf,
+    BambuConfPicked(Vec<(usize, String)>),
     SaveSnapshot,
     Toast(String, bool),
     Quit,
@@ -59,8 +62,12 @@ pub fn run_desktop(
         .build(&event_loop)
         .map_err(|e| format!("Pencere olusturulamadi: {e}"))?;
 
+    let data_dir = webview_data_dir();
+    let _ = std::fs::create_dir_all(&data_dir);
+    let mut web_context = WebContext::new(Some(data_dir));
+
     let ipc_proxy = proxy.clone();
-    let webview = WebViewBuilder::new()
+    let webview = WebViewBuilder::with_web_context(&mut web_context)
         .with_url(url)
         .with_background_color((0, 0, 0, 255))
         .with_ipc_handler(move |req| {
@@ -75,6 +82,7 @@ pub fn run_desktop(
                     "toggle_pip" => Some(UserEvent::TogglePip),
                     "drag_window" => Some(UserEvent::DragWindow),
                     "pick_folder" => Some(UserEvent::PickSnapshotFolder),
+                    "pick_bambu_conf" => Some(UserEvent::PickBambuConf),
                     "save_snapshot" => Some(UserEvent::SaveSnapshot),
                     "quit_app" => Some(UserEvent::Quit),
                     _ => None,
@@ -276,6 +284,36 @@ pub fn run_desktop(
                 UserEvent::FolderPicked(dir_str) => {
                     if let Ok(encoded) = serde_json::to_string(&dir_str) {
                         let js = format!("window.__bambuFolderPicked && window.__bambuFolderPicked({encoded});");
+                        let _ = webview.evaluate_script(&js);
+                    }
+                }
+                UserEvent::PickBambuConf => {
+                    let p = proxy.clone();
+                    let mg = manager.clone();
+                    thread::spawn(move || {
+                        if let Some(file) = rfd::FileDialog::new()
+                            .set_title("BambuStudio.conf Dosyasini Sec")
+                            .add_filter("Bambu Studio Config", &["conf", "json"])
+                            .pick_file()
+                        {
+                            match mg.set_bambu_conf_path(file) {
+                                Ok(printers) => {
+                                    let _ = p.send_event(UserEvent::BambuConfPicked(printers));
+                                }
+                                Err(err) => {
+                                    let _ = p.send_event(UserEvent::Toast(err, false));
+                                }
+                            }
+                        }
+                    });
+                }
+                UserEvent::BambuConfPicked(printers) => {
+                    let list: Vec<_> = printers
+                        .into_iter()
+                        .map(|(index, label)| serde_json::json!({ "index": index, "label": label }))
+                        .collect();
+                    if let Ok(encoded) = serde_json::to_string(&list) {
+                        let js = format!("window.__bambuConfPicked && window.__bambuConfPicked({encoded});");
                         let _ = webview.evaluate_script(&js);
                     }
                 }

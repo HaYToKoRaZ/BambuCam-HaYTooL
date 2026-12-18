@@ -471,8 +471,16 @@ body {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.flag-svg {
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  flex: none;
+  display: block;
 }
 
 .lang-chip:hover {

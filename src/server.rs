@@ -9,7 +9,6 @@ use std::thread;
 use std::time::Duration;
 
 use crate::camera::{CameraManager, ConfigUpdate, FrameStore};
-use crate::config::detect_bambu_printers;
 
 const INDEX_HTML: &[u8] = include_bytes!("../web/index.html");
 const STYLE_CSS: &[u8] = include_bytes!("../web/style.css");
@@ -212,15 +211,10 @@ fn handle_client(
                 return;
             }
             // Guvenlik: ham erisim kodu ve tam seri no ASLA arayuze gonderilmez!
-            let printers: Vec<_> = detect_bambu_printers()
-                .iter()
-                .enumerate()
-                .map(|(i, p)| {
-                    json!({
-                        "index": i,
-                        "label": format!("Yazici #{} ({})", i + 1, p.masked_serial())
-                    })
-                })
+            let printers: Vec<_> = manager
+                .detect_printers_masked()
+                .into_iter()
+                .map(|(index, label)| json!({ "index": index, "label": label }))
                 .collect();
             send_json(&mut stream, 200, "OK", &json!({"ok": true, "printers": printers}));
         }
