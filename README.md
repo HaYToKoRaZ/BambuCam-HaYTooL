@@ -6,16 +6,17 @@
 
 ## Özellikler
 
+- **Doğrudan masaüstü uygulaması (CMD yok, tarayıcı sekmesi yok):** Windows yerleşik WebView2 penceresinde açılır; arka planda siyah konsol penceresi çıkmaz.
 - **Bambu Studio gerekmez, LAN-Only modu gerekmez:** Yazıcının yerel ağdaki `6000` (TLS) kamera portuna doğrudan bağlanır.
 - **Tek dosya `.exe`:** Kurulum gerektirmez, indirip çift tıklamanız yeterli.
-- **Web Kurulum & Ayarlar paneli:** İlk açılışta IP ve erişim kodunu tarayıcıdan girebilirsiniz. Bilgisayarda Bambu Studio kuruluysa **"Bambu Studio'dan Bul"** butonu erişim kodunu `%APPDATA%\BambuStudio\BambuStudio.conf` dosyasından salt okunur olarak tek tıkla çeker.
-- **Sıfır dış bağımlılık:** Kaynak kod yalnızca Python standart kütüphanesini kullanır.
-- **Tarayıcı araçları:** 180° döndürme (hafızada tutulur), tek tıkla anlık kare indirme (`/frame.jpg`), tam ekran modu ve canlı bağlantı/FPS göstergesi.
+- **Uygulama içi Kurulum & Ayarlar paneli:** İlk açılışta IP ve erişim kodunu doğrudan pencereden girebilirsiniz. Bilgisayarda Bambu Studio kuruluysa **"Bambu Studio'dan Bul"** butonu erişim kodunu `%APPDATA%\BambuStudio\BambuStudio.conf` dosyasından salt okunur olarak tek tıkla çeker.
+- **İsteğe bağlı tarayıcı modu (`--web`):** Python kaynak koddan ek paket kurmadan da çalışır; `--bind 0.0.0.0 --web` ile aynı ağdaki telefondan izlenebilir.
+- **Görünüm araçları:** 180° döndürme (hafızada tutulur), tek tıkla anlık kare indirme, tam ekran modu ve canlı bağlantı/FPS göstergesi.
 
 ## Hızlı Başlangıç (`.exe`)
 
 1. [Releases](../../releases) sayfasından `BambuCam.exe` dosyasını indirin ve bir klasöre koyun.
-2. `BambuCam.exe` dosyasına çift tıklayın — tarayıcı otomatik olarak `http://127.0.0.1:8765/` adresinde açılır.
+2. `BambuCam.exe` dosyasına çift tıklayın — kamera doğrudan kendi masaüstü penceresinde açılır.
 3. İlk açılışta açılan **Yazıcı Ayarları** penceresine yazıcınızın yerel IP adresini yazın:
    - **IP adresi:** Yazıcı ekranında `Ayarlar → WLAN` bölümünde görünür (ör. `192.168.1.45`).
    - **Erişim Kodu (Access Code):** Yazıcı ekranında görünür veya **"Bambu Studio'dan Bul"** ile otomatik doldurulur.
@@ -59,24 +60,25 @@ veya `izle.cmd` dosyasına çift tıklayın.
 ## Modüler Mimari
 
 ```text
-bambu_cam.py              # CLI giriş noktası
+bambu_cam.py              # Masaüstü ve CLI giriş noktası
 bambucam/
 ├── __init__.py           # Sürüm ve kaynak yolları (kaynak / frozen .exe uyumlu)
 ├── config.py             # config.json okuma/yazma + BambuStudio.conf salt okunur tespiti
 ├── protocol.py           # Bambu P1/A1 TLS (port 6000) kamera protokolü
 ├── camera.py             # FrameStore, CameraThread ve canlı CameraManager
-├── server.py             # HTTP sunucusu, REST API, loopback koruması ve MJPEG akışı
+├── server.py             # Yerel HTTP sunucusu, REST API, CSRF/CSP koruması ve MJPEG akışı
+├── desktop.py            # Windows WebView2 yerel masaüstü penceresi (CMD'siz)
 └── web/
     ├── index.html        # Arayüz şablonu
-    ├── style.css         # Koyu tema stilleri
+    ├── style.css         # Koyu tema stilleri ve mikro-etkileşimler
     └── app.js            # Canlı durum, döndürme, tam ekran ve Kurulum/Ayarlar modalı
 ```
 
 ## Kaynak Koddan `.exe` Derleme
 
 ```bat
-pip install pyinstaller
-pyinstaller --onefile --name BambuCam --paths . --add-data "bambucam/web;bambucam/web" bambu_cam.py
+pip install -r requirements-build.txt
+pyinstaller --onefile --noconsole --name BambuCam --paths . --add-data "bambucam/web;bambucam/web" --collect-all webview bambu_cam.py
 ```
 
 Çıktı: `dist\BambuCam.exe`
