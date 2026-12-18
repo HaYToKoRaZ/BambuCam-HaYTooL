@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BambuCam HaYTooL — Bambu Lab Yerel Kamera İzleyici</title>
+  <meta name="description" content="Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını Bambu Studio açmadan ve LAN-Only modu açmadan izlemek için hafif Rust Windows uygulaması.">
+  <style>
+    :root { color-scheme: dark; --accent: #22c55e; --bg: #0b0f14; --card: #121821; --border: #222c3a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: #e6edf3; line-height: 1.6; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 56px 20px; }
+    .hero { text-align: center; padding: 32px 0 40px; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(34,197,94,.16); color: #86efac; border: 1px solid rgba(34,197,94,.4); }
+    h1 { font-size: clamp(30px, 5vw, 48px); margin: 14px 0 12px; letter-spacing: -0.5px; }
+    .lead { max-width: 620px; margin: 0 auto 28px; color: #9aa7b4; font-size: 16px; }
+    .cta { display: inline-flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn { padding: 11px 22px; border-radius: 9px; font-weight: 600; text-decoration: none; font-size: 14px; border: 1px solid var(--border); color: #e6edf3; background: var(--card); }
+    .btn.primary { background: #16a34a; border-color: var(--accent); color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 28px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h3 { margin: 0 0 6px; font-size: 15px; }
+    .card p { margin: 0; font-size: 13px; color: #9aa7b4; }
+    footer { text-align: center; margin-top: 48px; font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <span class="badge">Rust &middot; ~1.4 MB Tek Dosya .exe &middot; Açık Kaynak</span>
+      <h1>BambuCam HaYTooL</h1>
+      <p class="lead">
+        Bambu Lab P1S / P1P / A1 / A1 mini kamerasını Bambu Studio'yu açmadan ve LAN-Only modunu etkinleştirmeden, çerçevesiz masaüstü penceresinde izleyin.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest">Windows (.exe) İndir</a>
+        <a class="btn" href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub Deposu</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Çerçevesiz Plyr Oynatıcı</h3>
+        <p>Otomatik gizlenen kontroller, fare tekerleğiyle 5x zoom/pan, 180° döndürme ve anında kare kaydı.</p>
+      </div>
+      <div class="card">
+        <h3>PiP &amp; Sistem Tepsisi</h3>
+        <p>Mini Pencere (PiP), Her Zaman Üstte, saatin yanında tepsi simgesi ve arka planda otomatik duraklatma.</p>
+      </div>
+      <div class="card">
+        <h3>Gizlilik Odaklı</h3>
+        <p>Erişim kodları yalnızca yerel ağda kalır; Bambu Studio'dan otomatik eşleştirmede kodlar arayüzde gösterilmez.</p>
+      </div>
+    </section>
+
+    <footer>BambuCam HaYTooL &middot; MIT License &middot; HaYToKoRaZ</footer>
+  </div>
+</body>
+</html>
