@@ -1,0 +1,333 @@
+use serde::Deserialize;
+use serde_json::json;
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+use crate::camera::{CameraManager, ConfigUpdate, FrameStore};
+use crate::config::detect_bambu_printers;
+
+const INDEX_HTML: &[u8] = include_bytes!("../web/index.html");
+const STYLE_CSS: &[u8] = include_bytes!("../web/style.css");
+const APP_JS: &[u8] = include_bytes!("../web/app.js");
+
+const CSP_HEADER: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
+
+pub struct ServerHandle {
+    pub port: u16,
+    stop: Arc<AtomicBool>,
+}
+
+impl ServerHandle {
+    pub fn shutdown(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+        let _ = TcpStream::connect(("127.0.0.1", self.port));
+    }
+}
+
+pub fn start_server(
+    bind: &str,
+    start_port: u16,
+    store: Arc<FrameStore>,
+    manager: Arc<CameraManager>,
+    fps: f64,
+) -> Result<ServerHandle, String> {
+    let mut bound = None;
+    let mut last_err = String::new();
+    for candidate in start_port..start_port.saturating_add(20) {
+        match TcpListener::bind((bind, candidate)) {
+            Ok(listener) => {
+                bound = Some((listener, candidate));
+                break;
+            }
+            Err(e) => last_err = e.to_string(),
+        }
+    }
+    let (listener, port) = bound.ok_or_else(|| format!("Web sunucusu baslatilamadi: {last_err}"))?;
+    let stop = Arc::new(AtomicBool::new(false));
+    let stop_clone = stop.clone();
+
+    thread::Builder::new()
+        .name("bambu-http".to_string())
+        .spawn(move || {
+            for incoming in listener.incoming() {
+                if stop_clone.load(Ordering::SeqCst) {
+                    break;
+                }
+                if let Ok(stream) = incoming {
+                    let peer = stream.peer_addr().ok();
+                    let st = store.clone();
+                    let mg = manager.clone();
+                    let sp = stop_clone.clone();
+                    thread::spawn(move || handle_client(stream, peer, st, mg, fps, sp));
+                }
+            }
+        })
+        .map_err(|e| format!("HTTP is parcacigi baslatilamadi: {e}"))?;
+
+    Ok(ServerHandle { port, stop })
+}
+
+#[derive(Debug, Deserialize)]
+struct ConfigPayload {
+    ip: Option<String>,
+    port: Option<u16>,
+    serial: Option<String>,
+    access_code: Option<String>,
+    detected_index: Option<usize>,
+    snapshot_dir: Option<String>,
+}
+
+fn is_local_peer(peer: Option<SocketAddr>) -> bool {
+    match peer.map(|p| p.ip()) {
+        Some(IpAddr::V4(v4)) => v4.is_loopback(),
+        Some(IpAddr::V6(v6)) => v6.is_loopback(),
+        None => false,
+    }
+}
+
+fn is_valid_ui_post(peer: Option<SocketAddr>, headers: &HashMap<String, String>) -> bool {
+    if !is_local_peer(peer) {
+        return false;
+    }
+    if headers.get("x-bambucam-ui").map(String::as_str) != Some("1") {
+        return false;
+    }
+    if let Some(origin) = headers.get("origin") {
+        let ok = origin.starts_with("http://127.0.0.1:")
+            || origin.starts_with("http://localhost:")
+            || origin.starts_with("http://[::1]:");
+        if !ok {
+            return false;
+        }
+    }
+    true
+}
+
+fn handle_client(
+    mut stream: TcpStream,
+    peer: Option<SocketAddr>,
+    store: Arc<FrameStore>,
+    manager: Arc<CameraManager>,
+    fps: f64,
+    stop: Arc<AtomicBool>,
+) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let mut reader = BufReader::new(match stream.try_clone() {
+        Ok(s) => s,
+        Err(_) => return,
+    });
+
+    let mut request_line = String::new();
+    if reader.read_line(&mut request_line).unwrap_or(0) == 0 {
+        return;
+    }
+    let parts: Vec<&str> = request_line.split_whitespace().collect();
+    if parts.len() < 2 {
+        return;
+    }
+    let method = parts[0];
+    let path = parts[1].split('?').next().unwrap_or("/");
+
+    let mut headers = HashMap::new();
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line).unwrap_or(0) == 0 {
+            break;
+        }
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            break;
+        }
+        if let Some((k, v)) = trimmed.split_once(':') {
+            headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+        }
+    }
+
+    match (method, path) {
+        ("GET", "/") | ("GET", "/index.html") => {
+            send_bytes(&mut stream, 200, "OK", "text/html; charset=utf-8", INDEX_HTML);
+        }
+        ("GET", "/static/style.css") => {
+            send_bytes(&mut stream, 200, "OK", "text/css; charset=utf-8", STYLE_CSS);
+        }
+        ("GET", "/static/app.js") => {
+            send_bytes(
+                &mut stream,
+                200,
+                "OK",
+                "application/javascript; charset=utf-8",
+                APP_JS,
+            );
+        }
+        ("GET", "/status") => {
+            let body = serde_json::to_vec(&store.status()).unwrap_or_default();
+            send_bytes(&mut stream, 200, "OK", "application/json; charset=utf-8", &body);
+        }
+        ("GET", "/api/config") => {
+            if !is_local_peer(peer) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Sadece yerel erisim"}));
+                return;
+            }
+            let body = serde_json::to_vec(&manager.public_config()).unwrap_or_default();
+            send_bytes(&mut stream, 200, "OK", "application/json; charset=utf-8", &body);
+        }
+        ("GET", "/frame.jpg") => match store.snapshot_frame(Duration::from_secs(5)) {
+            Some(frame) => send_bytes(&mut stream, 200, "OK", "image/jpeg", &frame),
+            None => send_bytes(
+                &mut stream,
+                503,
+                "Service Unavailable",
+                "text/plain; charset=utf-8",
+                b"kamera hazir degil",
+            ),
+        },
+        ("GET", "/stream.mjpeg") => {
+            stream_mjpeg(&mut stream, &store, fps, &stop);
+        }
+        ("POST", "/api/detect") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            // Guvenlik: ham erisim kodu ve tam seri no ASLA arayuze gonderilmez!
+            let printers: Vec<_> = detect_bambu_printers()
+                .iter()
+                .enumerate()
+                .map(|(i, p)| {
+                    json!({
+                        "index": i,
+                        "label": format!("Yazici #{} ({})", i + 1, p.masked_serial())
+                    })
+                })
+                .collect();
+            send_json(&mut stream, 200, "OK", &json!({"ok": true, "printers": printers}));
+        }
+        ("POST", "/api/snapshot") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            match manager.save_snapshot_now() {
+                Ok((filename, path)) => {
+                    send_json(&mut stream, 200, "OK", &json!({"ok": true, "filename": filename, "path": path}));
+                }
+                Err(err) => {
+                    send_json(&mut stream, 503, "Service Unavailable", &json!({"ok": false, "error": err}));
+                }
+            }
+        }
+        ("POST", "/api/config/reset") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            match manager.reset_config() {
+                Ok(()) => send_json(&mut stream, 200, "OK", &json!({"ok": true})),
+                Err(err) => send_json(&mut stream, 500, "Internal Server Error", &json!({"ok": false, "error": err})),
+            }
+        }
+        ("POST", "/api/config") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let content_len: usize = headers
+                .get("content-length")
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0);
+            if content_len == 0 || content_len > 16384 {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Gecersiz istek boyutu."}));
+                return;
+            }
+            let mut body = vec![0u8; content_len];
+            if reader.read_exact(&mut body).is_err() {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Istek okunamadi."}));
+                return;
+            }
+            let parsed: ConfigPayload = match serde_json::from_slice(&body) {
+                Ok(p) => p,
+                Err(e) => {
+                    send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": format!("Gecersiz JSON: {e}")}));
+                    return;
+                }
+            };
+            let upd = ConfigUpdate {
+                ip: parsed.ip,
+                port: parsed.port,
+                serial: parsed.serial,
+                access_code: parsed.access_code,
+                detected_index: parsed.detected_index,
+                snapshot_dir: parsed.snapshot_dir,
+            };
+            match manager.update_config(upd) {
+                Ok(source) => send_json(&mut stream, 200, "OK", &json!({"ok": true, "code_source": source})),
+                Err(err) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": err})),
+            }
+        }
+        _ => send_bytes(&mut stream, 404, "Not Found", "text/plain; charset=utf-8", b"bulunamadi"),
+    }
+}
+
+fn send_json(stream: &mut TcpStream, code: u16, reason: &str, value: &serde_json::Value) {
+    let body = serde_json::to_vec(value).unwrap_or_default();
+    send_bytes(stream, code, reason, "application/json; charset=utf-8", &body);
+}
+
+fn send_bytes(stream: &mut TcpStream, code: u16, reason: &str, content_type: &str, body: &[u8]) {
+    let head = format!(
+        "HTTP/1.1 {code} {reason}\r\n\
+         Content-Type: {content_type}\r\n\
+         Content-Length: {}\r\n\
+         Cache-Control: no-store\r\n\
+         X-Content-Type-Options: nosniff\r\n\
+         X-Frame-Options: DENY\r\n\
+         Referrer-Policy: no-referrer\r\n\
+         Content-Security-Policy: {CSP_HEADER}\r\n\
+         Connection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(head.as_bytes());
+    let _ = stream.write_all(body);
+    let _ = stream.flush();
+}
+
+fn stream_mjpeg(stream: &mut TcpStream, store: &FrameStore, fps: f64, stop: &AtomicBool) {
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+    let head = "HTTP/1.1 200 OK\r\n\
+                Content-Type: multipart/x-mixed-replace; boundary=frame\r\n\
+                Cache-Control: no-store, no-cache, must-revalidate\r\n\
+                Pragma: no-cache\r\n\
+                X-Content-Type-Options: nosniff\r\n\
+                Connection: close\r\n\r\n";
+    if stream.write_all(head.as_bytes()).is_err() {
+        return;
+    }
+
+    let min_interval = Duration::from_secs_f64(1.0 / fps.max(1.0));
+    let mut last_seq = 0u64;
+    while !stop.load(Ordering::SeqCst) {
+        let (seq, frame) = store.wait_next(last_seq, Duration::from_secs(3));
+        if let Some(bytes) = frame {
+            if seq != last_seq {
+                last_seq = seq;
+                let part_head = format!(
+                    "--frame\r\nContent-Type: image/jpeg\r\nContent-Length: {}\r\n\r\n",
+                    bytes.len()
+                );
+                if stream.write_all(part_head.as_bytes()).is_err()
+                    || stream.write_all(&bytes).is_err()
+                    || stream.write_all(b"\r\n").is_err()
+                    || stream.flush().is_err()
+                {
+                    break;
+                }
+                thread::sleep(min_interval);
+            }
+        }
+    }
+}

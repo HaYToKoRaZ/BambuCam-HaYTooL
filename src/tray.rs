@@ -1,0 +1,99 @@
+use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
+use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+
+const ICON_BYTES: &[u8] = include_bytes!("../assets/icon.ico");
+
+pub struct TrayMenuIds {
+    pub toggle: MenuId,
+    pub pip: MenuId,
+    pub always_on_top: MenuId,
+    pub snapshot: MenuId,
+    pub quit: MenuId,
+}
+
+pub fn load_icon_rgba() -> Result<(Vec<u8>, u32, u32), String> {
+    let img = image::load_from_memory(ICON_BYTES)
+        .map_err(|e| format!("Ikon yuklenemedi: {e}"))?
+        .into_rgba8();
+    let (w, h) = img.dimensions();
+    Ok((img.into_raw(), w, h))
+}
+
+pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
+    let (rgba, w, h) = load_icon_rgba()?;
+    let icon = Icon::from_rgba(rgba, w, h).map_err(|e| format!("Tepsi ikonu olusturulamadi: {e}"))?;
+
+    let item_toggle = MenuItem::new("Goster / Gizle", true, None);
+    let item_pip = MenuItem::new("Mini Pencere (PiP)", true, None);
+    let item_aot = MenuItem::new("Her Zaman Ustte", true, None);
+    let item_snap = MenuItem::new("Kareyi Kaydet", true, None);
+    let item_quit = MenuItem::new("Cikis", true, None);
+
+    let ids = TrayMenuIds {
+        toggle: item_toggle.id().clone(),
+        pip: item_pip.id().clone(),
+        always_on_top: item_aot.id().clone(),
+        snapshot: item_snap.id().clone(),
+        quit: item_quit.id().clone(),
+    };
+
+    let menu = Menu::new();
+    let _ = menu.append(&item_toggle);
+    let _ = menu.append(&item_pip);
+    let _ = menu.append(&item_aot);
+    let _ = menu.append(&item_snap);
+    let _ = menu.append(&PredefinedMenuItem::separator());
+    let _ = menu.append(&item_quit);
+
+    let tray = TrayIconBuilder::new()
+        .with_tooltip("BambuCam — HaYTooL")
+        .with_icon(icon)
+        .with_menu(Box::new(menu))
+        .build()
+        .map_err(|e| format!("Sistem tepsisi baslatilamadi: {e}"))?;
+
+    Ok((tray, ids))
+}
+
+pub fn install_tray_handlers<F>(ids: TrayMenuIds, dispatch: F)
+where
+    F: Fn(TrayAction) + Send + Sync + 'static,
+{
+    let dispatch = std::sync::Arc::new(dispatch);
+
+    let d_menu = dispatch.clone();
+    MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        if event.id == ids.toggle {
+            d_menu(TrayAction::ToggleWindow);
+        } else if event.id == ids.pip {
+            d_menu(TrayAction::TogglePip);
+        } else if event.id == ids.always_on_top {
+            d_menu(TrayAction::ToggleAlwaysOnTop);
+        } else if event.id == ids.snapshot {
+            d_menu(TrayAction::SaveSnapshot);
+        } else if event.id == ids.quit {
+            d_menu(TrayAction::Quit);
+        }
+    }));
+
+    let d_click = dispatch;
+    TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
+        if let TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            ..
+        } = event
+        {
+            d_click(TrayAction::ToggleWindow);
+        }
+    }));
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum TrayAction {
+    ToggleWindow,
+    TogglePip,
+    ToggleAlwaysOnTop,
+    SaveSnapshot,
+    Quit,
+}

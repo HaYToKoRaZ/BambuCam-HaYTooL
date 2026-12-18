@@ -1,4 +1,4 @@
-name: Build & Release Windows EXE
+name: Build & Release Windows EXE (Rust)
 
 on:
   push:
@@ -17,22 +17,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Install build dependencies
-        run: python -m pip install --upgrade pip -r requirements-build.txt
+      - name: Run unit tests
+        run: cargo test
 
-      - name: Build single-file desktop BambuCam.exe (no console)
-        run: |
-          pyinstaller --noconfirm --clean --onefile --noconsole --name BambuCam --icon bambucam/assets/icon.ico --paths . --add-data "bambucam/web;bambucam/web" --add-data "bambucam/assets;bambucam/assets" --collect-all webview --collect-all pystray bambu_cam.py
+      - name: Build single-file Rust BambuCam.exe
+        run: cargo build --release
 
       - name: Verify binary & generate SHA256 checksum
         shell: pwsh
         run: |
-          if (-not (Test-Path .\dist\BambuCam.exe)) { throw "BambuCam.exe bulunamadi" }
+          $exe = "..\target\release\BambuCam.exe"
+          if (-not (Test-Path $exe)) { $exe = ".\target\release\BambuCam.exe" }
+          if (-not (Test-Path $exe)) { throw "BambuCam.exe bulunamadi" }
+          New-Item -ItemType Directory -Force -Path .\dist | Out-Null
+          Copy-Item $exe .\dist\BambuCam.exe -Force
           $hash = (Get-FileHash -Algorithm SHA256 .\dist\BambuCam.exe).Hash
           "$hash  BambuCam.exe" | Out-File -Encoding ascii .\dist\BambuCam.exe.sha256
           Get-Content .\dist\BambuCam.exe.sha256

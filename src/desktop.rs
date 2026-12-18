@@ -1,0 +1,284 @@
+use serde::Deserialize;
+use std::sync::Arc;
+use std::thread;
+use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
+use tao::event::{Event, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::window::{Fullscreen, Icon as WindowIcon, WindowBuilder};
+use wry::WebViewBuilder;
+
+use crate::camera::CameraManager;
+use crate::server::ServerHandle;
+use crate::tray::{create_tray_icon, install_tray_handlers, load_icon_rgba, TrayAction};
+
+#[derive(Debug)]
+enum UserEvent {
+    ToggleWindow,
+    ToggleFullscreen,
+    ExitFullscreen,
+    ToggleAlwaysOnTop,
+    TogglePip,
+    DragWindow,
+    PickSnapshotFolder,
+    FolderPicked(String),
+    SaveSnapshot,
+    Toast(String, bool),
+    Quit,
+}
+
+#[derive(Debug, Deserialize)]
+struct IpcMessage {
+    cmd: String,
+}
+
+pub fn run_desktop(
+    url: &str,
+    manager: Arc<CameraManager>,
+    server: ServerHandle,
+) -> Result<(), String> {
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    let mut wb = WindowBuilder::new()
+        .with_title("BambuCam — HaYTooL")
+        .with_inner_size(LogicalSize::new(1060.0, 640.0))
+        .with_min_inner_size(LogicalSize::new(320.0, 190.0));
+
+    if let Ok((rgba, w, h)) = load_icon_rgba() {
+        if let Ok(win_icon) = WindowIcon::from_rgba(rgba, w, h) {
+            wb = wb.with_window_icon(Some(win_icon));
+        }
+    }
+
+    let window = wb
+        .build(&event_loop)
+        .map_err(|e| format!("Pencere olusturulamadi: {e}"))?;
+
+    let ipc_proxy = proxy.clone();
+    let webview = WebViewBuilder::new()
+        .with_url(url)
+        .with_background_color((0, 0, 0, 255))
+        .with_ipc_handler(move |req| {
+            if let Ok(msg) = serde_json::from_str::<IpcMessage>(req.body()) {
+                let ev = match msg.cmd.as_str() {
+                    "toggle_fullscreen" => Some(UserEvent::ToggleFullscreen),
+                    "exit_fullscreen" => Some(UserEvent::ExitFullscreen),
+                    "toggle_always_on_top" => Some(UserEvent::ToggleAlwaysOnTop),
+                    "toggle_pip" => Some(UserEvent::TogglePip),
+                    "drag_window" => Some(UserEvent::DragWindow),
+                    "pick_folder" => Some(UserEvent::PickSnapshotFolder),
+                    "save_snapshot" => Some(UserEvent::SaveSnapshot),
+                    _ => None,
+                };
+                if let Some(e) = ev {
+                    let _ = ipc_proxy.send_event(e);
+                }
+            }
+        })
+        .build(&window)
+        .map_err(|e| format!("WebView2 baslatilamadi: {e}"))?;
+
+    let tray_state = match create_tray_icon() {
+        Ok((tray, ids)) => {
+            let tray_proxy = proxy.clone();
+            install_tray_handlers(ids, move |action| {
+                let ev = match action {
+                    TrayAction::ToggleWindow => UserEvent::ToggleWindow,
+                    TrayAction::TogglePip => UserEvent::TogglePip,
+                    TrayAction::ToggleAlwaysOnTop => UserEvent::ToggleAlwaysOnTop,
+                    TrayAction::SaveSnapshot => UserEvent::SaveSnapshot,
+                    TrayAction::Quit => UserEvent::Quit,
+                };
+                let _ = tray_proxy.send_event(ev);
+            });
+            Some(tray)
+        }
+        Err(_) => None,
+    };
+
+    let has_tray = tray_state.is_some();
+    let mut is_visible = true;
+    let mut is_fullscreen = false;
+    let mut is_always_on_top = false;
+    let mut is_pip = false;
+    let mut pre_pip_size: Option<PhysicalSize<u32>> = None;
+    let mut pre_pip_pos: Option<PhysicalPosition<i32>> = None;
+    let mut pre_pip_aot = false;
+
+    let sync_js = |wv: &wry::WebView, fs: bool, aot: bool, pip: bool| {
+        let js = format!(
+            "window.__bambuState && window.__bambuState({{fullscreen:{fs},alwaysOnTop:{aot},pip:{pip}}});"
+        );
+        let _ = wv.evaluate_script(&js);
+    };
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+        let _keep_tray = &tray_state;
+
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                if has_tray {
+                    window.set_visible(false);
+                    is_visible = false;
+                } else {
+                    manager.stop();
+                    server.shutdown();
+                    *control_flow = ControlFlow::Exit;
+                }
+            }
+            Event::UserEvent(user_ev) => match user_ev {
+                UserEvent::ToggleWindow => {
+                    if is_visible {
+                        window.set_visible(false);
+                        is_visible = false;
+                    } else {
+                        window.set_visible(true);
+                        window.set_minimized(false);
+                        window.set_focus();
+                        is_visible = true;
+                    }
+                }
+                UserEvent::ToggleFullscreen => {
+                    if is_pip {
+                        // PiP'ten cik once
+                        window.set_decorations(true);
+                        is_pip = false;
+                        is_always_on_top = pre_pip_aot;
+                        window.set_always_on_top(is_always_on_top);
+                    }
+                    is_fullscreen = !is_fullscreen;
+                    if is_fullscreen {
+                        window.set_fullscreen(Some(Fullscreen::Borderless(None)));
+                    } else {
+                        window.set_fullscreen(None);
+                    }
+                    sync_js(&webview, is_fullscreen, is_always_on_top, is_pip);
+                }
+                UserEvent::ExitFullscreen => {
+                    if is_fullscreen {
+                        is_fullscreen = false;
+                        window.set_fullscreen(None);
+                        sync_js(&webview, is_fullscreen, is_always_on_top, is_pip);
+                    }
+                }
+                UserEvent::ToggleAlwaysOnTop => {
+                    is_always_on_top = !is_always_on_top;
+                    window.set_always_on_top(is_always_on_top);
+                    sync_js(&webview, is_fullscreen, is_always_on_top, is_pip);
+                }
+                UserEvent::TogglePip => {
+                    if !is_visible {
+                        window.set_visible(true);
+                        window.set_minimized(false);
+                        is_visible = true;
+                    }
+                    if is_fullscreen {
+                        is_fullscreen = false;
+                        window.set_fullscreen(None);
+                    }
+                    if !is_pip {
+                        pre_pip_size = Some(window.inner_size());
+                        pre_pip_pos = window.outer_position().ok();
+                        pre_pip_aot = is_always_on_top;
+
+                        is_pip = true;
+                        is_always_on_top = true;
+                        window.set_decorations(false);
+                        window.set_always_on_top(true);
+                        window.set_inner_size(LogicalSize::new(420.0, 245.0));
+
+                        // Ekranin sag alt kosesine yerlestir
+                        if let Some(monitor) = window.current_monitor().or_else(|| window.primary_monitor()) {
+                            let scale = monitor.scale_factor();
+                            let mon_pos = monitor.position();
+                            let mon_size = monitor.size();
+                            let pip_w = (420.0 * scale) as i32;
+                            let pip_h = (245.0 * scale) as i32;
+                            let margin = (24.0 * scale) as i32;
+                            let taskbar = (56.0 * scale) as i32;
+                            let x = mon_pos.x + mon_size.width as i32 - pip_w - margin;
+                            let y = mon_pos.y + mon_size.height as i32 - pip_h - taskbar;
+                            window.set_outer_position(PhysicalPosition::new(x, y));
+                        }
+                    } else {
+                        is_pip = false;
+                        is_always_on_top = pre_pip_aot;
+                        window.set_decorations(true);
+                        window.set_always_on_top(is_always_on_top);
+                        if let Some(sz) = pre_pip_size.take() {
+                            window.set_inner_size(sz);
+                        } else {
+                            window.set_inner_size(LogicalSize::new(1060.0, 640.0));
+                        }
+                        if let Some(pos) = pre_pip_pos.take() {
+                            window.set_outer_position(pos);
+                        }
+                    }
+                    window.set_focus();
+                    sync_js(&webview, is_fullscreen, is_always_on_top, is_pip);
+                }
+                UserEvent::DragWindow => {
+                    if is_pip {
+                        let _ = window.drag_window();
+                    }
+                }
+                UserEvent::PickSnapshotFolder => {
+                    let p = proxy.clone();
+                    let mg = manager.clone();
+                    thread::spawn(move || {
+                        if let Some(folder) = rfd::FileDialog::new()
+                            .set_title("Kare Kayit Klasoru Sec")
+                            .pick_folder()
+                        {
+                            match mg.set_snapshot_dir(folder) {
+                                Ok(dir_str) => {
+                                    let _ = p.send_event(UserEvent::FolderPicked(dir_str));
+                                }
+                                Err(err) => {
+                                    let _ = p.send_event(UserEvent::Toast(err, false));
+                                }
+                            }
+                        }
+                    });
+                }
+                UserEvent::FolderPicked(dir_str) => {
+                    if let Ok(encoded) = serde_json::to_string(&dir_str) {
+                        let js = format!("window.__bambuFolderPicked && window.__bambuFolderPicked({encoded});");
+                        let _ = webview.evaluate_script(&js);
+                    }
+                }
+                UserEvent::SaveSnapshot => {
+                    let p = proxy.clone();
+                    let mg = manager.clone();
+                    thread::spawn(move || match mg.save_snapshot_now() {
+                        Ok((filename, _)) => {
+                            let _ = p.send_event(UserEvent::Toast(
+                                format!("Kaydedildi: {filename}"),
+                                true,
+                            ));
+                        }
+                        Err(err) => {
+                            let _ = p.send_event(UserEvent::Toast(err, false));
+                        }
+                    });
+                }
+                UserEvent::Toast(msg, ok) => {
+                    if let Ok(encoded) = serde_json::to_string(&msg) {
+                        let js = format!("window.__bambuToast && window.__bambuToast({encoded}, {ok});");
+                        let _ = webview.evaluate_script(&js);
+                    }
+                }
+                UserEvent::Quit => {
+                    manager.stop();
+                    server.shutdown();
+                    *control_flow = ControlFlow::Exit;
+                }
+            },
+            _ => {}
+        }
+    });
+}

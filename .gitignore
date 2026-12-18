@@ -7,12 +7,8 @@ BambuStudio.conf.*
 *.jpeg
 *.png
 
-# Python & derleme ciktilari
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-build/
+# Rust derleme ciktilari
+/target/
 dist/
-*.spec
 *.exe
+*.pdb

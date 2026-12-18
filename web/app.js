@@ -13,21 +13,30 @@ const backdrop = $("settingsBackdrop");
 const modalMsg = $("modalMsg");
 const toastEl = $("toast");
 const rotBtn = $("rot");
+const pinBtn = $("btnPin");
+const pipBtn = $("btnPip");
 const iconPlay = $("iconPlay");
 const iconPause = $("iconPause");
 const iconFsEnter = $("iconFsEnter");
 const iconFsExit = $("iconFsExit");
+const bambuAutoBadge = $("bambuAutoBadge");
+const manualCredsWrap = $("manualCredsWrap");
 
 let autoSetupShown = false;
-let detectedPrinters = [];
 let toastTimer = null;
 let hideUiTimer = null;
 let nativeFullscreen = false;
+let nativePip = false;
 let paused = false;
 let hoveringControls = false;
+let selectedDetectedIndex = null;
 
-function desktopApi() {
-  return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
+function sendIpc(cmd) {
+  if (window.ipc && typeof window.ipc.postMessage === "function") {
+    window.ipc.postMessage(JSON.stringify({ cmd }));
+    return true;
+  }
+  return false;
 }
 
 function showToast(text, ok = true) {
@@ -36,8 +45,34 @@ function showToast(text, ok = true) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastEl.className = "toast hidden";
-  }, 3200);
+  }, 3000);
 }
+
+// Rust desktop.rs tarafindan cagrilan geri bildirim kopruleri
+window.__bambuState = (st) => {
+  if (typeof st.fullscreen === "boolean") {
+    nativeFullscreen = st.fullscreen;
+    iconFsEnter.classList.toggle("hidden", nativeFullscreen);
+    iconFsExit.classList.toggle("hidden", !nativeFullscreen);
+  }
+  if (typeof st.alwaysOnTop === "boolean") {
+    pinBtn.classList.toggle("active", st.alwaysOnTop);
+  }
+  if (typeof st.pip === "boolean") {
+    nativePip = st.pip;
+    pipBtn.classList.toggle("active", nativePip);
+    player.classList.toggle("is-pip", nativePip);
+  }
+};
+
+window.__bambuFolderPicked = (dirPath) => {
+  $("inpSnapshotDir").value = dirPath;
+  showToast("Kayit klasoru guncellendi.", true);
+};
+
+window.__bambuToast = (msg, ok) => {
+  showToast(msg, Boolean(ok));
+};
 
 // YouTube / Plyr stili otomatik gizlenen kontrol cubugu
 function revealControls() {
@@ -62,15 +97,21 @@ $("controlBar").addEventListener("mouseleave", () => {
 });
 revealControls();
 
+// PiP modunda videodan tutup surukleme
+cam.addEventListener("mousedown", (e) => {
+  if (nativePip && e.button === 0) {
+    sendIpc("drag_window");
+  }
+});
+
 // Duraklat / Devam Et (Space / K / tek tik)
-async function togglePause() {
+function togglePause() {
   if (!emptyBox.classList.contains("hidden")) return;
   paused = !paused;
   iconPlay.classList.toggle("hidden", !paused);
   iconPause.classList.toggle("hidden", paused);
   pausedBadge.classList.toggle("hidden", !paused);
   if (paused) {
-    // Son kareyi dondur
     cam.src = "/frame.jpg?t=" + Date.now();
     livePill.textContent = "DURAKLATILDI";
     livePill.className = "live-pill paused";
@@ -85,9 +126,10 @@ async function togglePause() {
 
 $("btnPlayPause").addEventListener("click", togglePause);
 
-// Tek tik = duraklat, cift tik = tam ekran (YouTube davranisi)
+// Tek tik = duraklat (PiP disinda), cift tik = tam ekran / PiP'ten cik
 let clickTimer = null;
 cam.addEventListener("click", () => {
+  if (nativePip) return;
   if (clickTimer) {
     clearTimeout(clickTimer);
     clickTimer = null;
@@ -97,6 +139,12 @@ cam.addEventListener("click", () => {
       clickTimer = null;
       togglePause();
     }, 220);
+  }
+});
+
+cam.addEventListener("dblclick", () => {
+  if (nativePip) {
+    sendIpc("toggle_pip");
   }
 });
 
@@ -117,72 +165,32 @@ try {
   }
 } catch (_) {}
 
-// Tam ekran (yerel WebView2 penceresi + tarayici yedegi)
-function updateFsIcon(active) {
-  iconFsEnter.classList.toggle("hidden", active);
-  iconFsExit.classList.toggle("hidden", !active);
-}
-
-async function toggleFullscreen() {
-  const api = desktopApi();
-  if (api && typeof api.toggle_fullscreen === "function") {
-    try {
-      const res = await api.toggle_fullscreen();
-      nativeFullscreen = Boolean(res && res.fullscreen);
-      updateFsIcon(nativeFullscreen);
-      return;
-    } catch (_) {}
-  }
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-  } else if (player.requestFullscreen) {
-    player.requestFullscreen();
-  }
+// Tam ekran, Her Zaman Ustte, Mini Pencere (PiP)
+function toggleFullscreen() {
+  if (sendIpc("toggle_fullscreen")) return;
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (player.requestFullscreen) player.requestFullscreen();
 }
 
 $("fs").addEventListener("click", toggleFullscreen);
-document.addEventListener("fullscreenchange", () => {
-  updateFsIcon(Boolean(document.fullscreenElement));
-});
+pinBtn.addEventListener("click", () => sendIpc("toggle_always_on_top"));
+pipBtn.addEventListener("click", () => sendIpc("toggle_pip"));
 
-// Anlik kareyi kaydet (yerel 'Farkli Kaydet' penceresi + tarayici yedegi)
+// Anlik kareyi sormadan dogrudan kayit klasorune kaydet
 async function saveSnapshot() {
-  const api = desktopApi();
-  if (api && typeof api.save_snapshot === "function") {
-    try {
-      const res = await api.save_snapshot();
-      if (res && res.cancelled) return;
-      if (res && res.ok) {
-        showToast("Kare kaydedildi: " + (res.filename || res.path), true);
-      } else {
-        showToast((res && res.error) || "Kare kaydedilemedi.", false);
-      }
-      return;
-    } catch (_) {
-      showToast("Kare kaydi sirasinda hata olustu.", false);
-      return;
-    }
-  }
-
   try {
-    const res = await fetch("/frame.jpg", { cache: "no-store" });
-    if (!res.ok) {
-      showToast("Kamera hazir degil, kare alinamadi.", false);
-      return;
+    const res = await fetch("/api/snapshot", {
+      method: "POST",
+      headers: { "X-BambuCam-UI": "1" },
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      showToast("Kaydedildi: " + data.filename, true);
+    } else {
+      showToast(data.error || "Kare kaydedilemedi.", false);
     }
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-    a.href = url;
-    a.download = "bambucam_" + stamp + ".jpg";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("Kare indirildi.", true);
   } catch (_) {
-    showToast("Kare alinamadi.", false);
+    showToast("Kare kaydedilemedi.", false);
   }
 }
 
@@ -199,8 +207,15 @@ function clearMsg() {
   modalMsg.textContent = "";
 }
 
+function setBambuAutoUi(active, desc) {
+  bambuAutoBadge.classList.toggle("hidden", !active);
+  manualCredsWrap.classList.toggle("hidden", active);
+  if (desc) $("bambuAutoDesc").textContent = desc;
+}
+
 async function openSettings() {
   clearMsg();
+  selectedDetectedIndex = null;
   $("printerPickerWrap").classList.add("hidden");
   player.classList.add("ui-visible");
   try {
@@ -208,12 +223,18 @@ async function openSettings() {
     if (res.ok) {
       const cfg = await res.json();
       $("inpIp").value = cfg.ip || "";
-      $("inpSerial").value = cfg.serial || "";
       $("inpPort").value = String(cfg.port || 6000);
+      $("inpSnapshotDir").value = cfg.snapshot_dir || "";
       $("inpCode").value = "";
-      $("codeHint").textContent = cfg.has_access_code
-        ? "Mevcut kod kaynagi: " + cfg.code_source + " (degistirmek istemiyorsaniz bos birakin)."
-        : "Yazici ekranindan veya Bambu Studio ile otomatik alinabilir.";
+      $("inpSerial").value = "";
+      if (cfg.using_bambu_auto) {
+        setBambuAutoUi(true, "Erisim kodu ve seri numarasi guvenlik icin arayuzde gosterilmez.");
+      } else {
+        setBambuAutoUi(false);
+        $("codeHint").textContent = cfg.has_access_code
+          ? "Kayitli erisim kodu mevcut (degistirmek istemiyorsaniz bos birakin)."
+          : "Yazici ekranindan (Ayarlar → WLAN) veya Bambu Studio'dan otomatik alinabilir.";
+      }
     }
   } catch (_) {}
   backdrop.classList.remove("hidden");
@@ -232,8 +253,18 @@ backdrop.addEventListener("click", (e) => {
   if (e.target === backdrop) closeSettings();
 });
 
-// Klavye kisayollari (YouTube / Plyr stili)
-document.addEventListener("keydown", async (e) => {
+$("btnSwitchManual").addEventListener("click", () => {
+  selectedDetectedIndex = null;
+  $("printerPickerWrap").classList.add("hidden");
+  setBambuAutoUi(false);
+});
+
+$("btnPickFolder").addEventListener("click", () => {
+  sendIpc("pick_folder");
+});
+
+// Klavye kisayollari
+document.addEventListener("keydown", (e) => {
   const modalOpen = !backdrop.classList.contains("hidden");
   if (e.key === "Escape") {
     if (modalOpen) {
@@ -241,12 +272,9 @@ document.addEventListener("keydown", async (e) => {
       return;
     }
     if (nativeFullscreen) {
-      const api = desktopApi();
-      if (api && typeof api.exit_fullscreen === "function") {
-        await api.exit_fullscreen();
-        nativeFullscreen = false;
-        updateFsIcon(false);
-      }
+      sendIpc("exit_fullscreen");
+    } else if (nativePip) {
+      sendIpc("toggle_pip");
     }
     return;
   }
@@ -267,6 +295,12 @@ document.addEventListener("keydown", async (e) => {
   } else if (e.key === "s" || e.key === "S") {
     e.preventDefault();
     saveSnapshot();
+  } else if (e.key === "t" || e.key === "T") {
+    e.preventDefault();
+    sendIpc("toggle_always_on_top");
+  } else if (e.key === "p" || e.key === "P") {
+    e.preventDefault();
+    sendIpc("toggle_pip");
   }
 });
 
@@ -277,6 +311,7 @@ $("btnToggleCode").addEventListener("click", () => {
   $("btnToggleCode").textContent = show ? "Gizle" : "Goster";
 });
 
+// Bambu Studio'dan bul (erisim kodu ve seri no gizli tutulur!)
 $("btnDetect").addEventListener("click", async () => {
   clearMsg();
   try {
@@ -289,40 +324,41 @@ $("btnDetect").addEventListener("click", async () => {
       showMsg(data.error || "Otomatik tespit yapilamadi.", false);
       return;
     }
-    detectedPrinters = data.printers || [];
-    if (!detectedPrinters.length) {
-      showMsg("BambuStudio.conf icinde erisim kodu bulunamadi.", false);
+    const printers = data.printers || [];
+    if (!printers.length) {
+      showMsg("BambuStudio.conf icinde yazici bulunamadi.", false);
       return;
     }
-    if (detectedPrinters.length === 1) {
-      $("inpSerial").value = detectedPrinters[0].serial;
-      $("inpCode").value = detectedPrinters[0].access_code;
-      showMsg("Bambu Studio ayarlarindan 1 yazici bulundu ve dolduruldu.", true);
-      return;
+
+    selectedDetectedIndex = printers[0].index;
+    $("inpCode").value = "";
+    $("inpSerial").value = "";
+    setBambuAutoUi(true, printers[0].label + " guvenle eslestirildi (kod gizli).");
+
+    if (printers.length > 1) {
+      const sel = $("printerPicker");
+      sel.innerHTML = "";
+      printers.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = String(p.index);
+        opt.textContent = p.label;
+        sel.appendChild(opt);
+      });
+      $("printerPickerWrap").classList.remove("hidden");
+      showMsg(printers.length + " yazici bulundu. Listeden secip kaydedin.", true);
+    } else {
+      $("printerPickerWrap").classList.add("hidden");
+      showMsg("Bambu Studio'dan yazici guvenle eslestirildi. Kaydet'e basin.", true);
     }
-    const sel = $("printerPicker");
-    sel.innerHTML = "";
-    detectedPrinters.forEach((printer, idx) => {
-      const opt = document.createElement("option");
-      opt.value = String(idx);
-      opt.textContent = printer.serial;
-      sel.appendChild(opt);
-    });
-    $("printerPickerWrap").classList.remove("hidden");
-    $("inpSerial").value = detectedPrinters[0].serial;
-    $("inpCode").value = detectedPrinters[0].access_code;
-    showMsg(detectedPrinters.length + " yazici bulundu. Listeden secip kaydedin.", true);
   } catch (_) {
     showMsg("Sunucuya ulasilamadi.", false);
   }
 });
 
 $("printerPicker").addEventListener("change", (e) => {
-  const printer = detectedPrinters[Number(e.target.value)];
-  if (printer) {
-    $("inpSerial").value = printer.serial;
-    $("inpCode").value = printer.access_code;
-  }
+  selectedDetectedIndex = Number(e.target.value);
+  const label = e.target.options[e.target.selectedIndex]?.textContent || "Yazici";
+  $("bambuAutoDesc").textContent = label + " guvenle eslestirildi (kod gizli).";
 });
 
 $("btnReset").addEventListener("click", async () => {
@@ -336,11 +372,13 @@ $("btnReset").addEventListener("click", async () => {
       showMsg("Ayarlar sifirlanamadi.", false);
       return;
     }
+    selectedDetectedIndex = null;
     $("inpIp").value = "";
     $("inpSerial").value = "";
     $("inpCode").value = "";
     $("inpPort").value = "6000";
-    $("codeHint").textContent = "Kayitli ayarlar temizlendi. Yeni yazici bilgilerini girin.";
+    $("printerPickerWrap").classList.add("hidden");
+    setBambuAutoUi(false);
     showMsg("Ayarlar sifirlandi.", true);
     poll();
   } catch (_) {
@@ -351,13 +389,23 @@ $("btnReset").addEventListener("click", async () => {
 $("btnSave").addEventListener("click", async () => {
   clearMsg();
   const ip = $("inpIp").value.trim();
-  const serial = $("inpSerial").value.trim();
-  const access_code = $("inpCode").value.trim();
   const port = Number($("inpPort").value) || 6000;
+  const snapshot_dir = $("inpSnapshotDir").value.trim();
   if (!ip) {
     showMsg("Yazici IP adresi bos olamaz.", false);
     return;
   }
+
+  const payload = { ip, port, snapshot_dir };
+  if (selectedDetectedIndex !== null) {
+    payload.detected_index = selectedDetectedIndex;
+  } else if (!manualCredsWrap.classList.contains("hidden")) {
+    const code = $("inpCode").value.trim();
+    const serial = $("inpSerial").value.trim();
+    if (code) payload.access_code = code;
+    if (serial) payload.serial = serial;
+  }
+
   try {
     const res = await fetch("/api/config", {
       method: "POST",
@@ -365,7 +413,7 @@ $("btnSave").addEventListener("click", async () => {
         "Content-Type": "application/json",
         "X-BambuCam-UI": "1",
       },
-      body: JSON.stringify({ ip, serial, access_code, port }),
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
@@ -381,7 +429,7 @@ $("btnSave").addEventListener("click", async () => {
     setTimeout(() => {
       closeSettings();
       poll();
-    }, 650);
+    }, 600);
   } catch (_) {
     showMsg("Kaydetme sirasinda hata olustu.", false);
   }
