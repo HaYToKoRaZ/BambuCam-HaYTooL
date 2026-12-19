@@ -254,6 +254,16 @@ fn handle_client(
                 }
             }
         }
+        ("POST", "/api/update-install") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            match updater::download_and_install_update() {
+                Ok(ver) => send_json(&mut stream, 200, "OK", &json!({"ok": true, "version": ver})),
+                Err(err) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": err})),
+            }
+        }
         ("GET", "/status") => {
             let body = serde_json::to_vec(&store.status()).unwrap_or_default();
             send_bytes(&mut stream, 200, "OK", "application/json; charset=utf-8", &body);

@@ -628,6 +628,41 @@ window.BambuSettings = (function () {
       });
     }
     const fbBtn = $("btnFeedback");
+    const updBtn = $("btnAutoUpdate");
+    if (updBtn) {
+      updBtn.addEventListener("click", async () => {
+        const origLabel = t("btnUpdate");
+        updBtn.disabled = true;
+        updBtn.textContent = "...";
+        try {
+          const checkRes = await fetch("/api/update-check", { cache: "no-store" });
+          const info = await checkRes.json();
+          if (!checkRes.ok) {
+            if (hooks) hooks.showToast(info.error || "Error", false);
+            return;
+          }
+          if (!info.has_update) {
+            if (hooks) hooks.showToast(t("upToDate") + " (v" + info.current_version + ")", true);
+            return;
+          }
+          updBtn.textContent = "v" + info.latest_version + "...";
+          const inst = await postJson("/api/update-install", {});
+          if (!inst.ok) {
+            if (hooks) hooks.showToast(inst.data.error || "Update failed", false);
+            return;
+          }
+          if (hooks) {
+            hooks.showToast("v" + inst.data.version + " indirildi — yeniden başlatılıyor...", true);
+            setTimeout(() => hooks.sendIpc("quit_app"), 700);
+          }
+        } catch (_) {
+          if (hooks) hooks.showToast("Bağlantı hatası.", false);
+        } finally {
+          updBtn.disabled = false;
+          updBtn.textContent = origLabel;
+        }
+      });
+    }
     if (fbBtn) {
       fbBtn.addEventListener("click", () => {
         if (window.ipc && typeof window.ipc.postMessage === "function") {

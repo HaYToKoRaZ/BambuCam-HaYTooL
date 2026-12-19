@@ -42,10 +42,35 @@ fn main() {
     let want_minimized = cli_minimized || cfg.start_minimized;
 
     let store = FrameStore::new();
+    let check_updates_on_start = cfg.check_updates;
     let manager = CameraManager::new(config_path, cfg, store.clone());
     let mut configured_ok = manager.start_or_restart().is_ok();
     if !configured_ok && manager.auto_setup_first_run() {
         configured_ok = manager.start_or_restart().is_ok();
+    }
+
+    // Acilista yeni surum varsa saatin yaninda sessiz & tiklaninca GitHub acan ufak bildirim goster
+    if check_updates_on_start {
+        let lang = manager.effective_language();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            if let Ok(info) = updater::check_latest_release() {
+                if info.has_update {
+                    let (title, body) = if lang.eq_ignore_ascii_case("tr") {
+                        (
+                            format!("BambuCam HaYTooL — Yeni Sürüm v{}", info.latest_version),
+                            "Yeni sürüm yayınlandı! İndirmek için tıklayın.".to_string(),
+                        )
+                    } else {
+                        (
+                            format!("BambuCam HaYTooL — New Version v{}", info.latest_version),
+                            "A new release is available! Click to open GitHub.".to_string(),
+                        )
+                    };
+                    notify::send_link_notification(&title, &body, &info.release_url);
+                }
+            }
+        });
     }
     // Ilk kurulumda (yazici ayarli degilse) pencere gorunur acilsin; ayarliysa tepside gizli baslat
     let start_minimized = want_minimized && configured_ok;
