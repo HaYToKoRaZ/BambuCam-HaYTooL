@@ -8,6 +8,20 @@ use std::path::{Path, PathBuf};
 use crate::protocol::CAMERA_PORT;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PrinterProfile {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub ip: String,
+    #[serde(default = "default_port")]
+    pub port: u16,
+    #[serde(default)]
+    pub serial: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub access_code: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default)]
     pub ip: String,
@@ -37,8 +51,26 @@ pub struct AppConfig {
     pub auto_resume_fg: bool,
     #[serde(default)]
     pub start_minimized: bool,
+    #[serde(default)]
+    pub notify_connection: bool,
+    #[serde(default)]
+    pub timelapse_enabled: bool,
+    #[serde(default = "default_timelapse_interval")]
+    pub timelapse_interval_sec: u64,
+    #[serde(default)]
+    pub check_updates: bool,
+    #[serde(default = "default_true")]
+    pub tray_hover_preview: bool,
+    #[serde(default)]
+    pub printers: Vec<PrinterProfile>,
+    #[serde(default)]
+    pub active_printer_id: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub bambu_conf_path: String,
+}
+
+fn default_timelapse_interval() -> u64 {
+    30
 }
 
 fn default_true() -> bool {
@@ -90,6 +122,13 @@ impl Default for AppConfig {
             auto_pause_bg: false,
             auto_resume_fg: true,
             start_minimized: false,
+            notify_connection: false,
+            timelapse_enabled: false,
+            timelapse_interval_sec: default_timelapse_interval(),
+            check_updates: false,
+            tray_hover_preview: true,
+            printers: Vec::new(),
+            active_printer_id: String::new(),
             bambu_conf_path: String::new(),
         }
     }
@@ -134,6 +173,36 @@ pub fn load_config(path: &Path) -> AppConfig {
     }
     if cfg.theme.trim().is_empty() {
         cfg.theme = default_theme();
+    }
+    if cfg.timelapse_interval_sec < 5 {
+        cfg.timelapse_interval_sec = default_timelapse_interval();
+    }
+    // Tek yazicili eski config.json'i otomatik olarak profillere tasi
+    if cfg.printers.is_empty() && !cfg.ip.trim().is_empty() {
+        let id = "p1".to_string();
+        cfg.printers.push(PrinterProfile {
+            id: id.clone(),
+            name: "Yazıcı 1".to_string(),
+            ip: cfg.ip.clone(),
+            port: cfg.port,
+            serial: cfg.serial.clone(),
+            access_code: cfg.access_code.clone(),
+        });
+        cfg.active_printer_id = id;
+    } else if !cfg.printers.is_empty() {
+        if let Some(active) = cfg
+            .printers
+            .iter()
+            .find(|p| p.id == cfg.active_printer_id)
+            .or_else(|| cfg.printers.first())
+            .cloned()
+        {
+            cfg.active_printer_id = active.id;
+            cfg.ip = active.ip;
+            cfg.port = if active.port == 0 { CAMERA_PORT } else { active.port };
+            cfg.serial = active.serial;
+            cfg.access_code = active.access_code;
+        }
     }
     cfg
 }

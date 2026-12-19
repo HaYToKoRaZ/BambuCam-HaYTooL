@@ -8,11 +8,23 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::autostart;
 use crate::config::{
     detect_bambu_printers, resolve_access_code, save_config, validate_host, validate_port,
-    AppConfig,
+    AppConfig, PrinterProfile,
 };
+use crate::notify;
 use crate::protocol::{open_camera_stream, read_frame, CAMERA_PORT};
+use crate::timelapse::{TimelapseManager, TimelapseStatus};
+
+#[derive(Debug, Serialize)]
+pub struct PublicPrinter {
+    pub id: String,
+    pub name: String,
+    pub ip: String,
+    pub port: u16,
+    pub active: bool,
+}
 
 #[derive(Debug, Serialize)]
 pub struct CameraStatus {
@@ -38,6 +50,15 @@ pub struct PublicConfig {
     pub auto_pause_bg: bool,
     pub auto_resume_fg: bool,
     pub start_minimized: bool,
+    pub autostart_enabled: bool,
+    pub notify_connection: bool,
+    pub timelapse_enabled: bool,
+    pub timelapse_interval_sec: u64,
+    pub timelapse: TimelapseStatus,
+    pub check_updates: bool,
+    pub tray_hover_preview: bool,
+    pub printers: Vec<PublicPrinter>,
+    pub active_printer_id: String,
     pub has_access_code: bool,
     pub code_source: String,
     pub using_bambu_auto: bool,
@@ -179,32 +200,64 @@ pub struct ConfigUpdate {
     pub auto_pause_bg: Option<bool>,
     pub auto_resume_fg: Option<bool>,
     pub start_minimized: Option<bool>,
+    pub autostart_enabled: Option<bool>,
+    pub notify_connection: Option<bool>,
+    pub timelapse_enabled: Option<bool>,
+    pub timelapse_interval_sec: Option<u64>,
+    pub check_updates: Option<bool>,
+    pub tray_hover_preview: Option<bool>,
+    pub printer_name: Option<String>,
 }
 
 pub struct CameraManager {
     config_path: PathBuf,
     cfg: Mutex<AppConfig>,
     store: Arc<FrameStore>,
+    timelapse: Arc<TimelapseManager>,
     worker_stop: Mutex<Option<Arc<AtomicBool>>>,
 }
 
 impl CameraManager {
     pub fn new(config_path: PathBuf, cfg: AppConfig, store: Arc<FrameStore>) -> Arc<Self> {
+        let timelapse = TimelapseManager::start(
+            store.clone(),
+            cfg.timelapse_enabled,
+            cfg.timelapse_interval_sec,
+            PathBuf::from(&cfg.snapshot_dir),
+        );
         Arc::new(Self {
             config_path,
             cfg: Mutex::new(cfg),
             store,
+            timelapse,
             worker_stop: Mutex::new(None),
         })
+    }
+
+    pub fn tray_hover_enabled(&self) -> bool {
+        self.cfg.lock().unwrap().tray_hover_preview
     }
 
     pub fn start_or_restart(&self) -> Result<&'static str, String> {
         self.stop();
 
-        let (ip, port, access_code, source) = {
+        let (ip, port, access_code, source, notify_enabled, printer_label) = {
             let cfg = self.cfg.lock().unwrap();
             let (code, src) = resolve_access_code(&cfg);
-            (cfg.ip.trim().to_string(), cfg.port, code, src)
+            let label = cfg
+                .printers
+                .iter()
+                .find(|p| p.id == cfg.active_printer_id)
+                .map(|p| p.name.clone())
+                .unwrap_or_else(|| cfg.ip.clone());
+            (
+                cfg.ip.trim().to_string(),
+                cfg.port,
+                code,
+                src,
+                cfg.notify_connection,
+                label,
+            )
         };
 
         if ip.is_empty() || access_code.is_none() {
@@ -229,18 +282,33 @@ impl CameraManager {
         let store = self.store.clone();
         thread::Builder::new()
             .name("bambu-camera".to_string())
-            .spawn(move || camera_loop(ip, port, code, store, stop_flag))
+            .spawn(move || {
+                camera_loop(
+                    ip,
+                    port,
+                    code,
+                    store,
+                    stop_flag,
+                    notify_enabled,
+                    printer_label,
+                )
+            })
             .map_err(|e| format!("Kamera is parcacigi baslatilamadi: {e}"))?;
 
         Ok(source)
     }
 
     pub fn update_config(&self, upd: ConfigUpdate) -> Result<&'static str, String> {
+        if let Some(enable_auto) = upd.autostart_enabled {
+            autostart::set_enabled(enable_auto)?;
+        }
+
         let needs_reconnect = upd.ip.is_some()
             || upd.port.is_some()
             || upd.detected_index.is_some()
             || upd.serial.is_some()
-            || upd.access_code.is_some();
+            || upd.access_code.is_some()
+            || upd.notify_connection.is_some();
 
         {
             let mut cfg = self.cfg.lock().unwrap();
@@ -280,6 +348,21 @@ impl CameraManager {
             if let Some(sm) = upd.start_minimized {
                 cfg.start_minimized = sm;
             }
+            if let Some(nc) = upd.notify_connection {
+                cfg.notify_connection = nc;
+            }
+            if let Some(te) = upd.timelapse_enabled {
+                cfg.timelapse_enabled = te;
+            }
+            if let Some(ti) = upd.timelapse_interval_sec {
+                cfg.timelapse_interval_sec = ti.clamp(5, 3600);
+            }
+            if let Some(cu) = upd.check_updates {
+                cfg.check_updates = cu;
+            }
+            if let Some(thp) = upd.tray_hover_preview {
+                cfg.tray_hover_preview = thp;
+            }
 
             if let Some(idx) = upd.detected_index {
                 let custom = if cfg.bambu_conf_path.trim().is_empty() {
@@ -291,7 +374,6 @@ impl CameraManager {
                 let picked = printers
                     .get(idx)
                     .ok_or_else(|| "Secilen Bambu Studio yazicisi bulunamadi.".to_string())?;
-                // Guvenlik: erisim kodunu config.json'a yazmak yerine yalnizca serial eslestir
                 cfg.serial = picked.serial.clone();
                 cfg.access_code.clear();
             } else {
@@ -309,6 +391,49 @@ impl CameraManager {
                 }
             }
 
+            // Aktif profili senkronize et
+            if !cfg.ip.trim().is_empty() {
+                let active_id = cfg.active_printer_id.clone();
+                let sync_ip = cfg.ip.clone();
+                let sync_port = cfg.port;
+                let sync_serial = cfg.serial.clone();
+                let sync_code = cfg.access_code.clone();
+                let new_name = upd
+                    .printer_name
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(String::from);
+
+                if let Some(p) = cfg.printers.iter_mut().find(|p| p.id == active_id) {
+                    p.ip = sync_ip;
+                    p.port = sync_port;
+                    p.serial = sync_serial;
+                    p.access_code = sync_code;
+                    if let Some(n) = new_name {
+                        p.name = n;
+                    }
+                } else {
+                    let id = format!("p{}", cfg.printers.len() + 1);
+                    let name = new_name.unwrap_or_else(|| format!("Yazıcı {}", cfg.printers.len() + 1));
+                    cfg.printers.push(PrinterProfile {
+                        id: id.clone(),
+                        name,
+                        ip: sync_ip,
+                        port: sync_port,
+                        serial: sync_serial,
+                        access_code: sync_code,
+                    });
+                    cfg.active_printer_id = id;
+                }
+            }
+
+            self.timelapse.configure(
+                cfg.timelapse_enabled,
+                cfg.timelapse_interval_sec,
+                PathBuf::from(&cfg.snapshot_dir),
+            );
+
             save_config(&self.config_path, &cfg)
                 .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
             if !needs_reconnect {
@@ -318,6 +443,99 @@ impl CameraManager {
         }
 
         self.start_or_restart()
+    }
+
+    pub fn add_printer(
+        &self,
+        name: String,
+        ip: String,
+        port: u16,
+        serial: String,
+        access_code: String,
+    ) -> Result<&'static str, String> {
+        let valid_ip = validate_host(&ip)?;
+        let valid_port = validate_port(port)?;
+        {
+            let mut cfg = self.cfg.lock().unwrap();
+            let id = format!("p{}", chrono::Local::now().timestamp_millis());
+            let clean_name = if name.trim().is_empty() {
+                format!("Yazıcı {}", cfg.printers.len() + 1)
+            } else {
+                name.trim().chars().take(32).collect()
+            };
+            cfg.printers.push(PrinterProfile {
+                id: id.clone(),
+                name: clean_name,
+                ip: valid_ip.clone(),
+                port: valid_port,
+                serial: serial.trim().chars().take(64).collect(),
+                access_code: access_code.trim().chars().take(64).collect(),
+            });
+            cfg.active_printer_id = id;
+            cfg.ip = valid_ip;
+            cfg.port = valid_port;
+            cfg.serial = serial.trim().to_string();
+            cfg.access_code = access_code.trim().to_string();
+            save_config(&self.config_path, &cfg)
+                .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
+        }
+        self.start_or_restart()
+    }
+
+    pub fn switch_printer(&self, id: &str) -> Result<&'static str, String> {
+        {
+            let mut cfg = self.cfg.lock().unwrap();
+            let Some(picked) = cfg.printers.iter().find(|p| p.id == id).cloned() else {
+                return Err("Yazici profili bulunamadi.".to_string());
+            };
+            cfg.active_printer_id = picked.id;
+            cfg.ip = picked.ip;
+            cfg.port = picked.port;
+            cfg.serial = picked.serial;
+            cfg.access_code = picked.access_code;
+            save_config(&self.config_path, &cfg)
+                .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
+        }
+        self.start_or_restart()
+    }
+
+    pub fn delete_printer(&self, id: &str) -> Result<(), String> {
+        let should_restart = {
+            let mut cfg = self.cfg.lock().unwrap();
+            cfg.printers.retain(|p| p.id != id);
+            if cfg.active_printer_id == id {
+                if let Some(first) = cfg.printers.first().cloned() {
+                    cfg.active_printer_id = first.id;
+                    cfg.ip = first.ip;
+                    cfg.port = first.port;
+                    cfg.serial = first.serial;
+                    cfg.access_code = first.access_code;
+                    save_config(&self.config_path, &cfg)
+                        .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
+                    true
+                } else {
+                    cfg.active_printer_id.clear();
+                    cfg.ip.clear();
+                    cfg.serial.clear();
+                    cfg.access_code.clear();
+                    save_config(&self.config_path, &cfg)
+                        .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
+                    false
+                }
+            } else {
+                save_config(&self.config_path, &cfg)
+                    .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
+                return Ok(());
+            }
+        };
+        if should_restart {
+            let _ = self.start_or_restart();
+        } else {
+            self.stop();
+            self.store
+                .reset_for_reconfig(false, "Kurulum gerekli: Yazici IP, Erisim kodu".to_string());
+        }
+        Ok(())
     }
 
     pub fn set_snapshot_dir(&self, dir: PathBuf) -> Result<String, String> {
@@ -405,6 +623,17 @@ impl CameraManager {
     pub fn public_config(&self) -> PublicConfig {
         let cfg = self.cfg.lock().unwrap();
         let (code, source) = resolve_access_code(&cfg);
+        let printers = cfg
+            .printers
+            .iter()
+            .map(|p| PublicPrinter {
+                id: p.id.clone(),
+                name: p.name.clone(),
+                ip: p.ip.clone(),
+                port: p.port,
+                active: p.id == cfg.active_printer_id,
+            })
+            .collect();
         PublicConfig {
             version: env!("CARGO_PKG_VERSION"),
             ip: cfg.ip.clone(),
@@ -416,6 +645,15 @@ impl CameraManager {
             auto_pause_bg: cfg.auto_pause_bg,
             auto_resume_fg: cfg.auto_resume_fg,
             start_minimized: cfg.start_minimized,
+            autostart_enabled: autostart::is_enabled(),
+            notify_connection: cfg.notify_connection,
+            timelapse_enabled: cfg.timelapse_enabled,
+            timelapse_interval_sec: cfg.timelapse_interval_sec,
+            timelapse: self.timelapse.status(),
+            check_updates: cfg.check_updates,
+            tray_hover_preview: cfg.tray_hover_preview,
+            printers,
+            active_printer_id: cfg.active_printer_id.clone(),
             has_access_code: code.is_some(),
             code_source: source.to_string(),
             using_bambu_auto: source == "BambuStudio.conf",
@@ -428,6 +666,11 @@ impl CameraManager {
         }
         self.store.set_connected(false, None);
     }
+
+    pub fn shutdown_all(&self) {
+        self.timelapse.stop();
+        self.stop();
+    }
 }
 
 fn camera_loop(
@@ -436,18 +679,44 @@ fn camera_loop(
     access_code: String,
     store: Arc<FrameStore>,
     stop: Arc<AtomicBool>,
+    notify_enabled: bool,
+    printer_label: String,
 ) {
     let mut backoff_ms = 1000u64;
+    let mut ever_connected = false;
+    let mut was_connected = false;
+
     while !stop.load(Ordering::SeqCst) {
         match open_camera_stream(&ip, port, &access_code, Duration::from_secs(8)) {
             Ok(mut stream) => {
                 backoff_ms = 1000;
                 while !stop.load(Ordering::SeqCst) {
                     match read_frame(&mut stream) {
-                        Ok(frame) => store.publish(frame),
+                        Ok(frame) => {
+                            store.publish(frame);
+                            if !was_connected {
+                                was_connected = true;
+                                if notify_enabled && ever_connected {
+                                    notify::send_notification(
+                                        "BambuCam HaYTooL",
+                                        &format!("{printer_label} kamerasına yeniden bağlanıldı."),
+                                    );
+                                }
+                                ever_connected = true;
+                            }
+                        }
                         Err(err) => {
                             if stop.load(Ordering::SeqCst) {
                                 break;
+                            }
+                            if was_connected {
+                                was_connected = false;
+                                if notify_enabled {
+                                    notify::send_notification(
+                                        "BambuCam HaYTooL",
+                                        &format!("{printer_label} kamera bağlantısı koptu."),
+                                    );
+                                }
                             }
                             store.set_connected(false, Some(err));
                             break;
@@ -458,6 +727,15 @@ fn camera_loop(
             Err(err) => {
                 if stop.load(Ordering::SeqCst) {
                     break;
+                }
+                if was_connected {
+                    was_connected = false;
+                    if notify_enabled {
+                        notify::send_notification(
+                            "BambuCam HaYTooL",
+                            &format!("{printer_label} kamerasına ulaşılamıyor."),
+                        );
+                    }
                 }
                 store.set_connected(false, Some(err));
             }

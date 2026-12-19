@@ -90,15 +90,28 @@ where
     }));
 
     let d_click = dispatch;
-    TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
-        if let TrayIconEvent::Click {
+    TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| match event {
+        TrayIconEvent::Click {
             button: MouseButton::Left,
             button_state: MouseButtonState::Up,
             ..
-        } = event
-        {
+        } => {
+            d_click(TrayAction::HoverLeave);
             d_click(TrayAction::ToggleWindow);
         }
+        TrayIconEvent::Click {
+            button: MouseButton::Right,
+            ..
+        } => {
+            d_click(TrayAction::HoverLeave);
+        }
+        TrayIconEvent::Enter { position, .. } => {
+            d_click(TrayAction::HoverEnter(position.x as i32, position.y as i32));
+        }
+        TrayIconEvent::Leave { .. } => {
+            d_click(TrayAction::HoverLeave);
+        }
+        _ => {}
     }));
 }
 
@@ -110,5 +123,7 @@ pub enum TrayAction {
     TogglePip,
     ToggleAlwaysOnTop,
     SaveSnapshot,
+    HoverEnter(i32, i32),
+    HoverLeave,
     Quit,
 }

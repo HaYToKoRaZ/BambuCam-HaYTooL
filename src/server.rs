@@ -9,10 +9,14 @@ use std::thread;
 use std::time::Duration;
 
 use crate::camera::{CameraManager, ConfigUpdate, FrameStore};
+use crate::updater;
 
 const INDEX_HTML: &[u8] = include_bytes!("../web/index.html");
+const PREVIEW_HTML: &[u8] = include_bytes!("../web/preview.html");
 const STYLE_CSS: &[u8] = include_bytes!("../web/style.css");
 const I18N_JS: &[u8] = include_bytes!("../web/i18n.js");
+const ZOOM_JS: &[u8] = include_bytes!("../web/zoom.js");
+const SETTINGS_JS: &[u8] = include_bytes!("../web/settings.js");
 const APP_JS: &[u8] = include_bytes!("../web/app.js");
 const ICON_PNG: &[u8] = include_bytes!("../web/icon.png");
 
@@ -87,6 +91,27 @@ struct ConfigPayload {
     auto_pause_bg: Option<bool>,
     auto_resume_fg: Option<bool>,
     start_minimized: Option<bool>,
+    autostart_enabled: Option<bool>,
+    notify_connection: Option<bool>,
+    timelapse_enabled: Option<bool>,
+    timelapse_interval_sec: Option<u64>,
+    check_updates: Option<bool>,
+    tray_hover_preview: Option<bool>,
+    printer_name: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PrinterIdPayload {
+    id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct AddPrinterPayload {
+    name: Option<String>,
+    ip: String,
+    port: Option<u16>,
+    serial: Option<String>,
+    access_code: Option<String>,
 }
 
 fn is_local_peer(peer: Option<SocketAddr>) -> bool {
@@ -159,29 +184,41 @@ fn handle_client(
         ("GET", "/") | ("GET", "/index.html") => {
             send_bytes(&mut stream, 200, "OK", "text/html; charset=utf-8", INDEX_HTML);
         }
+        ("GET", "/preview") => {
+            send_bytes(&mut stream, 200, "OK", "text/html; charset=utf-8", PREVIEW_HTML);
+        }
         ("GET", "/static/style.css") => {
             send_bytes(&mut stream, 200, "OK", "text/css; charset=utf-8", STYLE_CSS);
         }
         ("GET", "/static/i18n.js") => {
-            send_bytes(
-                &mut stream,
-                200,
-                "OK",
-                "application/javascript; charset=utf-8",
-                I18N_JS,
-            );
+            send_bytes(&mut stream, 200, "OK", "application/javascript; charset=utf-8", I18N_JS);
+        }
+        ("GET", "/static/zoom.js") => {
+            send_bytes(&mut stream, 200, "OK", "application/javascript; charset=utf-8", ZOOM_JS);
+        }
+        ("GET", "/static/settings.js") => {
+            send_bytes(&mut stream, 200, "OK", "application/javascript; charset=utf-8", SETTINGS_JS);
         }
         ("GET", "/static/app.js") => {
-            send_bytes(
-                &mut stream,
-                200,
-                "OK",
-                "application/javascript; charset=utf-8",
-                APP_JS,
-            );
+            send_bytes(&mut stream, 200, "OK", "application/javascript; charset=utf-8", APP_JS);
         }
         ("GET", "/static/icon.png") => {
             send_bytes(&mut stream, 200, "OK", "image/png", ICON_PNG);
+        }
+        ("GET", "/api/update-check") => {
+            if !is_local_peer(peer) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Sadece yerel erisim"}));
+                return;
+            }
+            match updater::check_latest_release() {
+                Ok(info) => {
+                    let body = serde_json::to_vec(&info).unwrap_or_default();
+                    send_bytes(&mut stream, 200, "OK", "application/json; charset=utf-8", &body);
+                }
+                Err(err) => {
+                    send_json(&mut stream, 502, "Bad Gateway", &json!({"ok": false, "error": err}));
+                }
+            }
         }
         ("GET", "/status") => {
             let body = serde_json::to_vec(&store.status()).unwrap_or_default();
@@ -245,6 +282,63 @@ fn handle_client(
                 Err(err) => send_json(&mut stream, 500, "Internal Server Error", &json!({"ok": false, "error": err})),
             }
         }
+        ("POST", "/api/printers/switch") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let Some(body) = read_json_body(&mut reader, &headers) else {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Gecersiz istek"}));
+                return;
+            };
+            match serde_json::from_slice::<PrinterIdPayload>(&body) {
+                Ok(p) => match manager.switch_printer(&p.id) {
+                    Ok(_) => send_json(&mut stream, 200, "OK", &json!({"ok": true})),
+                    Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e})),
+                },
+                Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e.to_string()})),
+            }
+        }
+        ("POST", "/api/printers/add") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let Some(body) = read_json_body(&mut reader, &headers) else {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Gecersiz istek"}));
+                return;
+            };
+            match serde_json::from_slice::<AddPrinterPayload>(&body) {
+                Ok(p) => match manager.add_printer(
+                    p.name.unwrap_or_default(),
+                    p.ip,
+                    p.port.unwrap_or(6000),
+                    p.serial.unwrap_or_default(),
+                    p.access_code.unwrap_or_default(),
+                ) {
+                    Ok(_) => send_json(&mut stream, 200, "OK", &json!({"ok": true})),
+                    Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e})),
+                },
+                Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e.to_string()})),
+            }
+        }
+        ("POST", "/api/printers/delete") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let Some(body) = read_json_body(&mut reader, &headers) else {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Gecersiz istek"}));
+                return;
+            };
+            match serde_json::from_slice::<PrinterIdPayload>(&body) {
+                Ok(p) => match manager.delete_printer(&p.id) {
+                    Ok(()) => send_json(&mut stream, 200, "OK", &json!({"ok": true})),
+                    Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e})),
+                },
+                Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e.to_string()})),
+            }
+        }
         ("POST", "/api/config") => {
             if !is_valid_ui_post(peer, &headers) {
                 send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
@@ -283,6 +377,13 @@ fn handle_client(
                 auto_pause_bg: parsed.auto_pause_bg,
                 auto_resume_fg: parsed.auto_resume_fg,
                 start_minimized: parsed.start_minimized,
+                autostart_enabled: parsed.autostart_enabled,
+                notify_connection: parsed.notify_connection,
+                timelapse_enabled: parsed.timelapse_enabled,
+                timelapse_interval_sec: parsed.timelapse_interval_sec,
+                check_updates: parsed.check_updates,
+                tray_hover_preview: parsed.tray_hover_preview,
+                printer_name: parsed.printer_name,
             };
             match manager.update_config(upd) {
                 Ok(source) => send_json(&mut stream, 200, "OK", &json!({"ok": true, "code_source": source})),
@@ -291,6 +392,19 @@ fn handle_client(
         }
         _ => send_bytes(&mut stream, 404, "Not Found", "text/plain; charset=utf-8", b"bulunamadi"),
     }
+}
+
+fn read_json_body(
+    reader: &mut BufReader<TcpStream>,
+    headers: &HashMap<String, String>,
+) -> Option<Vec<u8>> {
+    let content_len: usize = headers.get("content-length")?.parse().ok()?;
+    if content_len == 0 || content_len > 16384 {
+        return None;
+    }
+    let mut body = vec![0u8; content_len];
+    reader.read_exact(&mut body).ok()?;
+    Some(body)
 }
 
 fn send_json(stream: &mut TcpStream, code: u16, reason: &str, value: &serde_json::Value) {

@@ -5,6 +5,8 @@ use std::thread;
 use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
+#[cfg(windows)]
+use tao::platform::windows::WindowBuilderExtWindows;
 use tao::window::{Fullscreen, Icon as WindowIcon, WindowBuilder};
 use wry::{WebContext, WebViewBuilder};
 
@@ -32,6 +34,8 @@ enum UserEvent {
     PickBambuConf,
     BambuConfPicked(Vec<(usize, String)>),
     SaveSnapshot,
+    TrayHoverEnter(i32, i32),
+    TrayHoverLeave,
     Toast(String, bool),
     Quit,
 }
@@ -109,6 +113,29 @@ pub fn run_desktop(
         .build(&window)
         .map_err(|e| format!("WebView2 baslatilamadi: {e}"))?;
 
+    // Tepsi uzerine fare gelince gorunen ufak onizleme penceresi (gorev cubugunda gorunmez)
+    let mut prev_wb = WindowBuilder::new()
+        .with_title("BambuCam Preview")
+        .with_decorations(false)
+        .with_resizable(false)
+        .with_always_on_top(true)
+        .with_visible(false)
+        .with_inner_size(LogicalSize::new(320.0, 190.0));
+    #[cfg(windows)]
+    {
+        prev_wb = prev_wb.with_skip_taskbar(true);
+    }
+    let preview_window = prev_wb.build(&event_loop).ok();
+    let preview_webview = preview_window.as_ref().and_then(|pw| {
+        WebViewBuilder::with_web_context(&mut web_context)
+            .with_url("about:blank")
+            .with_background_color((0, 0, 0, 255))
+            .build(pw)
+            .ok()
+    });
+    let preview_url = format!("{url}preview");
+    let mut preview_visible = false;
+
     let tray_state = match create_tray_icon() {
         Ok((tray, ids)) => {
             let tray_proxy = proxy.clone();
@@ -120,6 +147,8 @@ pub fn run_desktop(
                     TrayAction::TogglePip => UserEvent::TogglePip,
                     TrayAction::ToggleAlwaysOnTop => UserEvent::ToggleAlwaysOnTop,
                     TrayAction::SaveSnapshot => UserEvent::SaveSnapshot,
+                    TrayAction::HoverEnter(x, y) => UserEvent::TrayHoverEnter(x, y),
+                    TrayAction::HoverLeave => UserEvent::TrayHoverLeave,
                     TrayAction::Quit => UserEvent::Quit,
                 };
                 let _ = tray_proxy.send_event(ev);
@@ -425,8 +454,48 @@ pub fn run_desktop(
                         let _ = webview.evaluate_script(&js);
                     }
                 }
+                UserEvent::TrayHoverEnter(mx, my) => {
+                    if !manager.tray_hover_enabled() || is_pip {
+                        return;
+                    }
+                    if let (Some(pw), Some(pwv)) = (&preview_window, &preview_webview) {
+                        if !preview_visible {
+                            let scale = window.scale_factor();
+                            let pw_w = (320.0 * scale) as i32;
+                            let pw_h = (190.0 * scale) as i32;
+                            let gap = (28.0 * scale) as i32;
+                            let mut x = mx - pw_w / 2;
+                            let mut y = my - pw_h - gap;
+
+                            if let Some(mon) = window.current_monitor().or_else(|| window.primary_monitor()) {
+                                let mp = mon.position();
+                                let ms = mon.size();
+                                let margin = (10.0 * scale) as i32;
+                                let max_x = mp.x + ms.width as i32 - pw_w - margin;
+                                let min_x = mp.x + margin;
+                                x = x.clamp(min_x, max_x.max(min_x));
+                                if y < mp.y + margin {
+                                    y = my + gap;
+                                }
+                            }
+                            pw.set_outer_position(PhysicalPosition::new(x, y));
+                            let _ = pwv.load_url(&preview_url);
+                            pw.set_visible(true);
+                            preview_visible = true;
+                        }
+                    }
+                }
+                UserEvent::TrayHoverLeave => {
+                    if preview_visible {
+                        if let (Some(pw), Some(pwv)) = (&preview_window, &preview_webview) {
+                            pw.set_visible(false);
+                            let _ = pwv.load_url("about:blank");
+                        }
+                        preview_visible = false;
+                    }
+                }
                 UserEvent::Quit => {
-                    manager.stop();
+                    manager.shutdown_all();
                     server.shutdown();
                     *control_flow = ControlFlow::Exit;
                 }

@@ -1,12 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod autostart;
 mod camera;
 mod config;
 mod desktop;
+mod notify;
 mod protocol;
 mod server;
 mod single_instance;
+mod timelapse;
 mod tray;
+mod updater;
 
 use std::env;
 
