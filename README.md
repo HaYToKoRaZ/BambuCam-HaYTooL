@@ -54,6 +54,15 @@
 - **Native Connection Notifications:** Desktop alerts when the printer camera disconnects or reconnects.
 - **Built-in Release Update Checker:** Checks GitHub Releases for new versions (enabled by default, toggleable in Settings).
 
+#### Live Printer Telemetry, Chamber Light & SD Card (v1.0.5)
+- **Live MQTT Telemetry Pill (Port `8883`, No LAN Mode Needed):** Displays real-time Nozzle & Bed temperatures, Print %, ETA, Layer progress, and AMS colors right next to the `LIVE` indicator — both in the main window and inside the **Tray Hover Preview**!
+- **1-Click Chamber Light (`L`):** Toggle the chamber LED directly from the bottom control bar without enabling LAN-Only mode.
+- **Visual SD Card Explorer & Timelapse Gallery (FTPS Port `990`, No LAN Mode Needed):**
+  - Browse `/timelapse`, `/cache`, and `/` in a resizable modal with clickable breadcrumbs, Explorer-style table list view, and `/timelapse` **16:9 thumbnail cards** with **~2x hover zoom**.
+  - **Live Download Progress Bar** (`MB / MB`, `%`) and **1-click Watch (`▶`)** that downloads to `sd_downloads/` (skipping duplicates if already downloaded) and launches in your system's default video player.
+  - **Tray Right-Click Shortcuts:** Open *SD Card Manager* or *SD Downloads Folder (Explorer)* directly from the system tray.
+- **Optional Translucent Printer Control HUD:** Off by default (toggleable in Settings with a clear notice for `LAN + Developer Mode` or `FW ≤ 01.07` users).
+
 #### Player, Window & Inspection
 - **Frameless Plyr / YouTube-Style Player:** Edge-to-edge cinematic viewport with auto-hiding top/bottom controls, draggable title bar, freeze-frame pause, 180° rotation, and fullscreen.
 - **16:9 Proportional Resize Lock & Window Memory:** Smoothly locks the window aspect ratio while resizing and remembers your exact window size and position across restarts.
@@ -85,6 +94,7 @@
 | `Space` / `K` / Click | Play / Pause |
 | `Mouse Wheel` / `+` / `-` / `0` | Zoom (`1x–5x`) / Reset |
 | `S` | Save Snapshot immediately |
+| `L` | Toggle Chamber Light (MQTT) |
 | `R` | Rotate 180° |
 | `T` | Always on Top (Pin) |
 | `P` | Mini Window / Picture-in-Picture (PiP) |
@@ -139,6 +149,15 @@ cargo build --release
 - **Bağlantı Bildirimleri:** Kamera bağlantısı koptuğunda veya yeniden kurulduğunda yerel masaüstü bildirimi verir.
 - **Güncelleme Kontrolü:** Yeni GitHub Releases sürümlerini otomatik kontrol eder (varsayılan açık, Ayarlar'dan kapatılabilir).
 
+#### Canlı Yazıcı Telemetrisi, Kabin Işığı ve SD Kart (v1.0.5)
+- **Canlı MQTT Telemetri Şeridi (Port `8883`, LAN Modu Gerekmez):** Sol üstte `CANLI` göstergesinin yanında seçili vurgu rengiyle Nozul/Tabla sıcaklığı, Baskı %, Kalan Süre, Katman ve AMS bilgisini gösterir — **Tepsi Üzerine Gelince Açılan Önizleme** penceresinde de canlı görünür!
+- **Tek Tık Kabin Işığı (`L`):** LAN-Only modu açmadan doğrudan oynatıcı alt barından kabin LED ışığını açıp kapatın.
+- **Görsel SD Kart Yöneticisi & Timelapse Galerisi (FTPS Port `990`, LAN Modu Gerekmez):**
+  - Köşesinden yeniden boyutlandırılabilir pencerede tıklanabilir yol çubuğu, Explorer tarzı modern liste görünümü ve `/timelapse` klasöründe **16:9 thumbnail kartları** + fare üzerine gelince **~2x büyük önizleme**.
+  - **Canlı İndirme İlerleme Çubuğu** (`MB / MB`, `%`) ve **`▶ İzle`** (dosyayı `sd_downloads/` klasörüne indirir, daha önce indirilmişse tekrar indirmeden anında sistem video oynatıcısında açar).
+  - **Tepsi Sağ Tık Kısayolları:** Doğrudan *SD Kart Yöneticisi* veya *SD İndirilenler Klasörü (Explorer)* açma.
+- **Opsiyonel Yarı Saydam Yazıcı Kontrol HUD'u:** Varsayılan kapalı gelir (`LAN + Geliştirici Modu` veya `FW ≤ 01.07` kullananlar Ayarlar'dan etkinleştirebilir).
+
 #### Oynatıcı, Pencere ve Yakınlaştırma
 - **Çerçevesiz Plyr / YouTube Tarzı Oynatıcı:** Otomatik gizlenen üst/alt kontrol barları, sürüklenebilir başlık, kare dondurma, 180° döndürme ve tam ekran.
 - **16:9 Orantılı Boyut Kilidi & Pencere Hafızası:** Pencereyi kenardan büyütüp küçültürken en-boy oranını korur; kapattığınız boyut ve konumu hatırlayarak bir sonraki açılışta aynı yerde açılır.
@@ -170,6 +189,7 @@ cargo build --release
 | `Space` / `K` / Tek tık | Duraklat / Devam Et |
 | `Fare Tekerleği` / `+` / `-` / `0` | Yakınlaştır (`1x–5x`) / Sıfırla |
 | `S` | Kareyi Kaydet (anında kayıt klasörüne) |
+| `L` | Kabin Işığını Aç / Kapat (MQTT) |
 | `R` | Görüntüyü 180° Döndür |
 | `T` | Her Zaman Üstte (Pin) |
 | `P` | Mini Pencere / Picture-in-Picture (PiP) |

@@ -1672,6 +1672,7 @@ kbd {
   background: rgba(255, 255, 255, 0.03);
   display: flex;
   flex-direction: column;
+  min-height: 215px;
 }
 
 body[data-color-mode="light"] .tl-card {
@@ -1680,7 +1681,9 @@ body[data-color-mode="light"] .tl-card {
 
 .tl-thumb {
   position: relative;
-  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: 124px;
+  flex: none;
   background: #0b0f14;
   display: flex;
   align-items: center;
@@ -2025,14 +2028,16 @@ body[data-color-mode="light"] .sd-row:hover {
 
 .sd-list.sd-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 11px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 12px;
   align-content: start;
 }
 
 .sd-card {
   display: flex;
   flex-direction: column;
+  min-height: 212px;
   border-radius: 10px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.04);
@@ -2055,7 +2060,9 @@ body[data-color-mode="light"] .sd-card {
 
 .sd-card-thumb {
   position: relative;
-  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: 122px;
+  flex: none;
   background: #0b0e13;
   display: flex;
   align-items: center;
@@ -2084,10 +2091,11 @@ body[data-color-mode="light"] .sd-card {
 }
 
 .sd-card-body {
-  padding: 8px;
+  flex: none;
+  padding: 8px 9px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .sd-row.clickable {

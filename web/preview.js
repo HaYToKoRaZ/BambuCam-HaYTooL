@@ -1,13 +1,31 @@
-// Tepsi uzerine gelince acilan onizleme penceresinde canli telemetri (MQTT) & tema senkronu
+// Tepsi uzerine gelince acilan onizleme penceresinde canli telemetri (MQTT), tema ve dil senkronu
 (function () {
   const pill = document.getElementById("prevTelemetry");
+  const liveTxt = document.getElementById("prevLiveTxt");
   let enabled = true;
+  let lang = "en";
+
+  const LIVE_LABELS = {
+    tr: "CANLI",
+    en: "LIVE",
+    de: "LIVE",
+    fr: "EN DIRECT",
+    es: "EN VIVO",
+    zh: "实时",
+  };
+
+  function resolveLang(pref, sys) {
+    if (pref && pref !== "auto" && LIVE_LABELS[pref]) return pref;
+    const s = (sys || navigator.language || "en").toLowerCase().slice(0, 2);
+    return LIVE_LABELS[s] ? s : "en";
+  }
 
   function formatEta(min) {
     if (!min) return "";
     const h = Math.floor(min / 60);
     const m = min % 60;
-    return h > 0 ? h + "s " + m + "dk" : m + " dk";
+    if (lang === "tr") return h > 0 ? h + "s " + m + "dk" : m + " dk";
+    return h > 0 ? h + "h " + m + "m" : m + "m";
   }
 
   async function initConfig() {
@@ -16,6 +34,8 @@
       if (!res.ok) return;
       const cfg = await res.json();
       document.documentElement.setAttribute("data-theme", cfg.theme || "green");
+      lang = resolveLang(cfg.language, cfg.system_lang);
+      if (liveTxt) liveTxt.textContent = LIVE_LABELS[lang] || "LIVE";
       enabled = cfg.enable_telemetry_osd !== false;
       if (!enabled && pill) pill.classList.add("hidden");
     } catch (_) {}
