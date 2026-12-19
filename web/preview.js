@@ -33,7 +33,9 @@
       const res = await fetch("/api/config", { cache: "no-store" });
       if (!res.ok) return;
       const cfg = await res.json();
-      document.documentElement.setAttribute("data-theme", cfg.theme || "green");
+      const theme = cfg.theme || "green";
+      document.documentElement.setAttribute("data-theme", theme);
+      if (document.body) document.body.setAttribute("data-theme", theme);
       lang = resolveLang(cfg.language, cfg.system_lang);
       if (liveTxt) liveTxt.textContent = LIVE_LABELS[lang] || "LIVE";
       enabled = cfg.enable_telemetry_osd !== false;
