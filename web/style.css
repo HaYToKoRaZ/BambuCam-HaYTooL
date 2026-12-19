@@ -1883,3 +1883,122 @@ body[data-color-mode="light"] .sd-row {
   text-align: center;
   line-height: 1.3;
 }
+
+/* Gelismis SD Kart Dosya Yoneticisi (Breadcrumb + Gorsel Kartlar) */
+.sd-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.sd-crumb {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-family: ui-monospace, Consolas, monospace;
+  padding: 2px 5px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.sd-crumb:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.sd-crumb.active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.sd-crumb-sep {
+  color: var(--muted);
+  opacity: 0.55;
+  font-size: 11px;
+}
+
+.sd-list.sd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+  align-content: start;
+}
+
+.sd-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.sd-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.sd-card.is-dir {
+  cursor: pointer;
+}
+
+body[data-color-mode="light"] .sd-card {
+  background: #f8fafc;
+}
+
+.sd-card-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0b0e13;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.sd-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sd-card-tag {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+}
+
+.sd-card-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sd-row.clickable {
+  cursor: pointer;
+}
+
+.sd-row.clickable:hover {
+  border-color: var(--accent);
+}
+
+.sd-row-thumb {
+  width: 54px;
+  height: 32px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: #0b0e13;
+  flex: none;
+}

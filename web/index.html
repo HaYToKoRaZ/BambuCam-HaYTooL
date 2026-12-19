@@ -239,8 +239,9 @@
   <div class="backdrop hidden" id="sdBackdrop">
     <div class="modal sd-modal" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h2>SD / Hafıza Kartı Dosya Yöneticisi</h2>
+        <h2>SD / Hafıza Kartı</h2>
         <div class="header-right">
+          <button class="btn sm" type="button" id="btnSdViewToggle" title="Görünümü Değiştir">⊞ Kartlar</button>
           <button class="btn sm" type="button" id="btnSdRefresh">Yenile</button>
           <button class="icon-btn" type="button" id="btnSdClose" title="Kapat">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -249,14 +250,15 @@
       </div>
       <div class="sd-toolbar">
         <div class="sd-tabs">
-          <button class="btn sm active" type="button" data-sd-dir="/timelapse">/timelapse</button>
-          <button class="btn sm" type="button" data-sd-dir="/cache">/cache</button>
-          <button class="btn sm" type="button" data-sd-dir="/">/ (Kök)</button>
+          <button class="btn sm" type="button" id="btnSdUp" title="Üst Klasör">⬆ Üst</button>
+          <button class="btn sm active" type="button" data-sd-dir="/timelapse">🎬 Timelapse</button>
+          <button class="btn sm" type="button" data-sd-dir="/cache">📦 Cache</button>
+          <button class="btn sm" type="button" data-sd-dir="/">💾 Kök</button>
         </div>
         <input id="sdSearch" class="sd-search" type="text" placeholder="Dosya ara...">
       </div>
       <div class="sd-pathbar">
-        <span id="sdBreadcrumb">/timelapse</span>
+        <div class="sd-crumbs" id="sdBreadcrumb"></div>
         <span class="sd-status" id="sdStatus"></span>
       </div>
       <div class="sd-list" id="sdList"></div>

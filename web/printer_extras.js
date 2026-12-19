@@ -14,6 +14,8 @@ window.BambuPrinterExtras = (function () {
   let stopArmTimer = null;
   let currentSdDir = "/timelapse";
   let currentSdItems = [];
+  let currentSdThumbMap = new Map();
+  let sdViewMode = "auto"; // "auto" | "grid" | "list"
   let hooks = null;
 
   const SPEED_PCT = { 1: "50%", 2: "100%", 3: "124%", 4: "166%" };
@@ -176,6 +178,31 @@ window.BambuPrinterExtras = (function () {
   }
 
   // =========================================================================
+  // Thumbnail Eslestirme Yardimcisi (video_xxx.mp4 <-> video_xxx.jpg / .png)
+  // =========================================================================
+  function buildThumbMap(items) {
+    const map = new Map();
+    (items || []).forEach((t) => {
+      if (t.is_dir) return;
+      const lower = t.name.toLowerCase();
+      const base = lower.replace(/\.[^.]+$/, "");
+      map.set(base, t.path);
+      // foo.mp4.jpg gibi cift uzantili thumbnail'ler icin de eslestir
+      const base2 = base.replace(/\.[^.]+$/, "");
+      if (base2 && base2 !== base) map.set(base2, t.path);
+    });
+    return map;
+  }
+
+  function findThumbForItem(item, thumbMap) {
+    if (item.is_dir) return null;
+    if (/\.(jpg|jpeg|png|webp)$/i.test(item.name)) return item.path;
+    const lower = item.name.toLowerCase();
+    const base = lower.replace(/\.[^.]+$/, "");
+    return thumbMap.get(base) || thumbMap.get(lower) || null;
+  }
+
+  // =========================================================================
   // SD Timelapse Galerisi (Thumbnail Kartlariyla)
   // =========================================================================
   async function loadTimelapseGallery() {
@@ -185,11 +212,8 @@ window.BambuPrinterExtras = (function () {
     grid.innerHTML = "";
     status.textContent = "SD karttan timelapse videoları yükleniyor...";
 
-    const [vidRes, thumbRes] = await Promise.all([
-      postJson("/api/sd/list", { path: "/timelapse" }),
-      postJson("/api/sd/list", { path: "/timelapse/thumbnail" }),
-    ]);
-
+    // ESP32 FTPS tek baglanti sever: once /timelapse, sonra /timelapse/thumbnail sirayla cek
+    const vidRes = await postJson("/api/sd/list", { path: "/timelapse" });
     if (!vidRes.ok) {
       status.textContent = vidRes.data.error || "Timelapse klasörü okunamadı.";
       return;
@@ -198,14 +222,13 @@ window.BambuPrinterExtras = (function () {
     const videos = (vidRes.data.items || []).filter(
       (i) => !i.is_dir && /\.(mp4|avi|mkv)$/i.test(i.name)
     );
-    const thumbMap = new Map();
-    if (thumbRes.ok) {
-      (thumbRes.data.items || []).forEach((t) => {
-        if (!t.is_dir) {
-          const base = t.name.replace(/\.[^.]+$/, "").toLowerCase();
-          thumbMap.set(base, t.path);
-        }
-      });
+    const hasThumbDir = (vidRes.data.items || []).some(
+      (i) => i.is_dir && i.name.toLowerCase() === "thumbnail"
+    );
+    let thumbMap = new Map();
+    if (hasThumbDir) {
+      const thumbRes = await postJson("/api/sd/list", { path: "/timelapse/thumbnail" });
+      if (thumbRes.ok) thumbMap = buildThumbMap(thumbRes.data.items);
     }
 
     status.textContent = videos.length + " video";
@@ -218,8 +241,7 @@ window.BambuPrinterExtras = (function () {
     }
 
     videos.forEach((vid) => {
-      const base = vid.name.replace(/\.[^.]+$/, "").toLowerCase();
-      const thumbPath = thumbMap.get(base) || null;
+      const thumbPath = findThumbForItem(vid, thumbMap);
 
       const card = document.createElement("div");
       card.className = "tl-card";
@@ -308,16 +330,140 @@ window.BambuPrinterExtras = (function () {
   }
 
   // =========================================================================
-  // Modern SD Kart Dosya Yoneticisi
+  // Modern SD Kart Dosya Yoneticisi (Gorsel Kartlar + Tiklanabilir Breadcrumb)
   // =========================================================================
+  function renderBreadcrumbs(dir) {
+    const wrap = $("sdBreadcrumb");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    const clean = (dir || "/").replace(/\/+$/, "") || "/";
+    const parts = clean === "/" ? [] : clean.split("/").filter(Boolean);
+
+    const rootBtn = document.createElement("button");
+    rootBtn.type = "button";
+    rootBtn.className = "sd-crumb" + (parts.length === 0 ? " active" : "");
+    rootBtn.textContent = "💾 SD";
+    rootBtn.addEventListener("click", () => loadSdDir("/"));
+    wrap.appendChild(rootBtn);
+
+    let acc = "";
+    parts.forEach((p, idx) => {
+      acc += "/" + p;
+      const target = acc;
+      const sep = document.createElement("span");
+      sep.className = "sd-crumb-sep";
+      sep.textContent = "/";
+      wrap.appendChild(sep);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sd-crumb" + (idx === parts.length - 1 ? " active" : "");
+      btn.textContent = p;
+      btn.addEventListener("click", () => loadSdDir(target));
+      wrap.appendChild(btn);
+    });
+
+    const upBtn = $("btnSdUp");
+    if (upBtn) upBtn.disabled = clean === "/";
+  }
+
+  function effectiveSdView(items) {
+    if (sdViewMode === "grid" || sdViewMode === "list") return sdViewMode;
+    const hasVisual = items.some(
+      (i) => !i.is_dir && /\.(mp4|avi|mkv|jpg|jpeg|png|webp)$/i.test(i.name)
+    );
+    return hasVisual ? "grid" : "list";
+  }
+
+  function updateViewToggleBtn(mode) {
+    const btn = $("btnSdViewToggle");
+    if (!btn) return;
+    btn.textContent = mode === "grid" ? "☰ Liste" : "⊞ Kartlar";
+  }
+
+  function makeSdActionButtons(item) {
+    const acts = document.createElement("div");
+    acts.className = "sd-acts";
+    if (item.is_dir) {
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "btn sm";
+      openBtn.textContent = "Aç →";
+      openBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        loadSdDir(item.path);
+      });
+      acts.appendChild(openBtn);
+      return acts;
+    }
+
+    const dlBtn = document.createElement("button");
+    dlBtn.type = "button";
+    dlBtn.className = "btn sm primary";
+    dlBtn.textContent = "İndir";
+    dlBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      dlBtn.disabled = true;
+      dlBtn.textContent = "...";
+      const res = await postJson("/api/sd/download", { path: item.path });
+      dlBtn.disabled = false;
+      dlBtn.textContent = "İndir";
+      if (res.ok) {
+        if (hooks) hooks.showToast("İndirildi: sd_downloads/" + res.data.filename, true);
+      } else if (hooks) {
+        hooks.showToast(res.data.error || "İndirme başarısız.", false);
+      }
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn sm danger";
+    delBtn.textContent = "Sil";
+    delBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (delBtn.getAttribute("data-armed") !== "1") {
+        delBtn.setAttribute("data-armed", "1");
+        delBtn.textContent = "Emin misin?";
+        setTimeout(() => {
+          delBtn.removeAttribute("data-armed");
+          delBtn.textContent = "Sil";
+        }, 3500);
+        return;
+      }
+      delBtn.disabled = true;
+      const res = await postJson("/api/sd/delete", { path: item.path });
+      if (res.ok) {
+        if (hooks) hooks.showToast("Silindi: " + item.name, true);
+        loadSdDir(currentSdDir);
+      } else {
+        delBtn.disabled = false;
+        delBtn.textContent = "Sil";
+        if (hooks) hooks.showToast(res.data.error || "Silinemedi.", false);
+      }
+    });
+
+    acts.appendChild(dlBtn);
+    acts.appendChild(delBtn);
+    return acts;
+  }
+
   function renderSdItems() {
     const listEl = $("sdList");
     if (!listEl) return;
     listEl.innerHTML = "";
     const q = ($("sdSearch") ? $("sdSearch").value : "").trim().toLowerCase();
-    const filtered = q
-      ? currentSdItems.filter((i) => i.name.toLowerCase().includes(q))
-      : currentSdItems;
+    // Thumbnail klasoru zaten videolarla otomatik eslestirildiyse liste kalabaligini gizle (arama yoksa)
+    const filtered = currentSdItems.filter((i) => {
+      if (q && !i.name.toLowerCase().includes(q)) return false;
+      if (!q && currentSdThumbMap.size > 0 && i.is_dir && i.name.toLowerCase() === "thumbnail") {
+        return false;
+      }
+      return true;
+    });
+
+    const mode = effectiveSdView(filtered);
+    updateViewToggleBtn(mode);
+    listEl.className = mode === "grid" ? "sd-list sd-grid" : "sd-list";
 
     if (!filtered.length) {
       const empty = document.createElement("div");
@@ -328,13 +474,75 @@ window.BambuPrinterExtras = (function () {
     }
 
     filtered.forEach((item) => {
-      const row = document.createElement("div");
-      row.className = "sd-row";
+      const thumbPath = findThumbForItem(item, currentSdThumbMap);
 
-      const badgeInfo = fileBadge(item);
-      const badge = document.createElement("span");
-      badge.className = "sd-badge " + badgeInfo.cls;
-      badge.textContent = badgeInfo.txt;
+      if (mode === "grid") {
+        const card = document.createElement("div");
+        card.className = "sd-card" + (item.is_dir ? " is-dir" : "");
+        if (item.is_dir) {
+          card.addEventListener("click", () => loadSdDir(item.path));
+        }
+
+        const media = document.createElement("div");
+        media.className = "sd-card-thumb";
+        if (thumbPath) {
+          const img = document.createElement("img");
+          img.loading = "lazy";
+          img.alt = item.name;
+          img.src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
+          media.appendChild(img);
+        } else if (item.is_dir) {
+          media.innerHTML = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+        } else {
+          media.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+        }
+
+        const badgeInfo = fileBadge(item);
+        const typeTag = document.createElement("span");
+        typeTag.className = "sd-card-tag " + badgeInfo.cls;
+        typeTag.textContent = item.is_dir ? "KLASÖR" : formatBytes(item.size);
+        media.appendChild(typeTag);
+
+        const body = document.createElement("div");
+        body.className = "sd-card-body";
+        const title = document.createElement("div");
+        title.className = "tl-card-title";
+        title.title = item.name;
+        title.textContent = item.name;
+        const date = document.createElement("div");
+        date.className = "tl-card-date";
+        date.textContent = item.modified;
+
+        body.appendChild(title);
+        body.appendChild(date);
+        body.appendChild(makeSdActionButtons(item));
+        card.appendChild(media);
+        card.appendChild(body);
+        listEl.appendChild(card);
+        return;
+      }
+
+      // Liste gorunumu (gorsel varsa kucuk onizleme ile)
+      const row = document.createElement("div");
+      row.className = "sd-row" + (item.is_dir ? " clickable" : "");
+      if (item.is_dir) {
+        row.addEventListener("click", () => loadSdDir(item.path));
+      }
+
+      if (thumbPath) {
+        const mini = document.createElement("img");
+        mini.className = "sd-row-thumb";
+        mini.loading = "lazy";
+        mini.alt = "";
+        mini.src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
+        row.appendChild(mini);
+      } else {
+        const badgeInfo = fileBadge(item);
+        const badge = document.createElement("span");
+        badge.className = "sd-badge " + badgeInfo.cls;
+        badge.textContent = badgeInfo.txt;
+        row.appendChild(badge);
+      }
 
       const info = document.createElement("div");
       info.className = "sd-info";
@@ -346,73 +554,16 @@ window.BambuPrinterExtras = (function () {
       info.appendChild(nameEl);
       info.appendChild(metaEl);
 
-      const acts = document.createElement("div");
-      acts.className = "sd-acts";
-      if (item.is_dir) {
-        const openBtn = document.createElement("button");
-        openBtn.type = "button";
-        openBtn.className = "btn sm";
-        openBtn.textContent = "Aç →";
-        openBtn.addEventListener("click", () => loadSdDir(item.path));
-        acts.appendChild(openBtn);
-      } else {
-        const dlBtn = document.createElement("button");
-        dlBtn.type = "button";
-        dlBtn.className = "btn sm primary";
-        dlBtn.textContent = "İndir";
-        dlBtn.addEventListener("click", async () => {
-          dlBtn.disabled = true;
-          dlBtn.textContent = "...";
-          const res = await postJson("/api/sd/download", { path: item.path });
-          dlBtn.disabled = false;
-          dlBtn.textContent = "İndir";
-          if (res.ok) {
-            if (hooks) hooks.showToast("İndirildi: sd_downloads/" + res.data.filename, true);
-          } else if (hooks) {
-            hooks.showToast(res.data.error || "İndirme başarısız.", false);
-          }
-        });
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "btn sm danger";
-        delBtn.textContent = "Sil";
-        delBtn.addEventListener("click", async () => {
-          if (delBtn.getAttribute("data-armed") !== "1") {
-            delBtn.setAttribute("data-armed", "1");
-            delBtn.textContent = "Emin misin?";
-            setTimeout(() => {
-              delBtn.removeAttribute("data-armed");
-              delBtn.textContent = "Sil";
-            }, 3500);
-            return;
-          }
-          delBtn.disabled = true;
-          const res = await postJson("/api/sd/delete", { path: item.path });
-          if (res.ok) {
-            if (hooks) hooks.showToast("Silindi: " + item.name, true);
-            loadSdDir(currentSdDir);
-          } else {
-            delBtn.disabled = false;
-            delBtn.textContent = "Sil";
-            if (hooks) hooks.showToast(res.data.error || "Silinemedi.", false);
-          }
-        });
-
-        acts.appendChild(dlBtn);
-        acts.appendChild(delBtn);
-      }
-
-      row.appendChild(badge);
       row.appendChild(info);
-      row.appendChild(acts);
+      row.appendChild(makeSdActionButtons(item));
       listEl.appendChild(row);
     });
   }
 
   async function loadSdDir(dir) {
     currentSdDir = dir || "/timelapse";
-    if ($("sdBreadcrumb")) $("sdBreadcrumb").textContent = currentSdDir;
+    currentSdThumbMap = new Map();
+    renderBreadcrumbs(currentSdDir);
     document.querySelectorAll("[data-sd-dir]").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-sd-dir") === currentSdDir);
     });
@@ -426,7 +577,22 @@ window.BambuPrinterExtras = (function () {
       return;
     }
     currentSdItems = data.items || [];
-    if (statusEl) statusEl.textContent = currentSdItems.length + " öğe";
+
+    // Klasor icinde "thumbnail" alt klasoru varsa videolarla otomatik eslestir
+    const thumbSub = currentSdItems.find(
+      (i) => i.is_dir && i.name.toLowerCase() === "thumbnail"
+    );
+    if (thumbSub) {
+      const tRes = await postJson("/api/sd/list", { path: thumbSub.path });
+      if (tRes.ok) {
+        currentSdThumbMap = buildThumbMap(tRes.data.items);
+      }
+    }
+
+    const visibleCount = currentSdThumbMap.size > 0
+      ? currentSdItems.filter((i) => !(i.is_dir && i.name.toLowerCase() === "thumbnail")).length
+      : currentSdItems.length;
+    if (statusEl) statusEl.textContent = visibleCount + " öğe";
     renderSdItems();
   }
 
@@ -559,6 +725,20 @@ window.BambuPrinterExtras = (function () {
     }
     if ($("btnSdClose")) $("btnSdClose").addEventListener("click", closeSdModal);
     if ($("btnSdRefresh")) $("btnSdRefresh").addEventListener("click", () => loadSdDir(currentSdDir));
+    if ($("btnSdUp")) {
+      $("btnSdUp").addEventListener("click", () => {
+        const clean = currentSdDir.replace(/\/+$/, "");
+        const idx = clean.lastIndexOf("/");
+        loadSdDir(idx <= 0 ? "/" : clean.slice(0, idx));
+      });
+    }
+    if ($("btnSdViewToggle")) {
+      $("btnSdViewToggle").addEventListener("click", () => {
+        const cur = effectiveSdView(currentSdItems);
+        sdViewMode = cur === "grid" ? "list" : "grid";
+        renderSdItems();
+      });
+    }
     if ($("sdSearch")) $("sdSearch").addEventListener("input", renderSdItems);
     document.querySelectorAll("[data-sd-dir]").forEach((btn) => {
       btn.addEventListener("click", () => loadSdDir(btn.getAttribute("data-sd-dir")));

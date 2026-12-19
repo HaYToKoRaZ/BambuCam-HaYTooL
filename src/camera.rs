@@ -245,6 +245,7 @@ pub struct CameraManager {
     timelapse: Arc<TimelapseManager>,
     mqtt: Arc<crate::mqtt::MqttManager>,
     thumb_cache: Mutex<std::collections::HashMap<String, Vec<u8>>>,
+    ftps_lock: Mutex<()>,
     worker_stop: Mutex<Option<Arc<AtomicBool>>>,
     auto_setup_notice: Mutex<Option<String>>,
 }
@@ -266,6 +267,7 @@ impl CameraManager {
             timelapse,
             mqtt: crate::mqtt::MqttManager::new(),
             thumb_cache: Mutex::new(std::collections::HashMap::new()),
+            ftps_lock: Mutex::new(()),
             worker_stop: Mutex::new(None),
             auto_setup_notice: Mutex::new(None),
         })
@@ -873,6 +875,7 @@ impl CameraManager {
         if ip.is_empty() {
             return Err("Yazici IP ayarlanmadi.".to_string());
         }
+        let _guard = self.ftps_lock.lock().unwrap();
         crate::ftps::list_dir(&ip, &access_code, dir)
     }
 
@@ -894,6 +897,7 @@ impl CameraManager {
         if ip.is_empty() {
             return Err("Yazici IP ayarlanmadi.".to_string());
         }
+        let _guard = self.ftps_lock.lock().unwrap();
         crate::ftps::download_file(&ip, &access_code, remote_path, &snap_dir)
     }
 
@@ -913,10 +917,15 @@ impl CameraManager {
         if ip.is_empty() {
             return Err("Yazici IP ayarlanmadi.".to_string());
         }
+        // ESP32 FTPS tek eszamanli baglanti kabul eder; siraya koyup onbellegi tekrar kontrol et
+        let _guard = self.ftps_lock.lock().unwrap();
+        if let Some(cached) = self.thumb_cache.lock().unwrap().get(remote_path).cloned() {
+            return Ok(cached);
+        }
         let bytes = crate::ftps::fetch_bytes(&ip, &access_code, remote_path, 1_500_000)?;
         if !bytes.is_empty() {
             let mut cache = self.thumb_cache.lock().unwrap();
-            if cache.len() > 64 {
+            if cache.len() > 96 {
                 cache.clear();
             }
             cache.insert(remote_path.to_string(), bytes.clone());
@@ -937,6 +946,7 @@ impl CameraManager {
         if ip.is_empty() {
             return Err("Yazici IP ayarlanmadi.".to_string());
         }
+        let _guard = self.ftps_lock.lock().unwrap();
         crate::ftps::delete_file(&ip, &access_code, remote_path)
     }
 
