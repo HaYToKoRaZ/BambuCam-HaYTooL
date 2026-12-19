@@ -1436,31 +1436,29 @@ kbd {
   gap: 8px;
 }
 
-/* Canli Telemetri OSD (video ustu) */
-.telemetry-osd {
-  position: absolute;
-  top: 46px;
-  left: 14px;
-  z-index: 18;
+/* Sol Ust CANLI Yaninda Tema Renginde Sicaklik & Telemetri Rozeti */
+.top-temp-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 11px;
-  border-radius: 8px;
-  background: rgba(11, 15, 22, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-  color: #f1f5f9;
-  font-size: 11.5px;
-  font-weight: 600;
-  pointer-events: none;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 
 .osd-ams {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .ams-dot {
@@ -1468,24 +1466,63 @@ kbd {
   align-items: center;
 }
 
-/* Bambu Studio Tarzi 3 Sutunlu Yazici Kontrol Modali */
-.ctrl-modal {
-  max-width: 720px;
+/* Kamera Ustu Kompakt Yari Saydam (Silik) Yazici Kontrol HUD */
+.ctrl-hud {
+  position: fixed;
+  right: 12px;
+  bottom: 58px;
+  width: 248px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(10, 14, 20, 0.56);
+  border: 1px solid var(--accent-soft);
+  backdrop-filter: blur(8px);
+  color: #f1f5f9;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  opacity: 0.68;
+  transition: opacity 0.16s ease, background-color 0.16s ease;
+}
+
+.ctrl-hud:hover,
+.ctrl-hud:focus-within {
+  opacity: 0.97;
+  background: rgba(10, 14, 20, 0.82);
+}
+
+.hud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hud-title {
+  font-size: 11.5px;
+  color: var(--accent);
+  letter-spacing: 0.3px;
+}
+
+.hud-close {
+  width: 22px;
+  height: 22px;
 }
 
 .ctrl-head-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
 }
 
 .ctrl-mqtt-pill {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-  padding: 2px 8px;
+  padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--muted);
+  background: rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
 }
 
 .ctrl-mqtt-pill.ok {
@@ -1494,259 +1531,115 @@ kbd {
 }
 
 .ctrl-mqtt-pill.err {
-  background: rgba(220, 38, 38, 0.2);
+  background: rgba(220, 38, 38, 0.25);
   color: #fca5a5;
 }
 
-.bambu-ctrl-grid {
-  display: grid;
-  grid-template-columns: 230px 1fr 140px;
-  gap: 12px;
-  align-items: stretch;
-}
-
-@media (max-width: 680px) {
-  .bambu-ctrl-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.ctrl-col {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-body[data-color-mode="light"] .ctrl-col {
-  background: #f8fafc;
-}
-
-.ctrl-stat-row {
+.hud-rows {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--border);
 }
 
-.ctrl-stat-row.compact {
-  flex-direction: row;
+.hud-row {
+  display: grid;
+  grid-template-columns: 1fr 48px 26px;
+  gap: 4px;
   align-items: center;
-  justify-content: space-between;
-}
-
-.ctrl-stat-lbl {
   font-size: 11px;
-  color: var(--muted);
-  font-weight: 600;
 }
 
-.ctrl-stat-val {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.ctrl-stat-val strong {
-  font-size: 17px;
-  color: var(--text);
+.hud-lbl {
+  color: #cbd5e1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.ctrl-inline-edit {
-  display: flex;
-  gap: 6px;
+.hud-lbl strong {
+  color: var(--accent);
 }
 
-.ctrl-inline-edit .tl-input {
-  flex: 1;
-  width: 60px;
+.hud-inp {
+  width: 48px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  font-size: 11px;
+  text-align: center;
+  outline: none;
 }
 
-.ctrl-bottom-tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: auto;
-}
-
-.ctrl-tile {
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text);
-  border-radius: 9px;
-  padding: 10px 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.ctrl-tile:hover,
-.ctrl-tile.active {
+.hud-inp:focus {
   border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
-.tile-big {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.tile-sub {
-  font-size: 11px;
-}
-
-/* Dairesel XY Yon Pedi + Z Yatak */
-.ctrl-col-center {
-  align-items: center;
-  justify-content: space-between;
-}
-
-.xy-pad {
-  width: 210px;
-  height: 210px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 70%);
-  border: 1px solid var(--border);
+.hud-quick {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: repeat(5, 1fr);
-  align-items: center;
-  justify-items: center;
-  padding: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
 }
 
-.xy-btn {
-  border: none;
-  background: transparent;
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 6px;
+.hud-btn {
+  padding: 4px 5px;
   border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  font-size: 10.5px;
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
-.xy-btn:hover {
+.hud-btn:hover,
+.hud-btn.active {
   background: var(--accent-soft);
+  border-color: var(--accent);
   color: var(--accent);
 }
 
-.xy-y10  { grid-column: 3; grid-row: 1; }
-.xy-y1   { grid-column: 3; grid-row: 2; }
-.xy-x-10 { grid-column: 1; grid-row: 3; }
-.xy-x-1  { grid-column: 2; grid-row: 3; }
-.xy-home {
-  grid-column: 3;
-  grid-row: 3;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.xy-home:hover {
+.hud-btn.accent {
   background: var(--accent-hover);
+  border-color: var(--accent);
   color: #ffffff;
 }
-.xy-x1   { grid-column: 4; grid-row: 3; }
-.xy-x10  { grid-column: 5; grid-row: 3; }
-.xy-y-1  { grid-column: 3; grid-row: 4; }
-.xy-y-10 { grid-column: 3; grid-row: 5; }
 
-.z-bar {
-  display: flex;
-  align-items: center;
+.hud-btn.danger:hover {
+  background: rgba(220, 38, 38, 0.35);
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
+.hud-motion {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 5px;
-  margin-top: 8px;
 }
 
-.z-lbl {
-  font-size: 11.5px;
-  color: var(--muted);
-  font-weight: 600;
-  padding: 0 4px;
+.hud-xy,
+.hud-ze {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
 }
 
-/* Sag Sutun: Ekstruder & Baski Aksiyonlari */
-.ctrl-col-right {
-  justify-content: space-between;
-  align-items: center;
+.hud-m {
+  padding: 4px 2px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.ext-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.ext-btn {
-  width: 48px;
-  height: 30px;
-  padding: 0;
-  justify-content: center;
-}
-
-.ext-icon {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.ext-body {
-  width: 34px;
-  height: 36px;
-  border-radius: 7px;
-  background: #e2e8f0;
-  border: 2px solid #94a3b8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ext-led {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.ext-tip {
-  width: 12px;
-  height: 7px;
-  background: #64748b;
-  border-radius: 0 0 4px 4px;
-}
-
-.ext-lbl {
-  font-size: 11.5px;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.print-acts {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.hud-m:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* SD Timelapse Video Galerisi Modali */

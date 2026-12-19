@@ -459,17 +459,18 @@ window.BambuPrinterExtras = (function () {
       });
     }
 
-    // Yazici Kontrol Modali
+    // Yazici Kontrol HUD (toggle — kamera goruntusu acik kalir)
     if ($("btnControls") && $("ctrlBackdrop")) {
       $("btnControls").addEventListener("click", (e) => {
         e.stopPropagation();
-        $("ctrlBackdrop").classList.remove("hidden");
-        sendCmd("pushall", null, null);
-        pollTelemetry();
+        const isHidden = $("ctrlBackdrop").classList.contains("hidden");
+        $("ctrlBackdrop").classList.toggle("hidden", !isHidden);
+        if (isHidden) {
+          sendCmd("pushall", null, null);
+          pollTelemetry();
+        }
       });
-      $("ctrlBackdrop").addEventListener("click", (e) => {
-        if (e.target === $("ctrlBackdrop")) closeCtrlModal();
-      });
+      $("ctrlBackdrop").addEventListener("click", (e) => e.stopPropagation());
     }
     if ($("btnCtrlClose")) $("btnCtrlClose").addEventListener("click", closeCtrlModal);
 

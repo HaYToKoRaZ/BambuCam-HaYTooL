@@ -149,42 +149,42 @@ impl MqttManager {
                     "interval_time": 1000
                 }
             }),
-            "pause" => json!({ "print": { "sequence_id": seq, "command": "pause" } }),
-            "resume" => json!({ "print": { "sequence_id": seq, "command": "resume" } }),
-            "stop" => json!({ "print": { "sequence_id": seq, "command": "stop" } }),
+            "pause" => json!({ "print": { "sequence_id": seq, "command": "pause", "user_id": "1" } }),
+            "resume" => json!({ "print": { "sequence_id": seq, "command": "resume", "user_id": "1" } }),
+            "stop" => json!({ "print": { "sequence_id": seq, "command": "stop", "user_id": "1" } }),
             "speed" => {
                 let lvl = value.unwrap_or(2).clamp(1, 4);
-                json!({ "print": { "sequence_id": seq, "command": "print_speed", "param": lvl.to_string() } })
+                json!({ "print": { "sequence_id": seq, "command": "print_speed", "param": lvl.to_string(), "user_id": "1" } })
             }
             "nozzle" => {
                 let temp = value.unwrap_or(0).clamp(0, 300);
-                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M104 S{temp}\n") } })
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M104 S{temp}\n"), "user_id": "1" } })
             }
             "bed" => {
                 let temp = value.unwrap_or(0).clamp(0, 120);
-                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M140 S{temp}\n") } })
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M140 S{temp}\n"), "user_id": "1" } })
             }
             "fan" => {
                 let pct = value.unwrap_or(0).clamp(0, 100);
                 let pwm = ((pct as f64) * 2.55).round() as i64;
-                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M106 P1 S{pwm}\n") } })
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M106 P1 S{pwm}\n"), "user_id": "1" } })
             }
-            "home" => json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": "G28\n" } }),
+            "home" => json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": "G28\n", "user_id": "1" } }),
             "move_x" => {
                 let mm = value.unwrap_or(0).clamp(-50, 50);
-                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 X{mm} F3000\nG90\n") } })
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 X{mm} F3000\nG90\n"), "user_id": "1" } })
             }
             "move_y" => {
                 let mm = value.unwrap_or(0).clamp(-50, 50);
-                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 Y{mm} F3000\nG90\n") } })
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 Y{mm} F3000\nG90\n"), "user_id": "1" } })
             }
             "move_z" => {
                 let mm = value.unwrap_or(0).clamp(-50, 50);
-                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 Z{mm} F600\nG90\n") } })
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 Z{mm} F600\nG90\n"), "user_id": "1" } })
             }
             "extrude" => {
                 let mm = value.unwrap_or(10).clamp(-50, 50);
-                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M83\nG0 E{mm} F300\n") } })
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M83\nG0 E{mm} F300\n"), "user_id": "1" } })
             }
             "pushall" => json!({ "pushing": { "sequence_id": seq, "command": "pushall" } }),
             _ => return Err(format!("Bilinmeyen komut: {action}")),

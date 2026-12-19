@@ -34,6 +34,10 @@
         <span class="title">BambuCam HaYTooL</span>
         <span id="dot" class="dot"></span>
         <span id="livePill" class="live-pill">BAĞLANIYOR</span>
+        <span id="telemetryOsd" class="top-temp-pill hidden">
+          <span id="osdText"></span>
+          <span class="osd-ams" id="osdAms"></span>
+        </span>
         <div class="printer-tabs hidden" id="printerTabs"></div>
       </div>
 
@@ -48,12 +52,6 @@
           <svg viewBox="0 0 12 12" width="11" height="11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>
         </button>
       </div>
-    </div>
-
-    <!-- Canli Telemetri OSD (MQTT 8883 — Ayarlar'dan acilip kapatilabilir) -->
-    <div class="telemetry-osd hidden" id="telemetryOsd">
-      <span id="osdText"></span>
-      <span class="osd-ams" id="osdAms"></span>
     </div>
 
     <!-- Alt Plyr / YouTube kontrol cubugu -->
@@ -159,108 +157,60 @@
     </div>
   </div>
 
-  <!-- Bambu Studio Tarzi 3 Sutunlu Yazici Kontrol Modali (MQTT 8883) -->
-  <div class="backdrop hidden" id="ctrlBackdrop">
-    <div class="modal ctrl-modal" role="dialog" aria-modal="true">
-      <div class="modal-header">
-        <div class="ctrl-head-left">
-          <h2>Yazıcı Kontrolü</h2>
-          <span class="ctrl-mqtt-pill" id="ctrlMqttStatus">MQTT...</span>
-        </div>
-        <button class="icon-btn" type="button" id="btnCtrlClose" title="Kapat">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+  <!-- Kamera Ustu Kompakt Yari Saydam (Silik) Yazici Kontrol HUD (MQTT 8883) -->
+  <div class="ctrl-hud hidden" id="ctrlBackdrop" role="region" aria-label="Yazıcı Kontrolü">
+    <div class="hud-head">
+      <div class="ctrl-head-left">
+        <strong class="hud-title">Kontrol</strong>
+        <span class="ctrl-mqtt-pill" id="ctrlMqttStatus">MQTT...</span>
       </div>
+      <button class="icon-btn hud-close" type="button" id="btnCtrlClose" title="Kapat">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
 
-      <div class="bambu-ctrl-grid">
-        <!-- SOL SUTUN: Sicakliklar, Fan, Hiz, Isik -->
-        <div class="ctrl-col">
-          <div class="ctrl-stat-row">
-            <div class="ctrl-stat-lbl">Nozul</div>
-            <div class="ctrl-stat-val"><strong id="ctrlNozCur">--</strong><span>/ <span id="ctrlNozTgt">0</span> °C</span></div>
-            <div class="ctrl-inline-edit">
-              <input id="inpNozzleTemp" class="tl-input" type="number" min="0" max="300" value="220">
-              <button class="btn sm" type="button" id="btnSetNozzle">Ayarla</button>
-            </div>
-          </div>
+    <div class="hud-rows">
+      <div class="hud-row">
+        <span class="hud-lbl">Nozul <strong id="ctrlNozCur">--</strong>/<span id="ctrlNozTgt">0</span>°</span>
+        <input id="inpNozzleTemp" class="hud-inp" type="number" min="0" max="300" value="220">
+        <button class="hud-btn" type="button" id="btnSetNozzle">✓</button>
+      </div>
+      <div class="hud-row">
+        <span class="hud-lbl">Tabla <strong id="ctrlBedCur">--</strong>/<span id="ctrlBedTgt">0</span>°</span>
+        <input id="inpBedTemp" class="hud-inp" type="number" min="0" max="120" value="60">
+        <button class="hud-btn" type="button" id="btnSetBed">✓</button>
+      </div>
+      <div class="hud-row">
+        <span class="hud-lbl">Fan <strong id="ctrlFanCur">0</strong>%</span>
+        <input id="inpFanPct" class="hud-inp" type="number" min="0" max="100" value="100">
+        <button class="hud-btn" type="button" id="btnSetFan">✓</button>
+      </div>
+    </div>
 
-          <div class="ctrl-stat-row">
-            <div class="ctrl-stat-lbl">Tabla</div>
-            <div class="ctrl-stat-val"><strong id="ctrlBedCur">--</strong><span>/ <span id="ctrlBedTgt">0</span> °C</span></div>
-            <div class="ctrl-inline-edit">
-              <input id="inpBedTemp" class="tl-input" type="number" min="0" max="120" value="60">
-              <button class="btn sm" type="button" id="btnSetBed">Ayarla</button>
-            </div>
-          </div>
+    <div class="hud-quick">
+      <button class="hud-btn" type="button" id="btnCycleSpeed" title="Hız Profili"><span id="ctrlSpeedLbl">100%</span></button>
+      <button class="hud-btn" type="button" id="btnCtrlLight" title="Kabin Işığı">💡 Işık</button>
+      <button class="hud-btn" type="button" id="btnHome" title="Home (G28)">🏠 Home</button>
+    </div>
 
-          <div class="ctrl-stat-row compact">
-            <div class="ctrl-stat-lbl">Hazne</div>
-            <div class="ctrl-stat-val"><strong id="ctrlChmCur">--</strong><span>°C</span></div>
-          </div>
+    <div class="hud-quick">
+      <button class="hud-btn" type="button" id="btnPrintPause">Duraklat</button>
+      <button class="hud-btn accent" type="button" id="btnPrintResume">Devam</button>
+      <button class="hud-btn danger" type="button" id="btnPrintStop">Durdur</button>
+    </div>
 
-          <div class="ctrl-stat-row">
-            <div class="ctrl-stat-lbl">Fan (<span id="ctrlFanCur">0</span>%)</div>
-            <div class="ctrl-inline-edit">
-              <input id="inpFanPct" class="tl-input" type="number" min="0" max="100" value="100">
-              <button class="btn sm" type="button" id="btnSetFan">Ayarla</button>
-            </div>
-          </div>
-
-          <div class="ctrl-bottom-tiles">
-            <button class="ctrl-tile" type="button" id="btnCycleSpeed" title="Hız Profili Değiştir">
-              <span class="tile-big" id="ctrlSpeedLbl">100%</span>
-              <span class="tile-sub">Hız</span>
-            </button>
-            <button class="ctrl-tile" type="button" id="btnCtrlLight" title="Kabin Işığı Aç / Kapat">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
-              <span class="tile-sub">Işık</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- ORTA SUTUN: Dairesel XY Yon Pedi + Home + Z Yatak -->
-        <div class="ctrl-col ctrl-col-center">
-          <div class="xy-pad">
-            <button class="xy-btn xy-y10" type="button" data-move="y:10" title="Y +10mm">Y +10</button>
-            <button class="xy-btn xy-y1" type="button" data-move="y:1" title="Y +1mm">+1</button>
-            <button class="xy-btn xy-x-10" type="button" data-move="x:-10" title="X -10mm">-X</button>
-            <button class="xy-btn xy-x-1" type="button" data-move="x:-1" title="X -1mm">-1</button>
-            <button class="xy-home" type="button" id="btnHome" title="Tüm Eksenleri Sıfırla (G28)">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
-            </button>
-            <button class="xy-btn xy-x1" type="button" data-move="x:1" title="X +1mm">+1</button>
-            <button class="xy-btn xy-x10" type="button" data-move="x:10" title="X +10mm">+X</button>
-            <button class="xy-btn xy-y-1" type="button" data-move="y:-1" title="Y -1mm">-1</button>
-            <button class="xy-btn xy-y-10" type="button" data-move="y:-10" title="Y -10mm">-Y -10</button>
-          </div>
-
-          <div class="z-bar">
-            <button class="btn sm" type="button" data-move="z:-10" title="Yatak Yukarı 10mm">↑ 10</button>
-            <button class="btn sm" type="button" data-move="z:-1" title="Yatak Yukarı 1mm">↑ 1</button>
-            <span class="z-lbl">Yatak</span>
-            <button class="btn sm" type="button" data-move="z:1" title="Yatak Aşağı 1mm">↓ 1</button>
-            <button class="btn sm" type="button" data-move="z:10" title="Yatak Aşağı 10mm">↓ 10</button>
-          </div>
-        </div>
-
-        <!-- SAG SUTUN: Ekstruder + Baski Kontrolleri -->
-        <div class="ctrl-col ctrl-col-right">
-          <div class="ext-box">
-            <button class="btn ext-btn" type="button" id="btnExtRetract" title="Filament Geri Çek (-10mm)">▲</button>
-            <div class="ext-icon">
-              <div class="ext-body"><span class="ext-led"></span></div>
-              <div class="ext-tip"></div>
-            </div>
-            <button class="btn ext-btn" type="button" id="btnExtPush" title="Filament İleri İt (+10mm)">▼</button>
-            <span class="ext-lbl">Ekstrüder</span>
-          </div>
-
-          <div class="print-acts">
-            <button class="btn sm full-w" type="button" id="btnPrintPause">Duraklat</button>
-            <button class="btn sm primary full-w" type="button" id="btnPrintResume">Devam Et</button>
-            <button class="btn sm danger full-w" type="button" id="btnPrintStop">Durdur</button>
-          </div>
-        </div>
+    <div class="hud-motion">
+      <div class="hud-xy">
+        <button class="hud-m" type="button" data-move="y:10" title="Y +10">Y+</button>
+        <button class="hud-m" type="button" data-move="x:-10" title="X -10">X-</button>
+        <button class="hud-m" type="button" data-move="x:10" title="X +10">X+</button>
+        <button class="hud-m" type="button" data-move="y:-10" title="Y -10">Y-</button>
+      </div>
+      <div class="hud-ze">
+        <button class="hud-m" type="button" data-move="z:-10" title="Yatak Yukarı">Z↑</button>
+        <button class="hud-m" type="button" data-move="z:10" title="Yatak Aşağı">Z↓</button>
+        <button class="hud-m" type="button" id="btnExtRetract" title="Geri Çek">E▲</button>
+        <button class="hud-m" type="button" id="btnExtPush" title="İleri İt">E▼</button>
       </div>
     </div>
   </div>
