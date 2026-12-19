@@ -40,7 +40,10 @@ fn main() {
 
     let store = FrameStore::new();
     let manager = CameraManager::new(config_path, cfg, store.clone());
-    let configured_ok = manager.start_or_restart().is_ok();
+    let mut configured_ok = manager.start_or_restart().is_ok();
+    if !configured_ok && manager.auto_setup_first_run() {
+        configured_ok = manager.start_or_restart().is_ok();
+    }
     // Ilk kurulumda (yazici ayarli degilse) pencere gorunur acilsin; ayarliysa tepside gizli baslat
     let start_minimized = want_minimized && configured_ok;
 

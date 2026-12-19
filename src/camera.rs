@@ -78,6 +78,7 @@ pub struct PublicConfig {
     pub has_access_code: bool,
     pub code_source: String,
     pub using_bambu_auto: bool,
+    pub auto_setup_notice: String,
 }
 
 #[derive(Debug, Default)]
@@ -237,6 +238,7 @@ pub struct CameraManager {
     store: Arc<FrameStore>,
     timelapse: Arc<TimelapseManager>,
     worker_stop: Mutex<Option<Arc<AtomicBool>>>,
+    auto_setup_notice: Mutex<Option<String>>,
 }
 
 impl CameraManager {
@@ -255,7 +257,57 @@ impl CameraManager {
             store,
             timelapse,
             worker_stop: Mutex::new(None),
+            auto_setup_notice: Mutex::new(None),
         })
+    }
+
+    /// Ilk acilista ayar/IP yoksa Bambu Studio + LAN port 6000 taramasiyla otomatik bulur ve kaydeder.
+    pub fn auto_setup_first_run(&self) -> bool {
+        let need_setup = {
+            let cfg = self.cfg.lock().unwrap();
+            cfg.ip.trim().is_empty()
+        };
+        if !need_setup {
+            return false;
+        }
+        let found = detect_bambu_printers(None);
+        if found.is_empty() {
+            return false;
+        }
+        let enriched = enrich_with_lan_discovery(&found);
+        let Some(picked) = enriched.into_iter().find(|p| !p.ip.is_empty()) else {
+            return false;
+        };
+        let Some(raw) = found.get(picked.index) else {
+            return false;
+        };
+        let printer_name = if picked.name.trim().is_empty() {
+            "Yazıcı 1".to_string()
+        } else {
+            picked.name.trim().chars().take(32).collect()
+        };
+        {
+            let mut cfg = self.cfg.lock().unwrap();
+            cfg.ip = picked.ip.clone();
+            cfg.port = CAMERA_PORT;
+            cfg.serial = raw.serial.clone();
+            cfg.access_code = raw.access_code.clone();
+            let id = "p1".to_string();
+            cfg.printers = vec![PrinterProfile {
+                id: id.clone(),
+                name: printer_name.clone(),
+                ip: picked.ip.clone(),
+                port: CAMERA_PORT,
+                serial: raw.serial.clone(),
+                access_code: raw.access_code.clone(),
+            }];
+            cfg.active_printer_id = id;
+            let _ = save_config(&self.config_path, &cfg);
+        }
+        let notice = format!("Yazıcı otomatik bulundu ve kaydedildi: {printer_name} ({})", picked.ip);
+        *self.auto_setup_notice.lock().unwrap() = Some(notice.clone());
+        notify::send_notification("BambuCam HaYTooL", &notice);
+        true
     }
 
     pub fn hover_preview_settings(&self) -> (bool, u32, u32) {
@@ -729,6 +781,7 @@ impl CameraManager {
             has_access_code: code.is_some(),
             code_source: source.to_string(),
             using_bambu_auto: source == "BambuStudio.conf",
+            auto_setup_notice: self.auto_setup_notice.lock().unwrap().take().unwrap_or_default(),
         }
     }
 

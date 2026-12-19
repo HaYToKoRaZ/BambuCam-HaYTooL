@@ -20,6 +20,7 @@ enum UserEvent {
     ToggleWindow,
     ShowWindow,
     OpenInBrowser,
+    OpenGithub,
     OpenSettings,
     MinimizeWindow,
     ToggleMaximize,
@@ -107,6 +108,7 @@ pub fn run_desktop(
                     "pick_folder" => Some(UserEvent::PickSnapshotFolder),
                     "pick_bambu_conf" => Some(UserEvent::PickBambuConf),
                     "save_snapshot" => Some(UserEvent::SaveSnapshot),
+                    "open_github" => Some(UserEvent::OpenGithub),
                     "quit_app" => Some(UserEvent::Quit),
                     _ => None,
                 };
@@ -296,23 +298,10 @@ pub fn run_desktop(
                     }
                 }
                 UserEvent::OpenInBrowser => {
-                    #[cfg(windows)]
-                    {
-                        use std::os::windows::process::CommandExt;
-                        const CREATE_NO_WINDOW: u32 = 0x08000000;
-                        let _ = Command::new("rundll32")
-                            .args(["url.dll,FileProtocolHandler", &app_url])
-                            .creation_flags(CREATE_NO_WINDOW)
-                            .spawn();
-                    }
-                    #[cfg(target_os = "linux")]
-                    {
-                        let _ = Command::new("xdg-open").arg(&app_url).spawn();
-                    }
-                    #[cfg(target_os = "macos")]
-                    {
-                        let _ = Command::new("open").arg(&app_url).spawn();
-                    }
+                    open_url_in_browser(&app_url);
+                }
+                UserEvent::OpenGithub => {
+                    open_url_in_browser("https://github.com/HaYToKoRaZ/BambuCam-HaYTooL");
                 }
                 UserEvent::OpenSettings => {
                     if !is_visible {
@@ -566,4 +555,24 @@ pub fn run_desktop(
             _ => {}
         }
     });
+}
+
+fn open_url_in_browser(target: &str) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let _ = Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", target])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = Command::new("xdg-open").arg(target).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = Command::new("open").arg(target).spawn();
+    }
 }

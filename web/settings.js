@@ -264,6 +264,9 @@ window.BambuSettings = (function () {
     if (hooks) {
       hooks.applyTranslations();
       hooks.onRotatedLoaded(Boolean(cfg.rotated));
+      if (cfg.auto_setup_notice) {
+        hooks.showToast(cfg.auto_setup_notice, true);
+      }
     }
   }
 
@@ -549,6 +552,16 @@ window.BambuSettings = (function () {
     });
 
     // Modal ac/kapa & butonlar
+    const verBtn = $("appVersion");
+    if (verBtn) {
+      verBtn.addEventListener("click", () => {
+        if (window.ipc && typeof window.ipc.postMessage === "function") {
+          if (hooks) hooks.sendIpc("open_github");
+        } else {
+          window.open("https://github.com/HaYToKoRaZ/BambuCam-HaYTooL", "_blank", "noopener");
+        }
+      });
+    }
     $("btnSettings").addEventListener("click", open);
     $("btnOpenSetup").addEventListener("click", open);
     $("btnCancel").addEventListener("click", close);
