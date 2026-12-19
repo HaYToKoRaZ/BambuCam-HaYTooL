@@ -10,6 +10,7 @@ BambuStudio.conf.*
 *.jpeg
 *.png
 !web/icon.png
+!assets/screenshots/*.png
 
 # Rust derleme ciktilari
 /target/

@@ -42,6 +42,22 @@
 
 > Tested on another Bambu Lab printer? Click **Feedback** in Settings or open a quick [GitHub Issue](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new) so we can update the compatibility list!
 
+### Real Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/screenshots/live-player.png" alt="Live Camera &amp; Telemetry" width="420" /><br /><sub><b>Live Camera, Telemetry Pill &amp; Controls</b></sub></td>
+    <td align="center"><img src="assets/screenshots/tray-hover.png" alt="Tray Hover Live Preview" width="420" /><br /><sub><b>Tray Hover Preview with Accent Temps</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/screenshots/sd-card.png" alt="SD Card Manager" width="420" /><br /><sub><b>Explorer-Style SD Card Manager (FTPS 990)</b></sub></td>
+    <td align="center"><img src="assets/screenshots/timelapse-gallery.png" alt="SD Timelapse Gallery" width="420" /><br /><sub><b>SD Timelapse 16:9 Thumbnail Gallery</b></sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="assets/screenshots/settings.png" alt="Settings &amp; 1-Click Updater" width="520" /><br /><sub><b>2-Column Light/Dark Settings &amp; 1-Click Auto-Updater</b></sub></td>
+  </tr>
+</table>
+
 ### Complete Feature List
 
 #### Performance, Privacy & Connectivity
@@ -53,7 +69,8 @@
 - **Privacy-First Pairing:** *"Detect from Bambu Studio"* reads credentials locally in the Rust backend (with a manual `BambuStudio.conf` picker fallback) and **never exposes access codes or serial numbers** in the UI; fields hide automatically once connected.
 - **Background Auto-Pause & Auto-Resume:** Automatically pauses the stream when minimized or sent to the background and resumes immediately when brought back to the foreground.
 - **Native Connection Notifications:** Desktop alerts when the printer camera disconnects or reconnects.
-- **Built-in Release Update Checker:** Checks GitHub Releases for new versions (enabled by default, toggleable in Settings).
+- **Silent Clickable Update Toast & 1-Click Auto-Updater:** When a new release is out, shows an unobtrusive silent notification next to the clock (clicking opens GitHub). Click **Update** in Settings to download, verify, replace the `.exe`, and restart automatically.
+- **Native Iconized 6-Language Tray Menu:** Crisp native icons, live language sync, and a direct **Chamber Light (On / Off)** toggle right in the right-click menu.
 
 #### Live Printer Telemetry, Chamber Light & SD Card (v1.0.5)
 - **Live MQTT Telemetry Pill (Port `8883`, No LAN Mode Needed):** Displays real-time Nozzle & Bed temperatures, Print %, ETA, Layer progress, and AMS colors right next to the `LIVE` indicator — both in the main window and inside the **Tray Hover Preview**!
@@ -96,6 +113,9 @@
 | `Mouse Wheel` / `+` / `-` / `0` | Zoom (`1x–5x`) / Reset |
 | `S` | Save Snapshot immediately |
 | `L` | Toggle Chamber Light (MQTT) |
+| `D` | Open SD Card Manager |
+| `G` | Open SD Timelapse Gallery |
+| `C` | Toggle Printer Control HUD |
 | `R` | Rotate 180° |
 | `T` | Always on Top (Pin) |
 | `P` | Mini Window / Picture-in-Picture (PiP) |
@@ -141,6 +161,22 @@ cargo build --release
 
 > Farklı bir Bambu Lab yazıcıda denediyseniz Ayarlar'daki **Geri Bildirim** butonundan veya [GitHub Issues](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new) sayfasından bize bildirin!
 
+### Gerçek Ekran Görüntüleri
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/screenshots/live-player.png" alt="Canlı Kamera ve Telemetri" width="420" /><br /><sub><b>Canlı Kamera, Sıcaklık Şeridi &amp; Kontroller</b></sub></td>
+    <td align="center"><img src="assets/screenshots/tray-hover.png" alt="Tepsi Üzerinde Canlı Önizleme" width="420" /><br /><sub><b>Tepsi Hover Önizleme (Vurgu Renkli Sıcaklıklar)</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/screenshots/sd-card.png" alt="SD Kart Yöneticisi" width="420" /><br /><sub><b>Explorer Tarzı SD Kart Yöneticisi (FTPS 990)</b></sub></td>
+    <td align="center"><img src="assets/screenshots/timelapse-gallery.png" alt="SD Timelapse Galerisi" width="420" /><br /><sub><b>SD Timelapse 16:9 Thumbnail Galerisi</b></sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="assets/screenshots/settings.png" alt="Ayarlar ve Tek Tık Güncelleyici" width="520" /><br /><sub><b>2 Sütunlu Açık/Koyu Ayarlar &amp; Tek Tık Güncelleme</b></sub></td>
+  </tr>
+</table>
+
 ### Tüm Özellikler
 
 #### Performans, Gizlilik ve Bağlantı
@@ -152,7 +188,8 @@ cargo build --release
 - **Gizlilik Odaklı Eşleştirme:** *"Bambu Studio'dan Bul"* (veya manuel `BambuStudio.conf` seçici) erişim kodunu yalnızca yerel arka planda okur, arayüzde **asla göstermez**; bağlandıktan sonra erişim alanları gizlenir.
 - **Arka Planda Otomatik Duraklatma & Devam Etme:** Pencere gizlendiğinde veya arka plana geçtiğinde akışı duraklatıp CPU/RAM tasarrufu sağlar, öne gelince otomatik devam eder.
 - **Bağlantı Bildirimleri:** Kamera bağlantısı koptuğunda veya yeniden kurulduğunda yerel masaüstü bildirimi verir.
-- **Güncelleme Kontrolü:** Yeni GitHub Releases sürümlerini otomatik kontrol eder (varsayılan açık, Ayarlar'dan kapatılabilir).
+- **Sessiz Tıklanabilir Güncelleme Bildirimi & Tek Tık Otomatik Güncelleyici:** Yeni sürüm çıktığında açılışta saatin yanında sessiz bildirim gösterir (tıklayınca GitHub'ı açar). Ayarlar'daki **Güncelle** butonu yeni `.exe`'yi otomatik indirip doğrular, değiştirir ve uygulamayı yeniden başlatır.
+- **6 Dilde Yerel İkonlu Tepsi Menüsü:** Soldaki boşluksuz renkli yerel ikonlar, anlık dil senkronu ve sağ tık menüsünde doğrudan **Kabin Işığı (Aç / Kapat)** seçeneği.
 
 #### Canlı Yazıcı Telemetrisi, Kabin Işığı ve SD Kart (v1.0.5)
 - **Canlı MQTT Telemetri Şeridi (Port `8883`, LAN Modu Gerekmez):** Sol üstte `CANLI` göstergesinin yanında seçili vurgu rengiyle Nozul/Tabla sıcaklığı, Baskı %, Kalan Süre, Katman ve AMS bilgisini gösterir — **Tepsi Üzerine Gelince Açılan Önizleme** penceresinde de canlı görünür!
@@ -195,6 +232,9 @@ cargo build --release
 | `Fare Tekerleği` / `+` / `-` / `0` | Yakınlaştır (`1x–5x`) / Sıfırla |
 | `S` | Kareyi Kaydet (anında kayıt klasörüne) |
 | `L` | Kabin Işığını Aç / Kapat (MQTT) |
+| `D` | SD Kart Yöneticisini Aç |
+| `G` | SD Timelapse Galerisini Aç |
+| `C` | Yazıcı Kontrol HUD'unu Aç / Kapat |
 | `R` | Görüntüyü 180° Döndür |
 | `T` | Her Zaman Üstte (Pin) |
 | `P` | Mini Pencere / Picture-in-Picture (PiP) |
