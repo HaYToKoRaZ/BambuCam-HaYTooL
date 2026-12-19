@@ -6,7 +6,7 @@
   <title>BambuCam HaYTooL — Local Bambu Lab Camera Viewer</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <meta name="description" content="Ultra-lightweight (~1.48 MB) native Rust desktop viewer for Bambu Lab P1S, P1P, A1 & A1 mini cameras. No Bambu Studio, no LAN-Only mode, zero internet required.">
+  <meta name="description" content="Ultra-lightweight (~1.8 MB) native Rust desktop viewer for Bambu Lab P1S, P1P, A1 & A1 mini cameras. No Bambu Studio, no LAN-Only mode, live tray hover preview, hourly/full timelapse, multi-printer profiles, zero internet required.">
   <style>
     :root {
       --accent: #22c55e;
@@ -50,7 +50,7 @@
       line-height: 1.6;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
 
     /* Nav */
     nav {
@@ -99,7 +99,7 @@
     }
     h1 { font-size: clamp(32px, 5.4vw, 54px); margin: 0 0 14px; letter-spacing: -1px; line-height: 1.1; }
     h1 span { color: var(--accent); }
-    .lead { max-width: 680px; margin: 0 auto 28px; color: var(--muted); font-size: 17px; }
+    .lead { max-width: 700px; margin: 0 auto 28px; color: var(--muted); font-size: 17px; }
     .cta { display: inline-flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
     .btn {
       padding: 12px 22px; border-radius: 10px; font-weight: 600; text-decoration: none;
@@ -120,7 +120,7 @@
     .showcase video, .showcase img { display: block; width: 100%; height: auto; }
 
     /* Stats */
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 46px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 46px; }
     .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; }
     .stat strong { display: block; font-size: 24px; color: var(--accent); margin-bottom: 4px; }
     .stat span { font-size: 12.5px; color: var(--muted); }
@@ -128,7 +128,7 @@
     /* Features */
     .sec-title { text-align: center; font-size: 28px; margin: 0 0 8px; letter-spacing: -0.4px; }
     .sec-sub { text-align: center; color: var(--muted); font-size: 14px; margin: 0 0 28px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 48px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-bottom: 48px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 20px;
       transition: border-color 0.18s ease, transform 0.18s ease;
@@ -183,7 +183,7 @@
 
     <section class="hero">
       <div class="pill-row">
-        <span class="badge" data-i18n="pillRust">~1.48 MB Pure Rust</span>
+        <span class="badge" data-i18n="pillRust">~1.8 MB Pure Rust</span>
         <span class="badge" data-i18n="pillOffline">Zero Internet Required</span>
         <span class="badge" data-i18n="pillRam">Low RAM &amp; CPU</span>
         <span class="badge">Windows &amp; Linux/Unix</span>
@@ -206,25 +206,28 @@
     </div>
 
     <section class="stats">
-      <div class="stat"><strong>1.48 MB</strong><span data-i18n="stat1">Single Rust binary, zero install</span></div>
+      <div class="stat"><strong>~1.8 MB</strong><span data-i18n="stat1">Single Rust binary, zero install</span></div>
       <div class="stat"><strong>0 KB</strong><span data-i18n="stat2">Internet / Cloud traffic (100% local)</span></div>
       <div class="stat"><strong>1x – 5x</strong><span data-i18n="stat3">Smooth mouse-wheel zoom &amp; pan</span></div>
-      <div class="stat"><strong>6 Lang · 6 Theme</strong><span data-i18n="stat4">SVG flags &amp; auto OS detection</span></div>
+      <div class="stat"><strong>6 Lang · Light/Dark</strong><span data-i18n="stat4">SVG flags, 6 accents &amp; OS auto-theme</span></div>
     </section>
 
     <section id="features">
       <h2 class="sec-title" data-i18n="featTitle">All Features</h2>
       <p class="sec-sub" data-i18n="featSub">Built to make 3D print monitoring effortless, private, and instant.</p>
       <div class="grid">
-        <div class="card"><span class="kicker" data-i18n="kPerf">Performance</span><h3 data-i18n="f1t">Low RAM &amp; Pure Rust</h3><p data-i18n="f1d">No Electron or Python bloat. Launches instantly and auto-pauses in the background to keep CPU &amp; RAM minimal.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kOffline">100% Offline</span><h3 data-i18n="f2t">Zero Internet Needed</h3><p data-i18n="f2d">Connects directly over local LAN TLS port 6000. No cloud account, no external servers, zero telemetry.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kZoom">Inspection</span><h3 data-i18n="f3t">Mouse-Wheel 5x Zoom &amp; Pan</h3><p data-i18n="f3d">Inspect first layers and nozzle details up to 5x magnification with mouse wheel and click-drag panning.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kPlayer">Player</span><h3 data-i18n="f4t">Frameless Plyr-Style UI</h3><p data-i18n="f4d">Borderless cinematic viewport with auto-hiding controls, freeze-frame pause, 180° rotation, and fullscreen.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kMulti">Multitasking</span><h3 data-i18n="f5t">Mini Window (PiP) &amp; Always on Top</h3><p data-i18n="f5d">Pop into a draggable frameless mini video window in the corner or pin the viewer above all windows.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kTray">System Tray</span><h3 data-i18n="f6t">Silent Tray &amp; Start Minimized</h3><p data-i18n="f6d">Start silently next to the clock. Right-click for Open in Browser, Settings, PiP, Always on Top, and Snapshot.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kSnap">Snapshots</span><h3 data-i18n="f7t">Instant 1-Click Capture</h3><p data-i18n="f7d">Saves timestamped JPEGs directly next to the executable (or your chosen folder) with zero dialog popups.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kPriv">Privacy</span><h3 data-i18n="f8t">Hidden Credentials</h3><p data-i18n="f8d">Auto-detect from Bambu Studio reads credentials locally in the backend and never exposes them in the UI.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kPers">Portable</span><h3 data-i18n="f9t">6 Languages, 6 Themes &amp; JSON Config</h3><p data-i18n="f9d">SVG flag language picker (auto system language), 6 accent colors, and all settings stored in a portable config.json.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kPerf">Performance</span><h3 data-i18n="f1t">Low RAM, Pure Rust &amp; Single-Instance</h3><p data-i18n="f1d">No Electron or Python bloat. Prevents duplicate launches by focusing the open window and auto-pauses in the background.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kOffline">100% Offline</span><h3 data-i18n="f2t">Zero Internet &amp; Multi-Printer</h3><p data-i18n="f2d">Connects directly over local LAN TLS port 6000 with zero cloud traffic. Save multiple printers and switch from the top bar.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kHover">System Tray</span><h3 data-i18n="f3t">Live Tray Hover Preview</h3><p data-i18n="f3d">Hover over the tray icon next to the clock for an instant live camera preview (S / M / L or custom size), plus adaptive dark/light icon.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kZoom">Inspection</span><h3 data-i18n="f4t">Mouse-Wheel 5x Zoom &amp; Pan</h3><p data-i18n="f4d">Inspect first layers and nozzle details up to 5x magnification with mouse wheel and click-drag panning.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kPlayer">Player</span><h3 data-i18n="f5t">Frameless UI, 16:9 Lock &amp; Memory</h3><p data-i18n="f5d">Borderless Plyr-style player with locked proportional resizing, automatic size/position memory, 180° rotation, and fullscreen.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kMulti">Multitasking</span><h3 data-i18n="f6t">Mini Window (PiP) &amp; Always on Top</h3><p data-i18n="f6d">Pop into a draggable borderless corner mini-window (P), pin above all apps (T), or open the stream in your browser.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kTime">Timelapse</span><h3 data-i18n="f7t">Hourly, Daily &amp; Full Timelapse</h3><p data-i18n="f7d">Record at custom intervals (5–3600s) or capture every single frame in Full mode, organized into Hourly, Daily, or Flat folders.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kSnap">Snapshots</span><h3 data-i18n="f8t">Instant 1-Click Capture</h3><p data-i18n="f8d">Press S to save timestamped JPEGs directly next to the executable (or your chosen folder) with zero popup dialogs.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kTray">Automation</span><h3 data-i18n="f9t">Windows Startup, Alerts &amp; Updates</h3><p data-i18n="f9d">Start silently in tray, add a proper iconized Windows Startup shortcut, get disconnect/reconnect alerts, and check GitHub releases.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kPriv">Privacy</span><h3 data-i18n="f10t">Hidden Credentials &amp; Auto-Detect</h3><p data-i18n="f10d">Auto-detect from Bambu Studio (or manual .conf picker) reads credentials locally in the backend and never exposes them in the UI.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kTheme">Personalize</span><h3 data-i18n="f11t">Light/Dark Auto Mode &amp; 6 Accents</h3><p data-i18n="f11d">Matches your OS Light or Dark theme automatically alongside 6 accent colors, 6 SVG-flag languages, and a clean 2-column Settings UI.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kPers">Portable</span><h3 data-i18n="f12t">Documented JSON &amp; Clean Folder</h3><p data-i18n="f12d">All settings live in BambuCam-HaYTooL.json with bilingual TR/EN guides &amp; defaults. WebView2 cache stays out of your app folder.</p></div>
       </div>
     </section>
 
@@ -238,7 +241,7 @@
         <div class="sc-item"><span data-i18n="scPin">Always on Top</span><span><kbd>T</kbd></span></div>
         <div class="sc-item"><span data-i18n="scPip">Mini Window (PiP)</span><span><kbd>P</kbd></span></div>
         <div class="sc-item"><span data-i18n="scFs">Fullscreen</span><span><kbd>F</kbd> <kbd>F11</kbd></span></div>
-        <div class="sc-item"><span data-i18n="scSet">Settings</span><span><kbd>A</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scSet">Settings</span><span><kbd>A</kbd> <kbd>,</kbd></span></div>
         <div class="sc-item"><span data-i18n="scMin">Minimize / Hide to Tray</span><span><kbd>M</kbd> <kbd>H</kbd></span></div>
       </div>
     </section>
@@ -262,110 +265,128 @@
     const I18N = {
       en: {
         navFeatures: "Features", navShortcuts: "Shortcuts",
-        pillRust: "~1.48 MB Pure Rust", pillOffline: "Zero Internet Required", pillRam: "Low RAM & CPU",
+        pillRust: "~1.8 MB Pure Rust", pillOffline: "Zero Internet Required", pillRam: "Low RAM & CPU",
         heroLead: "Watch your Bambu Lab P1S, P1P, A1 & A1 mini chamber camera without opening Bambu Studio or enabling LAN-Only mode — in a frameless, ultra-fast native desktop player.",
         ctaDownload: "Download for Windows & Linux", ctaSource: "Source Code (GitHub)",
-        stat1: "Single Rust binary, zero install", stat2: "Internet / Cloud traffic (100% local)", stat3: "Smooth mouse-wheel zoom & pan", stat4: "SVG flags & auto OS detection",
+        stat1: "Single Rust binary, zero install", stat2: "Internet / Cloud traffic (100% local)", stat3: "Smooth mouse-wheel zoom & pan", stat4: "SVG flags, 6 accents & OS auto-theme",
         featTitle: "All Features", featSub: "Built to make 3D print monitoring effortless, private, and instant.",
-        kPerf: "Performance", f1t: "Low RAM & Pure Rust", f1d: "No Electron or Python bloat. Launches instantly and auto-pauses in the background to keep CPU & RAM minimal.",
-        kOffline: "100% Offline", f2t: "Zero Internet Needed", f2d: "Connects directly over local LAN TLS port 6000. No cloud account, no external servers, zero telemetry.",
-        kZoom: "Inspection", f3t: "Mouse-Wheel 5x Zoom & Pan", f3d: "Inspect first layers and nozzle details up to 5x magnification with mouse wheel and click-drag panning.",
-        kPlayer: "Player", f4t: "Frameless Plyr-Style UI", f4d: "Borderless cinematic viewport with auto-hiding controls, freeze-frame pause, 180° rotation, and fullscreen.",
-        kMulti: "Multitasking", f5t: "Mini Window (PiP) & Always on Top", f5d: "Pop into a draggable frameless mini video window in the corner or pin the viewer above all windows.",
-        kTray: "System Tray", f6t: "Silent Tray & Start Minimized", f6d: "Start silently next to the clock. Right-click for Open in Browser, Settings, PiP, Always on Top, and Snapshot.",
-        kSnap: "Snapshots", f7t: "Instant 1-Click Capture", f7d: "Saves timestamped JPEGs directly next to the executable (or your chosen folder) with zero dialog popups.",
-        kPriv: "Privacy", f8t: "Hidden Credentials", f8d: "Auto-detect from Bambu Studio reads credentials locally in the backend and never exposes them in the UI.",
-        kPers: "Portable", f9t: "6 Languages, 6 Themes & JSON Config", f9d: "SVG flag language picker (auto system language), 6 accent colors, and all settings stored in a portable config.json.",
+        kPerf: "Performance", f1t: "Low RAM, Pure Rust & Single-Instance", f1d: "No Electron or Python bloat. Prevents duplicate launches by focusing the open window and auto-pauses in the background.",
+        kOffline: "100% Offline", f2t: "Zero Internet & Multi-Printer", f2d: "Connects directly over local LAN TLS port 6000 with zero cloud traffic. Save multiple printers and switch from the top bar.",
+        kHover: "System Tray", f3t: "Live Tray Hover Preview", f3d: "Hover over the tray icon next to the clock for an instant live camera preview (S / M / L or custom size), plus adaptive dark/light icon.",
+        kZoom: "Inspection", f4t: "Mouse-Wheel 5x Zoom & Pan", f4d: "Inspect first layers and nozzle details up to 5x magnification with mouse wheel and click-drag panning.",
+        kPlayer: "Player", f5t: "Frameless UI, 16:9 Lock & Memory", f5d: "Borderless Plyr-style player with locked proportional resizing, automatic size/position memory, 180° rotation, and fullscreen.",
+        kMulti: "Multitasking", f6t: "Mini Window (PiP) & Always on Top", f6d: "Pop into a draggable borderless corner mini-window (P), pin above all apps (T), or open the stream in your browser.",
+        kTime: "Timelapse", f7t: "Hourly, Daily & Full Timelapse", f7d: "Record at custom intervals (5–3600s) or capture every single frame in Full mode, organized into Hourly, Daily, or Flat folders.",
+        kSnap: "Snapshots", f8t: "Instant 1-Click Capture", f8d: "Press S to save timestamped JPEGs directly next to the executable (or your chosen folder) with zero popup dialogs.",
+        kTray: "Automation", f9t: "Windows Startup, Alerts & Updates", f9d: "Start silently in tray, add a proper iconized Windows Startup shortcut, get disconnect/reconnect alerts, and check GitHub releases.",
+        kPriv: "Privacy", f10t: "Hidden Credentials & Auto-Detect", f10d: "Auto-detect from Bambu Studio (or manual .conf picker) reads credentials locally in the backend and never exposes them in the UI.",
+        kTheme: "Personalize", f11t: "Light/Dark Auto Mode & 6 Accents", f11d: "Matches your OS Light or Dark theme automatically alongside 6 accent colors, 6 SVG-flag languages, and a clean 2-column Settings UI.",
+        kPers: "Portable", f12t: "Documented JSON & Clean Folder", f12d: "All settings live in BambuCam-HaYTooL.json with bilingual TR/EN guides & defaults. WebView2 cache stays out of your app folder.",
         scTitle: "Keyboard Shortcuts", scPause: "Play / Pause", scZoom: "Zoom / Reset", scSnap: "Save Snapshot", scRot: "Rotate 180°", scPin: "Always on Top", scPip: "Mini Window (PiP)", scFs: "Fullscreen", scSet: "Settings", scMin: "Minimize / Hide to Tray"
       },
       tr: {
         navFeatures: "Özellikler", navShortcuts: "Kısayollar",
-        pillRust: "~1.48 MB Saf Rust", pillOffline: "İnternet Gerektirmez", pillRam: "Düşük RAM & CPU",
+        pillRust: "~1.8 MB Saf Rust", pillOffline: "İnternet Gerektirmez", pillRam: "Düşük RAM & CPU",
         heroLead: "Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını Bambu Studio açmadan ve LAN-Only modu açmadan, çerçevesiz ve ultra hafif yerel masaüstü oynatıcısında izleyin.",
         ctaDownload: "Windows & Linux İndir", ctaSource: "Kaynak Kodu (GitHub)",
-        stat1: "Tek dosya Rust, kurulumsuz", stat2: "İnternet / Bulut kullanımı (%100 yerel)", stat3: "Fare tekerleği ile akıcı zoom & pan", stat4: "SVG bayraklı & otomatik sistem dili",
+        stat1: "Tek dosya Rust, kurulumsuz", stat2: "İnternet / Bulut kullanımı (%100 yerel)", stat3: "Fare tekerleği ile akıcı zoom & pan", stat4: "SVG bayraklı, 6 renk & sistem teması",
         featTitle: "Tüm Özellikler", featSub: "Baskı takibini zahmetsiz, gizli ve anlık hale getirmek için tasarlandı.",
-        kPerf: "Performans", f1t: "Düşük RAM & Saf Rust", f1d: "Electron veya Python şişkinliği yok. Anında açılır, arka planda otomatik duraklatma ile sistemi yormaz.",
-        kOffline: "Tam Çevrimdışı", f2t: "İnternet Gereksinimi Yok", f2d: "Yazıcınıza yalnızca yerel ağda TLS port 6000 ile bağlanır. Bulut hesabı, dış sunucu veya telemetri yok.",
-        kZoom: "Yakınlaştırma", f3t: "Fare Tekerleği ile 5x Zoom & Pan", f3d: "İlk katmanı veya nozul detaylarını görmek için fare tekerleğiyle 5 kata kadar yakınlaştırıp sürükleyin.",
-        kPlayer: "Oynatıcı", f4t: "Çerçevesiz Plyr / YouTube Deneyimi", f4d: "Standart pencere çerçevesi olmadan tam ekran sinematik görünüm, otomatik gizlenen kontroller ve 180° döndürme.",
-        kMulti: "Çoklu Görev", f5t: "Mini Pencere (PiP) & Her Zaman Üstte", f5d: "Çalışırken ekran köşesinde sürüklenebilir mini video penceresi (PiP) açın veya pencereyi üstte sabitleyin.",
-        kTray: "Sistem Tepsisi", f6t: "Saatin Yanında Sessiz Başlatma", f6d: "Simge durumunda sessiz başlar; sağ tıkla Tarayıcıda Aç, Ayarlar, PiP, Her Zaman Üstte ve Kare Kaydı sunar.",
-        kSnap: "Kare Kaydı", f7t: "Sormadan Tek Tıkla Kayıt", f7d: "Varsayılan olarak .exe'nin yanına veya seçtiğiniz klasöre pencere açmadan tarih-saat damgalı JPEG kaydeder.",
-        kPriv: "Gizlilik", f8t: "Gizli Erişim Bilgileri", f8d: "Bambu Studio'dan Bul erişim kodunu yerel arka planda okur, arayüzde asla göstermez; bağlanınca gizler.",
-        kPers: "Taşınabilir", f9t: "6 Dil, 6 Tema & JSON Ayar", f9d: "SVG bayraklı dil seçici (sistem dilini otomatik algılar), 6 tema rengi ve .exe yanında taşınabilir config.json.",
+        kPerf: "Performans", f1t: "Düşük RAM, Saf Rust & Tek Örnek", f1d: "Electron veya Python şişkinliği yok. İkinci kez açıldığında mevcut pencereyi öne getirir ve arka planda otomatik duraklatır.",
+        kOffline: "Tam Çevrimdışı", f2t: "İnternetsiz & Çoklu Yazıcı", f2d: "Yerel ağda TLS port 6000 ile bulutsuz bağlanır. Birden fazla yazıcı profili kaydedip üst bardan anında geçiş yapın.",
+        kHover: "Sistem Tepsisi", f3t: "Tepsi Üzerinde Canlı Önizleme", f3d: "Saatin yanındaki simgenin üzerine gelince canlı kamera penceresi açılır (S / M / L veya özel boyut); koyu/açık görev çubuğuna uyumlu simge.",
+        kZoom: "Yakınlaştırma", f4t: "Fare Tekerleği ile 5x Zoom & Pan", f4d: "İlk katmanı veya nozul detaylarını görmek için fare tekerleğiyle 5 kata kadar yakınlaştırıp sürükleyin.",
+        kPlayer: "Oynatıcı", f5t: "Çerçevesiz UI, 16:9 Kilidi & Hafıza", f5d: "Orantılı boyut kilidi, pencere boyut/konum hafızası, otomatik gizlenen kontroller, 180° döndürme ve tam ekran.",
+        kMulti: "Çoklu Görev", f6t: "Mini Pencere (PiP) & Her Zaman Üstte", f6d: "Ekran köşesinde sürüklenebilir mini pencere (P), Her Zaman Üstte sabitleme (T) veya tarayıcıda açma.",
+        kTime: "Timelapse", f7t: "Saatlik, Günlük & Tam Kayıt", f7d: "5–3600 sn aralıklarla veya Tam Kayıt (her kare) modunda; Saatlik, Günlük veya Tek Klasör düzeniyle otomatik timelapse.",
+        kSnap: "Kare Kaydı", f8t: "Sormadan Tek Tıkla Kayıt", f8d: "S tuşuna basın; pencere açmadan .exe yanına veya seçtiğiniz klasöre tarih-saat damgalı JPEG kaydedilsin.",
+        kTray: "Otomasyon", f9t: "Windows Başlangıcı, Bildirim & Güncelleme", f9d: "Tepside sessiz başlatma, simgeli Windows başlangıç kısayolu, bağlantı kopma/kurulma bildirimleri ve GitHub sürüm kontrolü.",
+        kPriv: "Gizlilik", f10t: "Gizli Erişim Bilgileri & Otomatik Bul", f10d: "Bambu Studio'dan Bul (veya manuel .conf seçici) erişim kodunu yerel arka planda okur, arayüzde asla göstermez.",
+        kTheme: "Kişiselleştir", f11t: "Açık/Koyu Sistem Teması & 6 Renk", f11d: "İlk açılışta sistemin açık/koyu temasını algılar; 6 vurgu rengi, 6 SVG bayraklı dil ve ferah 2 sütunlu Ayarlar sunar.",
+        kPers: "Taşınabilir", f12t: "Açıklamalı JSON & Temiz Klasör", f12d: "Tüm ayarlar TR/EN açıklamalı BambuCam-HaYTooL.json içinde; WebView2 önbelleği uygulama klasörünü kirletmez.",
         scTitle: "Klavye Kısayolları", scPause: "Duraklat / Devam", scZoom: "Yakınlaştır / Sıfırla", scSnap: "Kareyi Kaydet", scRot: "180° Döndür", scPin: "Her Zaman Üstte", scPip: "Mini Pencere (PiP)", scFs: "Tam Ekran", scSet: "Ayarlar", scMin: "Küçült / Tepsiye Gizle"
       },
       de: {
         navFeatures: "Funktionen", navShortcuts: "Kürzel",
-        pillRust: "~1.48 MB Reines Rust", pillOffline: "Kein Internet nötig", pillRam: "Wenig RAM & CPU",
+        pillRust: "~1.8 MB Reines Rust", pillOffline: "Kein Internet nötig", pillRam: "Wenig RAM & CPU",
         heroLead: "Sehen Sie Ihre Bambu Lab P1S/P1P/A1 Kamera ohne Bambu Studio und ohne LAN-Only-Modus in einem rahmenlosen, blitzschnellen Desktop-Player.",
         ctaDownload: "Für Windows & Linux laden", ctaSource: "Quellcode (GitHub)",
-        stat1: "Einzelne Rust-Datei, ohne Installation", stat2: "Internet / Cloud (100% lokal)", stat3: "Flüssiger 5x Zoom & Pan per Mausrad", stat4: "SVG-Flaggen & automatische Sprache",
+        stat1: "Einzelne Rust-Datei, ohne Installation", stat2: "Internet / Cloud (100% lokal)", stat3: "Flüssiger 5x Zoom & Pan per Mausrad", stat4: "SVG-Flaggen, 6 Akzente & Hell/Dunkel",
         featTitle: "Alle Funktionen", featSub: "Entwickelt für mühelose, private und sofortige 3D-Drucküberwachung.",
-        kPerf: "Leistung", f1t: "Wenig RAM & Reines Rust", f1d: "Kein Electron- oder Python-Ballast. Startet sofort und pausiert automatisch im Hintergrund.",
-        kOffline: "100% Offline", f2t: "Kein Internet erforderlich", f2d: "Direkte lokale TLS-Verbindung auf Port 6000. Kein Cloud-Konto, keine Telemetrie.",
-        kZoom: "Inspektion", f3t: "Mausrad 5x Zoom & Pan", f3d: "Prüfen Sie erste Schichten mit bis zu 5x Zoom per Mausrad und ziehen Sie den Bildausschnitt.",
-        kPlayer: "Player", f4t: "Rahmenloser Plyr-Player", f4d: "Randlose Vollbild-Optik mit automatisch ausblendenden Kontrollen und 180°-Drehung.",
-        kMulti: "Multitasking", f5t: "Mini-Fenster (PiP) & Immer im Vordergrund", f5d: "Schwebendes Mini-Videofenster in der Ecke oder Hauptfenster immer im Vordergrund anheften.",
-        kTray: "System-Tray", f6t: "Leiser Tray-Start", f6d: "Minimiert neben der Uhr starten; Rechtsklick für Browser, Einstellungen, PiP und Foto.",
-        kSnap: "Fotos", f7t: "1-Klick-Schnappschuss", f7d: "Speichert JPEGs direkt neben der App oder im Wunschordner ohne Nachfrage.",
-        kPriv: "Privatsphäre", f8t: "Verborgene Zugangsdaten", f8d: "Erkennung aus Bambu Studio liest Codes nur lokal im Backend und zeigt sie nie an.",
-        kPers: "Portabel", f9t: "6 Sprachen, 6 Themen & JSON", f9d: "SVG-Flaggen, 6 Akzentfarben und alle Einstellungen in einer portablen config.json.",
+        kPerf: "Leistung", f1t: "Wenig RAM, Rust & Einzelinstanz", f1d: "Kein Electron- oder Python-Ballast. Verhindert doppelte Fenster und pausiert automatisch im Hintergrund.",
+        kOffline: "100% Offline", f2t: "Kein Internet & Multi-Drucker", f2d: "Direkte lokale TLS-Verbindung auf Port 6000. Speichern Sie mehrere Drucker und wechseln Sie oben im Player.",
+        kHover: "System-Tray", f3t: "Live-Vorschau beim Tray-Hover", f3d: "Maus über das Tray-Symbol halten für sofortige Live-Vorschau (S/M/L oder eigene Größe) mit hellem/dunklem Symbol.",
+        kZoom: "Inspektion", f4t: "Mausrad 5x Zoom & Pan", f4d: "Prüfen Sie erste Schichten mit bis zu 5x Zoom per Mausrad und ziehen Sie den Bildausschnitt.",
+        kPlayer: "Player", f5t: "Rahmenlos, 16:9-Sperre & Speicher", f5d: "Proportionales Skalieren, Fenstergröße/-position merken, 180°-Drehung und Vollbild.",
+        kMulti: "Multitasking", f6t: "Mini-Fenster (PiP) & Immer oben", f6d: "Schwebendes Mini-Videofenster (P), Immer im Vordergrund (T) oder im Browser öffnen.",
+        kTime: "Zeitraffer", f7t: "Stündlich, Täglich & Voll-Timelapse", f7d: "Intervallaufnahme (5–3600s) oder Vollmodus (jedes Bild) in stündlichen, täglichen oder flachen Ordnern.",
+        kSnap: "Fotos", f8t: "1-Klick-Schnappschuss", f8d: "Speichert JPEGs per S-Taste direkt im Wunschordner ohne Nachfrage.",
+        kTray: "Automatik", f9t: "Autostart, Hinweise & Updates", f9d: "Minimiert im Tray starten, Windows-Autostart mit Symbol, Verbindungs-Benachrichtigungen & Update-Check.",
+        kPriv: "Privatsphäre", f10t: "Verborgene Zugangsdaten", f10d: "Erkennung aus Bambu Studio liest Codes nur lokal im Backend und zeigt sie nie in der Oberfläche.",
+        kTheme: "Design", f11t: "Hell/Dunkel-Auto & 6 Farben", f11d: "Folgt automatisch dem System-Theme, dazu 6 Akzentfarben, 6 SVG-Sprachen und übersichtliche 2-Spalten-Einstellungen.",
+        kPers: "Portabel", f12t: "Dokumentierte JSON & Sauber", f12d: "Alle Optionen in BambuCam-HaYTooL.json mit TR/EN-Erklärungen. WebView2-Cache bleibt außerhalb des Ordners.",
         scTitle: "Tastenkürzel", scPause: "Pause / Weiter", scZoom: "Zoom / Zurücksetzen", scSnap: "Foto speichern", scRot: "180° drehen", scPin: "Immer im Vordergrund", scPip: "Mini-Fenster (PiP)", scFs: "Vollbild", scSet: "Einstellungen", scMin: "Minimieren / Tray"
       },
       es: {
         navFeatures: "Funciones", navShortcuts: "Atajos",
-        pillRust: "~1.48 MB Rust Puro", pillOffline: "Sin Internet", pillRam: "Bajo RAM y CPU",
+        pillRust: "~1.8 MB Rust Puro", pillOffline: "Sin Internet", pillRam: "Bajo RAM y CPU",
         heroLead: "Mira la cámara de tu Bambu Lab P1S/P1P/A1 sin abrir Bambu Studio ni activar el modo LAN-Only, en un reproductor nativo sin bordes.",
         ctaDownload: "Descargar para Windows y Linux", ctaSource: "Código Fuente (GitHub)",
-        stat1: "Ejecutable único en Rust", stat2: "Tráfico en la nube (100% local)", stat3: "Zoom 5x y desplazamiento con rueda", stat4: "Banderas SVG e idioma automático",
+        stat1: "Ejecutable único en Rust", stat2: "Tráfico en la nube (100% local)", stat3: "Zoom 5x y desplazamiento con rueda", stat4: "Banderas SVG, 6 colores y Claro/Oscuro",
         featTitle: "Todas las Funciones", featSub: "Diseñado para supervisar tus impresiones 3D de forma privada e instantánea.",
-        kPerf: "Rendimiento", f1t: "Bajo RAM y Rust Puro", f1d: "Sin Electron ni Python. Abre al instante y pausa automáticamente en segundo plano.",
-        kOffline: "100% Local", f2t: "No Requiere Internet", f2d: "Conexión local TLS en puerto 6000. Sin cuenta en la nube ni telemetría.",
-        kZoom: "Zoom", f3t: "Zoom 5x con Rueda del Ratón", f3d: "Inspecciona la primera capa acercando hasta 5x con la rueda y arrastrando la vista.",
-        kPlayer: "Reproductor", f4t: "Estilo Plyr Sin Bordes", f4d: "Controles flotantes que se ocultan solos, pausa, rotación 180° y pantalla completa.",
-        kMulti: "Multitarea", f5t: "Mini Ventana (PiP) y Siempre Visible", f5d: "Ventana flotante arrastrable en la esquina o fijada sobre otras aplicaciones.",
-        kTray: "Bandeja", f6t: "Inicio Silencioso en Bandeja", f6d: "Inicia junto al reloj; clic derecho para abrir en navegador, ajustes, PiP y captura.",
-        kSnap: "Capturas", f7t: "Captura Instantánea en 1 Clic", f7d: "Guarda imágenes JPEG directamente en tu carpeta sin ventanas de diálogo.",
-        kPriv: "Privacidad", f8t: "Credenciales Ocultas", f8d: "La detección de Bambu Studio nunca expone tu código de acceso en la interfaz.",
-        kPers: "Portátil", f9t: "6 Idiomas, 6 Temas y config.json", f9d: "Selector con banderas SVG, 6 colores y configuración portátil junto al ejecutable.",
+        kPerf: "Rendimiento", f1t: "Bajo RAM, Rust e Instancia Única", f1d: "Sin Electron ni Python. Evita ventanas duplicadas y pausa automáticamente en segundo plano.",
+        kOffline: "100% Local", f2t: "Sin Internet y Multi-Impresora", f2d: "Conexión local TLS en puerto 6000. Guarda varias impresoras y cambia al instante desde la barra superior.",
+        kHover: "Bandeja", f3t: "Vista Previa al Pasar el Ratón", f3d: "Pasa el cursor por el icono junto al reloj para ver la cámara en vivo (S/M/L o personalizado) con icono adaptable.",
+        kZoom: "Zoom", f4t: "Zoom 5x con Rueda del Ratón", f4d: "Inspecciona la primera capa acercando hasta 5x con la rueda y arrastrando la vista.",
+        kPlayer: "Reproductor", f5t: "Sin Bordes, 16:9 y Memoria", f5d: "Bloqueo proporcional 16:9, recuerda tamaño y posición, rotación 180° y pantalla completa.",
+        kMulti: "Multitarea", f6t: "Mini Ventana (PiP) y Siempre Visible", f6d: "Ventana flotante arrastrable (P), fijada encima (T) o abrir en el navegador.",
+        kTime: "Timelapse", f7t: "Timelapse Por Hora, Diario o Completo", f7d: "Graba por intervalo (5–3600s) o cada fotograma en modo Completo con carpetas por hora, día o plana.",
+        kSnap: "Capturas", f8t: "Captura Instantánea en 1 Clic", f8d: "Pulsa S para guardar JPEG directamente en tu carpeta sin ventanas de diálogo.",
+        kTray: "Automatización", f9t: "Inicio de Windows, Alertas y Updates", f9d: "Inicio silencioso en bandeja, acceso directo con icono, alertas de conexión y comprobador de versiones.",
+        kPriv: "Privacidad", f10t: "Credenciales Ocultas", f10d: "La detección de Bambu Studio nunca expone tu código de acceso en la interfaz.",
+        kTheme: "Diseño", f11t: "Claro/Oscuro Auto y 6 Colores", f11d: "Detecta el tema del sistema, 6 colores de acento, 6 idiomas con banderas SVG y ajustes en 2 columnas.",
+        kPers: "Portátil", f12t: "JSON Documentado y Limpio", f12d: "Configuración portátil en BambuCam-HaYTooL.json con guías TR/EN; caché WebView2 aislada.",
         scTitle: "Atajos de Teclado", scPause: "Pausar / Reanudar", scZoom: "Zoom / Restablecer", scSnap: "Guardar captura", scRot: "Rotar 180°", scPin: "Siempre visible", scPip: "Mini ventana (PiP)", scFs: "Pantalla completa", scSet: "Ajustes", scMin: "Minimizar / Bandeja"
       },
       fr: {
         navFeatures: "Fonctions", navShortcuts: "Raccourcis",
-        pillRust: "~1.48 Mo Rust Pur", pillOffline: "Zéro Internet", pillRam: "Faible RAM & CPU",
+        pillRust: "~1.8 Mo Rust Pur", pillOffline: "Zéro Internet", pillRam: "Faible RAM & CPU",
         heroLead: "Regardez la caméra de votre Bambu Lab P1S/P1P/A1 sans ouvrir Bambu Studio ni activer le mode LAN-Only, dans un lecteur natif sans bordures.",
         ctaDownload: "Télécharger (Windows & Linux)", ctaSource: "Code Source (GitHub)",
-        stat1: "Binaire Rust unique, sans installation", stat2: "Trafic cloud (100% local)", stat3: "Zoom 5x fluide à la molette", stat4: "Drapeaux SVG & langue auto",
+        stat1: "Binaire Rust unique, sans installation", stat2: "Trafic cloud (100% local)", stat3: "Zoom 5x fluide à la molette", stat4: "Drapeaux SVG, 6 couleurs & Clair/Sombre",
         featTitle: "Toutes les Fonctions", featSub: "Conçu pour surveiller vos impressions 3D simplement et en toute confidentialité.",
-        kPerf: "Performance", f1t: "Faible RAM & Rust Pur", f1d: "Sans Electron ni Python. Démarrage instantané et pause automatique en arrière-plan.",
-        kOffline: "100% Hors-ligne", f2t: "Aucun Internet Requis", f2d: "Connexion locale directe TLS port 6000. Aucun cloud, aucune télémétrie.",
-        kZoom: "Zoom", f3t: "Zoom 5x à la Molette", f3d: "Zoomez jusqu'à 5x sur votre impression et déplacez la vue à la souris.",
-        kPlayer: "Lecteur", f4t: "Lecteur Sans Bordures Style Plyr", f4d: "Contrôles auto-masqués, pause, rotation 180° et plein écran natif.",
-        kMulti: "Multitâche", f5t: "Mini Fenêtre (PiP) & Toujours au-dessus", f5d: "Mini fenêtre flottante déplaçable ou fenêtre épinglée au-dessus des autres.",
-        kTray: "Barre système", f6t: "Démarrage Silencieux", f6d: "Démarre réduit près de l'horloge avec menu rapide (Navigateur, Paramètres, PiP, Capture).",
-        kSnap: "Captures", f7t: "Capture Instantanée en 1 Clic", f7d: "Enregistre directement en JPEG dans le dossier choisi sans boîte de dialogue.",
-        kPriv: "Confidentialité", f8t: "Identifiants Masqués", f8d: "La détection Bambu Studio lit les codes localement sans jamais les afficher.",
-        kPers: "Portable", f9t: "6 Langues, 6 Thèmes & JSON", f9d: "Drapeaux SVG, 6 couleurs d'accent et fichier config.json portable.",
+        kPerf: "Performance", f1t: "Faible RAM, Rust & Instance Unique", f1d: "Sans Electron ni Python. Empêche les doublons en affichant la fenêtre active et met en pause en arrière-plan.",
+        kOffline: "100% Hors-ligne", f2t: "Zéro Internet & Multi-Imprimantes", f2d: "Connexion locale directe TLS port 6000. Enregistrez plusieurs imprimantes et basculez en un clic.",
+        kHover: "Barre système", f3t: "Aperçu en Direct au Survol", f3d: "Survolez l'icône près de l'horloge pour un aperçu caméra en direct (S/M/L ou libre) avec icône adaptative.",
+        kZoom: "Zoom", f4t: "Zoom 5x à la Molette", f4d: "Zoomez jusqu'à 5x sur votre impression et déplacez la vue à la souris.",
+        kPlayer: "Lecteur", f5t: "Sans Bordures, Ratio 16:9 & Mémoire", f5d: "Redimensionnement proportionnel, mémorisation de la taille/position, rotation 180° et plein écran.",
+        kMulti: "Multitâche", f6t: "Mini Fenêtre (PiP) & Épinglé", f6d: "Mini fenêtre flottante (P), toujours au-dessus (T) ou ouverture dans le navigateur.",
+        kTime: "Timelapse", f7t: "Timelapse Horaire, Quotidien & Complet", f7d: "Capture par intervalle (5–3600s) ou chaque image en mode Complet, classée par heure, jour ou dossier unique.",
+        kSnap: "Captures", f8t: "Capture Instantanée en 1 Clic", f8d: "Appuyez sur S pour enregistrer en JPEG sans boîte de dialogue.",
+        kTray: "Automatisation", f9t: "Démarrage Windows, Alertes & MàJ", f9d: "Démarrage silencieux, raccourci Windows avec icône, notifications de connexion et vérificateur de mises à jour.",
+        kPriv: "Confidentialité", f10t: "Identifiants Masqués", f10d: "La détection Bambu Studio lit les codes localement sans jamais les afficher.",
+        kTheme: "Apparence", f11t: "Mode Clair/Sombre Auto & 6 Couleurs", f11d: "Suit le thème système automatiquement avec 6 couleurs d'accent, 6 langues SVG et réglages en 2 colonnes.",
+        kPers: "Portable", f12t: "JSON Documenté & Dossier Propre", f12d: "Réglages portables dans BambuCam-HaYTooL.json avec guides TR/EN; cache WebView2 isolé.",
         scTitle: "Raccourcis Clavier", scPause: "Pause / Lecture", scZoom: "Zoom / Réinit.", scSnap: "Capturer", scRot: "Pivoter 180°", scPin: "Toujours au-dessus", scPip: "Mini fenêtre (PiP)", scFs: "Plein écran", scSet: "Paramètres", scMin: "Réduire / Zone de notif"
       },
       ru: {
         navFeatures: "Функции", navShortcuts: "Клавиши",
-        pillRust: "~1.48 МБ Чистый Rust", pillOffline: "Без Интернета", pillRam: "Минимум RAM и CPU",
+        pillRust: "~1.8 МБ Чистый Rust", pillOffline: "Без Интернета", pillRam: "Минимум RAM и CPU",
         heroLead: "Смотрите камеру Bambu Lab P1S/P1P/A1 без запуска Bambu Studio и без режима LAN-Only — в быстром безрамочном приложении на Rust.",
         ctaDownload: "Скачать для Windows и Linux", ctaSource: "Исходный код (GitHub)",
-        stat1: "Один файл Rust, без установки", stat2: "Облачный трафик (100% локально)", stat3: "Плавный зум 5x колесом мыши", stat4: "SVG-флаги и автоязык системы",
+        stat1: "Один файл Rust, без установки", stat2: "Облачный трафик (100% локально)", stat3: "Плавный зум 5x колесом мыши", stat4: "SVG-флаги, 6 цветов и Светлая/Тёмная",
         featTitle: "Все Возможности", featSub: "Создано для удобного, быстрого и приватного контроля 3D-печати.",
-        kPerf: "Скорость", f1t: "Минимум RAM и Чистый Rust", f1d: "Без Electron и Python. Мгновенный запуск и автопауза в фоновом режиме.",
-        kOffline: "100% Офлайн", f2t: "Интернет Не Требуется", f2d: "Прямое локальное TLS-подключение (порт 6000). Без облака и телеметрии.",
-        kZoom: "Увеличение", f3t: "Зум 5x Колесом Мыши", f3d: "Приближайте первый слой до 5x колесом мыши и перемещайте кадр перетаскиванием.",
-        kPlayer: "Плеер", f4t: "Безрамочный Плеер в Стиле Plyr", f4d: "Автоскрытие панели управления, пауза, поворот 180° и полный экран.",
-        kMulti: "Окна", f5t: "Мини-окно (PiP) и Поверх Окон", f5d: "Компактное перетаскиваемое окно в углу экрана или закрепление поверх всех окон.",
-        kTray: "Трей", f6t: "Тихий Запуск в Трее", f6d: "Запуск рядом с часами; ПКМ — браузер, настройки, PiP и мгновенный снимок.",
-        kSnap: "Снимки", f7t: "Сохранение в 1 Клик", f7d: "Сохраняет JPEG сразу в выбранную папку без лишних диалоговых окон.",
-        kPriv: "Приватность", f8t: "Скрытые Коды Доступа", f8d: "Поиск из Bambu Studio читает код локально и никогда не показывает его в интерфейсе.",
-        kPers: "Настройка", f9t: "6 Языков, 6 Тем и config.json", f9d: "Выбор языка с SVG-флагами, 6 цветов акцента и портативный config.json.",
+        kPerf: "Скорость", f1t: "Минимум RAM, Rust и Один Экземпляр", f1d: "Без Electron и Python. Не открывает дубликаты окна и автоматически ставит паузу в фоне.",
+        kOffline: "100% Офлайн", f2t: "Без Интернета и Мульти-Принтер", f2d: "Прямое локальное TLS-подключение (порт 6000). Сохраняйте несколько принтеров и переключайтесь в 1 клик.",
+        kHover: "Трей", f3t: "Живой Предпросмотр при Наведении", f3d: "Наведите курсор на иконку в трее для мгновенного видео (S/M/L или свой размер); адаптивная светлая/тёмная иконка.",
+        kZoom: "Увеличение", f4t: "Зум 5x Колесом Мыши", f4d: "Приближайте первый слой до 5x колесом мыши и перемещайте кадр перетаскиванием.",
+        kPlayer: "Плеер", f5t: "Без Рамок, 16:9 и Память Окна", f5d: "Пропорциональное изменение размера, запоминание позиции и размера окна, поворот 180° и полный экран.",
+        kMulti: "Окна", f6t: "Мини-окно (PiP) и Поверх Окон", f6d: "Компактное перетаскиваемое окно (P), закрепление поверх всех окон (T) или открытие в браузере.",
+        kTime: "Таймлапс", f7t: "Почасовой, Дневной и Полный", f7d: "Запись по интервалу (5–3600с) или каждый кадр (Full) с сортировкой по часам, дням или в одну папку.",
+        kSnap: "Снимки", f8t: "Сохранение в 1 Клик", f8d: "Нажмите S для мгновенного сохранения JPEG в выбранную папку без лишних окон.",
+        kTray: "Автоматика", f9t: "Автозапуск, Уведомления и Обновления", f9d: "Тихий старт в трее, ярлык автозагрузки с иконкой, уведомления о связи и проверка релизов GitHub.",
+        kPriv: "Приватность", f10t: "Скрытые Коды Доступа", f10d: "Поиск из Bambu Studio читает код локально и никогда не показывает его в интерфейсе.",
+        kTheme: "Дизайн", f11t: "Светлая/Тёмная Авто и 6 Цветов", f11d: "Автоопределение темы ОС, 6 цветов акцента, 6 языков с SVG-флагами и удобные 2-колоночные настройки.",
+        kPers: "Портативно", f12t: "JSON с Описанием и Чистая Папка", f12d: "Все параметры в BambuCam-HaYTooL.json с описанием TR/EN; кэш WebView2 вынесен из папки приложения.",
         scTitle: "Горячие Клавиши", scPause: "Пауза / Старт", scZoom: "Зум / Сброс", scSnap: "Снимок", scRot: "Поворот 180°", scPin: "Поверх окон", scPip: "Мини-окно (PiP)", scFs: "Полный экран", scSet: "Настройки", scMin: "Свернуть / В трей"
       }
     };
