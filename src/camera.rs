@@ -46,6 +46,7 @@ pub struct PublicConfig {
     pub snapshot_dir: String,
     pub language: String,
     pub theme: String,
+    pub color_mode: String,
     pub rotated: bool,
     pub auto_pause_bg: bool,
     pub auto_resume_fg: bool,
@@ -201,6 +202,7 @@ pub struct ConfigUpdate {
     pub snapshot_dir: Option<String>,
     pub language: Option<String>,
     pub theme: Option<String>,
+    pub color_mode: Option<String>,
     pub rotated: Option<bool>,
     pub auto_pause_bg: Option<bool>,
     pub auto_resume_fg: Option<bool>,
@@ -367,6 +369,12 @@ impl CameraManager {
                 let trimmed = theme.trim();
                 if matches!(trimmed, "green" | "blue" | "amber" | "purple" | "rose" | "cyan") {
                     cfg.theme = trimmed.to_string();
+                }
+            }
+            if let Some(cm) = upd.color_mode {
+                let trimmed = cm.trim();
+                if matches!(trimmed, "auto" | "dark" | "light") {
+                    cfg.color_mode = trimmed.to_string();
                 }
             }
             if let Some(rot) = upd.rotated {
@@ -695,6 +703,7 @@ impl CameraManager {
             snapshot_dir: cfg.snapshot_dir.clone(),
             language: cfg.language.clone(),
             theme: cfg.theme.clone(),
+            color_mode: cfg.color_mode.clone(),
             rotated: cfg.rotated,
             auto_pause_bg: cfg.auto_pause_bg,
             auto_resume_fg: cfg.auto_resume_fg,

@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20%26%20Linux-22c55e?style=for-the-badge" alt="Download"></a>
   <a href="https://haytokoraz.github.io/BambuCam-HaYTooL/"><img src="https://img.shields.io/badge/Website-Live%20Showcase-16a34a?style=for-the-badge" alt="Website"></a>
-  <img src="https://img.shields.io/badge/Rust-1.48%20MB%20Native-orange?style=for-the-badge" alt="Rust">
+  <img src="https://img.shields.io/badge/Rust-Single%20File%20Native-orange?style=for-the-badge" alt="Rust">
   <img src="https://img.shields.io/badge/Offline-Zero%20Internet-3b82f6?style=for-the-badge" alt="Offline">
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT">
 </p>
@@ -28,20 +28,44 @@
 
 ## <img src="https://flagcdn.com/24x18/gb.png" alt="EN" width="22" /> English
 
-**BambuCam HaYTooL** is an ultra-lightweight (~1.48 MB) native **Rust** desktop viewer (`tao` + `wry` WebView2/WebKitGTK + `tray-icon`) to watch your **Bambu Lab P1S / P1P / A1 / A1 mini** chamber camera **without opening Bambu Studio** and **without enabling LAN-Only mode**.
+**BambuCam HaYTooL** is an ultra-lightweight (~1.8 MB) modular native **Rust** desktop viewer (`tao` + `wry` WebView2/WebKitGTK + `tray-icon`) to watch your **Bambu Lab P1S / P1P / A1 / A1 mini** chamber camera **without opening Bambu Studio** and **without enabling LAN-Only mode**.
 
-### Key Features
+### Complete Feature List
 
-- **~1.48 MB Pure Rust & Low RAM:** Zero Electron or Python runtime overhead. Instant startup and optional background auto-pause to minimize CPU/RAM usage.
-- **100% Local · Zero Internet Required:** Connects directly to your printer's local TLS port `6000`. No cloud account, no external servers, zero telemetry.
-- **No Bambu Studio · No LAN-Only Mode:** Works out of the box alongside your existing Bambu printer setup.
-- **Frameless Plyr / YouTube-Style Player:** Edge-to-edge cinematic viewport with auto-hiding controls, draggable title bar, and custom window buttons.
-- **Mouse-Wheel 5x Zoom & Pan:** Scroll to zoom smoothly (`1.0x–5.0x`) onto first layers or nozzle details, and click-drag to pan.
+#### Performance, Privacy & Connectivity
+- **~1.8 MB Pure Rust & Low RAM:** Single portable executable (`BambuCam-HaYTooL.exe`) with zero Electron or Python overhead. WebView2 cache is cleanly isolated to `%LOCALAPPDATA%` so no clutter appears next to the `.exe`.
+- **100% Local · Zero Internet Required:** Connects directly to your printer's local TLS port `6000`. No cloud login, no external servers, zero telemetry.
+- **No Bambu Studio · No LAN-Only Mode:** Works directly alongside your existing Bambu printer setup.
+- **Single-Instance Guard:** Launching the `.exe` again automatically restores and focuses the existing window instead of opening duplicate instances.
+- **Multi-Printer Profiles:** Save multiple Bambu printers and switch between them instantly from the top bar or Settings.
+- **Privacy-First Pairing:** *"Detect from Bambu Studio"* reads credentials locally in the Rust backend (with a manual `BambuStudio.conf` picker fallback) and **never exposes access codes or serial numbers** in the UI; fields hide automatically once connected.
+- **Background Auto-Pause & Auto-Resume:** Automatically pauses the stream when minimized or sent to the background and resumes immediately when brought back to the foreground.
+- **Native Connection Notifications:** Desktop alerts when the printer camera disconnects or reconnects.
+- **Built-in Release Update Checker:** Checks GitHub Releases for new versions (enabled by default, toggleable in Settings).
+
+#### Player, Window & Inspection
+- **Frameless Plyr / YouTube-Style Player:** Edge-to-edge cinematic viewport with auto-hiding top/bottom controls, draggable title bar, freeze-frame pause, 180° rotation, and fullscreen.
+- **16:9 Proportional Resize Lock & Window Memory:** Smoothly locks the window aspect ratio while resizing and remembers your exact window size and position across restarts.
+- **Mouse-Wheel 5x Zoom & Pan:** Scroll smoothly (`1.0x–5.0x`) to inspect first layers or nozzle details, and click-drag to pan.
 - **Mini Window (PiP) & Always on Top:** Pop into a draggable borderless corner mini-window (`P`) or pin above all windows (`T`).
-- **System Tray & Start Minimized:** Silent launch next to the clock (`--minimized` or in Settings), right-click for *Show/Hide*, *Open in Browser*, *Settings*, *PiP*, *Always on Top*, *Save Snapshot*, and *Quit*.
-- **Instant 1-Click Snapshots:** Saves timestamped JPEGs directly next to the executable (or your chosen folder) with no popup dialogs (`S`).
-- **Privacy-First Pairing:** *"Detect from Bambu Studio"* reads credentials locally in the backend and **never exposes access codes or serial numbers** in the UI; credentials hide automatically once connected.
-- **6 Languages & 6 Accent Themes:** SVG flag selector with automatic OS language detection (`EN`, `TR`, `DE`, `ES`, `FR`, `RU`), 6 theme colors, and portable `config.json` next to the binary.
+
+#### System Tray, Live Hover Preview & Autostart
+- **Live Tray Hover Preview:** Hover your mouse over the system tray icon next to the clock to pop up a live frameless camera preview window — moves away automatically when your cursor leaves. Customizable **S / M / L** (default **L `460×260`**) or custom dimensions in Settings.
+- **Dynamic Dark / Light Taskbar Icon:** Automatically detects Windows light/dark taskbar theme (`SystemUsesLightTheme`) and renders a crisp, high-contrast tray icon.
+- **System Tray Menu & Open in Browser:** Right-click for *Show/Hide*, *Open in Browser*, *Settings*, *PiP*, *Always on Top*, *Save Snapshot*, and *Quit*.
+- **Start Minimized & Windows Startup:** Launch silently to the tray (`--minimized`) and enable Windows Startup via a proper `.lnk` shortcut with the app icon.
+
+#### Snapshots & Advanced Timelapse
+- **Instant 1-Click Snapshots (`S`):** Saves timestamped JPEGs immediately next to the executable (or your custom folder) with zero popup dialogs.
+- **Interval & Full Timelapse Recording:**
+  - **Interval Mode:** Capture frames every `5–3600` seconds.
+  - **Full Mode:** Save every incoming camera frame continuously.
+  - **Folder Layouts:** Organize captures into **Hourly (`YYYY-MM-DD/HH`)**, **Daily (`YYYY-MM-DD`)**, or **Flat** folders.
+
+#### Themes, Languages & Portable Config
+- **Independent Light / Dark / Auto (OS) Mode + 6 Accent Colors:** Automatically matches your OS Light/Dark theme on first launch, paired with 6 selectable accent colors (Green, Emerald, Blue, Purple, Amber, Rose) in a spacious 2-column Settings modal.
+- **6 Languages with SVG Flags:** Automatic OS language detection with instant switching (`EN`, `TR`, `DE`, `ES`, `FR`, `RU`).
+- **Self-Documented Portable `BambuCam-HaYTooL.json`:** Every setting lives next to the executable with structured bilingual (TR/EN) descriptions and default values.
 
 ### Keyboard Shortcuts
 
@@ -63,7 +87,7 @@
 1. Download the latest release for your OS from [Releases](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest):
    - **Windows:** `BambuCam-HaYTooL-v*-windows-x64.exe`
    - **Linux / Unix:** `BambuCam-HaYTooL-v*-linux-x64.tar.gz`
-2. Launch the app — enter your printer's local IP address and click **"Detect from Bambu Studio"** (or enter your Access Code manually).
+2. Launch the app — enter your printer's local IP address and click **"Detect from Bambu Studio"** (or select `BambuStudio.conf` / enter your Access Code manually).
 
 ### Build from Source
 
@@ -78,20 +102,44 @@ cargo build --release
 
 ## <img src="https://flagcdn.com/24x18/tr.png" alt="TR" width="22" /> Türkçe
 
-**BambuCam HaYTooL**, **Bambu Lab P1S / P1P / A1 / A1 mini** yazıcı kamerasını **Bambu Studio'yu açmadan** ve **LAN-Only modunu etkinleştirmeden** izlemek için **Rust** ile geliştirilmiş ultra hafif (~1.48 MB), %100 yerel masaüstü uygulamasıdır.
+**BambuCam HaYTooL**, **Bambu Lab P1S / P1P / A1 / A1 mini** yazıcı kamerasını **Bambu Studio'yu açmadan** ve **LAN-Only modunu etkinleştirmeden** izlemek için **Rust** ile modüler olarak geliştirilmiş ultra hafif (~1.8 MB), %100 yerel masaüstü uygulamasıdır.
 
-### Öne Çıkan Özellikler
+### Tüm Özellikler
 
-- **~1.48 MB Saf Rust & Düşük RAM:** Electron veya Python şişkinliği yok; anında açılır, arka planda otomatik duraklatma ile minimum CPU/RAM harcar.
+#### Performans, Gizlilik ve Bağlantı
+- **~1.8 MB Saf Rust & Düşük RAM:** Tek dosya taşınabilir uygulama (`BambuCam-HaYTooL.exe`). Electron veya Python şişkinliği yoktur; WebView2 önbelleği `%LOCALAPPDATA%` içine taşındığı için `.exe` yanında klasör kalabalığı oluşturmaz.
 - **İnternet Gerektirmez (%100 Yerel Ağ):** Bulut hesabı, dış sunucu veya telemetri yok. Yazıcının yerel ağdaki `6000` (TLS) portuna doğrudan bağlanır.
-- **Bambu Studio Yok · LAN-Only Modu Yok:** Yazıcınızda LAN-Only modunu açmanıza gerek kalmadan çalışır.
-- **Çerçevesiz Plyr / YouTube Tarzı Oynatıcı:** Otomatik gizlenen üst/alt kontrol barları, sürüklenebilir başlık ve kendi pencere butonları.
-- **Fare Tekerleği ile 5x Zoom & Sürükleme (Pan):** Baskı detaylarını yakından incelemek için fare tekerleğiyle (`1.0x–5.0x`) yakınlaştırın ve sürükleyin.
-- **Mini Pencere (PiP) & Her Zaman Üstte:** Tek tuşla ekran köşesinde sürüklenebilir, çerçevesiz mini video penceresi (`P`) veya Her Zaman Üstte sabitleme (`T`).
-- **Sistem Tepsisi & Sessiz Başlatma:** Saatin yanındaki simgeden *Göster/Gizle*, *Tarayıcıda Aç*, *Ayarlar*, *PiP*, *Her Zaman Üstte*, *Kareyi Kaydet* ve *Çıkış*; isteğe bağlı **Simge durumunda başlat** (`--minimized`).
-- **Sormadan Tek Tıkla Kare Kaydı:** Varsayılan olarak `.exe`'nin yanına (veya seçtiğiniz klasöre) anında JPEG kaydeder (`S`).
-- **Gizlilik Odaklı Eşleştirme:** *"Bambu Studio'dan Bul"* erişim kodunu ve seri numarasını yalnızca yerel arka planda okur, arayüzde **asla göstermez**; bağlandıktan sonra erişim alanları gizlenir.
-- **6 Dil (SVG Bayraklı) & 6 Tema Rengi:** Sistem dilini otomatik algılar (`TR`, `EN`, `DE`, `ES`, `FR`, `RU`); tüm ayarlar `.exe` yanındaki `config.json` dosyasında saklanır.
+- **Bambu Studio Yok · LAN-Only Modu Yok:** Mevcut yazıcı ayarlarınızı bozmadan doğrudan çalışır.
+- **Tek Örnek (Single-Instance) Koruması:** Uygulama zaten açıkken `.exe`'ye tekrar tıklarsanız ikinci bir pencere açılmaz; mevcut pencere otomatik öne getirilir.
+- **Çoklu Yazıcı Profilleri:** Birden fazla Bambu yazıcı kaydedip üst bardan veya Ayarlar'dan tek tıkla geçiş yapın.
+- **Gizlilik Odaklı Eşleştirme:** *"Bambu Studio'dan Bul"* (veya manuel `BambuStudio.conf` seçici) erişim kodunu yalnızca yerel arka planda okur, arayüzde **asla göstermez**; bağlandıktan sonra erişim alanları gizlenir.
+- **Arka Planda Otomatik Duraklatma & Devam Etme:** Pencere gizlendiğinde veya arka plana geçtiğinde akışı duraklatıp CPU/RAM tasarrufu sağlar, öne gelince otomatik devam eder.
+- **Bağlantı Bildirimleri:** Kamera bağlantısı koptuğunda veya yeniden kurulduğunda yerel masaüstü bildirimi verir.
+- **Güncelleme Kontrolü:** Yeni GitHub Releases sürümlerini otomatik kontrol eder (varsayılan açık, Ayarlar'dan kapatılabilir).
+
+#### Oynatıcı, Pencere ve Yakınlaştırma
+- **Çerçevesiz Plyr / YouTube Tarzı Oynatıcı:** Otomatik gizlenen üst/alt kontrol barları, sürüklenebilir başlık, kare dondurma, 180° döndürme ve tam ekran.
+- **16:9 Orantılı Boyut Kilidi & Pencere Hafızası:** Pencereyi kenardan büyütüp küçültürken en-boy oranını korur; kapattığınız boyut ve konumu hatırlayarak bir sonraki açılışta aynı yerde açılır.
+- **Fare Tekerleği ile 5x Zoom & Sürükleme (Pan):** İlk katmanı veya nozul detaylarını incelemek için fare tekerleğiyle (`1.0x–5.0x`) yakınlaştırın ve sürükleyin.
+- **Mini Pencere (PiP) & Her Zaman Üstte:** Tek tuşla ekran köşesinde sürüklenebilir çerçevesiz mini video penceresi (`P`) veya Her Zaman Üstte sabitleme (`T`).
+
+#### Sistem Tepsisi, Canlı Önizleme ve Otomatik Başlatma
+- **Tepsi Üzerine Gelince Canlı Önizleme:** Saatin yanındaki simgenin üzerine fareyi getirdiğinizde kameranın canlı mini penceresi açılır, fareyi çekince otomatik kapanır. Ayarlar'dan açılıp kapatılabilir ve **S / M / L** (varsayılan **L `460×260`**) veya özel boyut seçilebilir.
+- **Açık / Koyu Görev Çubuğuna Uyumlu Simge:** Windows görev çubuğunun koyu/açık temasını otomatik algılayarak her iki zeminde de net görünen yüksek kontrastlı simge gösterir.
+- **Sistem Tepsisi Menüsü & Tarayıcıda Aç:** Sağ tıkla *Göster/Gizle*, *Tarayıcıda Aç*, *Ayarlar*, *PiP*, *Her Zaman Üstte*, *Kareyi Kaydet* ve *Çıkış*.
+- **Simge Durumunda Başlat & Windows Başlangıcı:** Saatin yanında sessiz başlar (`--minimized`) ve Windows başlangıcına uygulama simgeli düzgün `.lnk` kısayolu ekler.
+
+#### Anlık Kare Kaydı ve Gelişmiş Timelapse
+- **Sormadan Tek Tıkla Kare Kaydı (`S`):** Varsayılan olarak `.exe`'nin yanına (veya seçtiğiniz klasöre) pencere açmadan tarih-saat damgalı JPEG kaydeder.
+- **Aralıklı ve Tam (Full) Timelapse Kaydı:**
+  - **Aralıklı Mod:** `5–3600` saniye aralıklarla otomatik kare kaydı.
+  - **Tam Kayıt Modu:** Kameradan gelen her kareyi kesintisiz kaydetme.
+  - **Klasör Düzeni:** Kayıtları **Saatlik (`YYYY-AA-GG/SS`)**, **Günlük (`YYYY-AA-GG`)** veya **Tek Klasör** şeklinde otomatik düzenleme.
+
+#### Tema, Dil ve Taşınabilir Ayar Dosyası
+- **Bağımsız Açık / Koyu / Otomatik (Sistem) Tema + 6 Vurgu Rengi:** İlk açılışta sistem temasını otomatik algılar; 6 farklı vurgu rengiyle (Yeşil, Zümrüt, Mavi, Mor, Kehribar, Gül) geniş 2 sütunlu Ayarlar penceresinde özelleştirilebilir.
+- **6 Dil (SVG Bayraklı):** Sistem dilini otomatik algılar (`TR`, `EN`, `DE`, `ES`, `FR`, `RU`).
+- **Açıklamalı Taşınabilir `BambuCam-HaYTooL.json`:** Tüm ayarlar `.exe` yanındaki JSON dosyasında, her anahtarın Türkçe/İngilizce açıklaması ve varsayılan değeriyle birlikte okunaklı şekilde saklanır.
 
 ### Klavye Kısayolları
 
@@ -113,7 +161,7 @@ cargo build --release
 1. [Releases](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest) sayfasından işletim sisteminize uygun dosyayı indirin:
    - **Windows:** `BambuCam-HaYTooL-v*-windows-x64.exe`
    - **Linux / Unix:** `BambuCam-HaYTooL-v*-linux-x64.tar.gz`
-2. Çalıştırın — ilk açılışta açılan **Ayarlar** penceresinde yazıcınızın yerel IP adresini girin ve **"Bambu Studio'dan Bul"** (veya elle erişim kodu) ile bağlanın.
+2. Çalıştırın — ilk açılışta açılan **Ayarlar** penceresinde yazıcınızın yerel IP adresini girin ve **"Bambu Studio'dan Bul"** (veya `BambuStudio.conf` seç / elle erişim kodu) ile bağlanın.
 
 ---
 

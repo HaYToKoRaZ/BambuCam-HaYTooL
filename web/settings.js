@@ -3,23 +3,26 @@ window.BambuSettings = (function () {
   let state = {
     langPref: "auto",
     theme: "green",
-    autoPauseBg: false,
+    colorMode: "auto",
+    autoPauseBg: true,
     autoResumeFg: true,
     startMinimized: false,
     autostartEnabled: false,
-    notifyConnection: false,
+    notifyConnection: true,
     timelapseEnabled: false,
     timelapseMode: "interval",
     timelapseInterval: 30,
     timelapseLayout: "hourly",
-    checkUpdates: false,
+    checkUpdates: true,
     trayHoverPreview: true,
-    trayHoverW: 340,
-    trayHoverH: 192,
+    trayHoverW: 460,
+    trayHoverH: 260,
     lockAspectRatio: true,
     printers: [],
     activePrinterId: "",
   };
+
+  const mqLight = window.matchMedia("(prefers-color-scheme: light)");
 
   let selectedDetectedIndex = null;
   let hooks = null;
@@ -73,8 +76,26 @@ window.BambuSettings = (function () {
     });
   }
 
+  function applyColorMode(mode) {
+    state.colorMode = mode || "auto";
+    const effective =
+      state.colorMode === "auto" ? (mqLight.matches ? "light" : "dark") : state.colorMode;
+    document.body.setAttribute("data-color-mode", effective);
+    const labelMap = { auto: "Auto", dark: "Koyu", light: "Açık" };
+    const cur = $("modeDropCurrent");
+    if (cur) cur.textContent = labelMap[state.colorMode] || "Auto";
+    document.querySelectorAll("#modeMenu .drop-item").forEach((el) => {
+      el.classList.toggle("active", el.getAttribute("data-mode-pick") === state.colorMode);
+    });
+  }
+
+  mqLight.addEventListener("change", () => {
+    if (state.colorMode === "auto") applyColorMode("auto");
+  });
+
   function closeDropdowns() {
     $("langMenu").classList.add("hidden");
+    $("modeMenu").classList.add("hidden");
     $("themeMenu").classList.add("hidden");
   }
 
@@ -230,6 +251,7 @@ window.BambuSettings = (function () {
     }
 
     applyTheme(cfg.theme || "green");
+    applyColorMode(cfg.color_mode || "auto");
     renderLangDropdown();
     renderPrintersUI();
     if (hooks) {
@@ -346,6 +368,23 @@ window.BambuSettings = (function () {
       const isHidden = $("langMenu").classList.contains("hidden");
       closeDropdowns();
       if (isHidden) $("langMenu").classList.remove("hidden");
+    });
+
+    $("btnModeDrop").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isHidden = $("modeMenu").classList.contains("hidden");
+      closeDropdowns();
+      if (isHidden) $("modeMenu").classList.remove("hidden");
+    });
+
+    document.querySelectorAll("#modeMenu .drop-item").forEach((item) => {
+      item.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const mode = item.getAttribute("data-mode-pick") || "auto";
+        applyColorMode(mode);
+        closeDropdowns();
+        saveUiPrefs({ color_mode: mode });
+      });
     });
 
     $("btnThemeDrop").addEventListener("click", (e) => {
@@ -549,6 +588,7 @@ window.BambuSettings = (function () {
         snapshot_dir,
         language: state.langPref,
         theme: state.theme,
+        color_mode: state.colorMode,
         rotated: window.BambuZoom.isRotated(),
         auto_pause_bg: state.autoPauseBg,
         auto_resume_fg: state.autoResumeFg,

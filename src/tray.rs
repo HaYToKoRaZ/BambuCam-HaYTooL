@@ -1,7 +1,34 @@
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
-const ICON_BYTES: &[u8] = include_bytes!("../assets/icon.ico");
+const ICON_DARK_TB: &[u8] = include_bytes!("../assets/icon.ico");
+const ICON_LIGHT_TB: &[u8] = include_bytes!("../assets/icon_light.ico");
+
+#[cfg(windows)]
+fn is_light_taskbar() -> bool {
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    let out = Command::new("reg")
+        .args([
+            "query",
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            "/v",
+            "SystemUsesLightTheme",
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
+    if let Ok(o) = out {
+        let s = String::from_utf8_lossy(&o.stdout);
+        return s.contains("0x1");
+    }
+    false
+}
+
+#[cfg(not(windows))]
+fn is_light_taskbar() -> bool {
+    false
+}
 
 pub struct TrayMenuIds {
     pub toggle: MenuId,
@@ -14,7 +41,12 @@ pub struct TrayMenuIds {
 }
 
 pub fn load_icon_rgba() -> Result<(Vec<u8>, u32, u32), String> {
-    let img = image::load_from_memory(ICON_BYTES)
+    let bytes = if is_light_taskbar() {
+        ICON_LIGHT_TB
+    } else {
+        ICON_DARK_TB
+    };
+    let img = image::load_from_memory(bytes)
         .map_err(|e| format!("Ikon yuklenemedi: {e}"))?
         .into_rgba8();
     let (w, h) = img.dimensions();

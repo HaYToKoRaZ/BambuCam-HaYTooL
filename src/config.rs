@@ -45,15 +45,17 @@ pub struct AppConfig {
     pub language: String,
     #[serde(default = "default_theme")]
     pub theme: String,
+    #[serde(default = "default_color_mode")]
+    pub color_mode: String,
     #[serde(default)]
     pub rotated: bool,
-    #[serde(default)]
+    #[serde(default = "default_true")]
     pub auto_pause_bg: bool,
     #[serde(default = "default_true")]
     pub auto_resume_fg: bool,
     #[serde(default)]
     pub start_minimized: bool,
-    #[serde(default)]
+    #[serde(default = "default_true")]
     pub notify_connection: bool,
     #[serde(default)]
     pub timelapse_enabled: bool,
@@ -63,7 +65,7 @@ pub struct AppConfig {
     pub timelapse_interval_sec: u64,
     #[serde(default = "default_timelapse_layout")]
     pub timelapse_folder_layout: String,
-    #[serde(default)]
+    #[serde(default = "default_true")]
     pub check_updates: bool,
     #[serde(default = "default_true")]
     pub tray_hover_preview: bool,
@@ -107,6 +109,9 @@ fn default_language() -> String {
 fn default_theme() -> String {
     "green".to_string()
 }
+fn default_color_mode() -> String {
+    "auto".to_string()
+}
 fn default_true() -> bool {
     true
 }
@@ -120,10 +125,10 @@ fn default_timelapse_layout() -> String {
     "hourly".to_string()
 }
 fn default_hover_width() -> u32 {
-    340
+    460
 }
 fn default_hover_height() -> u32 {
-    192
+    260
 }
 fn default_win_width() -> u32 {
     1024
@@ -154,16 +159,17 @@ impl Default for AppConfig {
             snapshot_dir: default_snapshot_dir_string(),
             language: default_language(),
             theme: default_theme(),
+            color_mode: default_color_mode(),
             rotated: false,
-            auto_pause_bg: false,
+            auto_pause_bg: true,
             auto_resume_fg: true,
             start_minimized: false,
-            notify_connection: false,
+            notify_connection: true,
             timelapse_enabled: false,
             timelapse_mode: default_timelapse_mode(),
             timelapse_interval_sec: default_timelapse_interval(),
             timelapse_folder_layout: default_timelapse_layout(),
-            check_updates: false,
+            check_updates: true,
             tray_hover_preview: true,
             tray_hover_width: default_hover_width(),
             tray_hover_height: default_hover_height(),
@@ -234,6 +240,9 @@ pub fn load_config(path: &Path) -> AppConfig {
     if cfg.theme.trim().is_empty() {
         cfg.theme = default_theme();
     }
+    if !matches!(cfg.color_mode.as_str(), "auto" | "dark" | "light") {
+        cfg.color_mode = default_color_mode();
+    }
     if cfg.timelapse_interval_sec < 5 {
         cfg.timelapse_interval_sec = default_timelapse_interval();
     }
@@ -284,36 +293,144 @@ pub fn load_config(path: &Path) -> AppConfig {
     cfg
 }
 
-/// Her ayar icin Turkce + Ingilizce aciklama ve varsayilan deger iceren rehber blogu.
+/// Her ayar icin ayri satirlarda Turkce + Ingilizce aciklama ve varsayilan deger rehberi.
 fn build_bilingual_guide() -> serde_json::Value {
     serde_json::json!({
-        "ip": "TR: Yazıcı yerel IP adresi | EN: Printer local IP address (default: \"\")",
-        "port": "TR: Kamera TLS portu | EN: Camera TLS port (default: 6000)",
-        "http_port": "TR: Yerel arayüz HTTP portu | EN: Local UI HTTP port (default: 8765)",
-        "bind": "TR: Dinleme adresi (127.0.0.1 yerel, 0.0.0.0 tüm ağ) | EN: Bind host (default: \"127.0.0.1\")",
-        "fps": "TR: Akış maksimum kare/sn | EN: Max stream FPS (default: 5.0)",
-        "snapshot_dir": "TR: Kare ve timelapse kayıt klasörü | EN: Snapshot & timelapse folder (default: exe folder)",
-        "language": "TR: Arayüz dili (auto/tr/en/de/es/fr/ru) | EN: UI language (default: \"auto\")",
-        "theme": "TR: Tema rengi (green/blue/amber/purple/rose/cyan) | EN: Accent color (default: \"green\")",
-        "rotated": "TR: Görüntüyü 180° döndür | EN: Rotate camera 180° (default: false)",
-        "auto_pause_bg": "TR: Arka planda otomatik duraklat | EN: Auto-pause in background (default: false)",
-        "auto_resume_fg": "TR: Öne gelince otomatik devam et | EN: Auto-resume in foreground (default: true)",
-        "start_minimized": "TR: Simge durumunda (tepside) başlat | EN: Start minimized to tray (default: false)",
-        "notify_connection": "TR: Bağlantı kopma/gelme bildirimi | EN: Connection notifications (default: false)",
-        "timelapse_enabled": "TR: Zaman atlamalı kayıt açık/kapalı | EN: Enable timelapse recording (default: false)",
-        "timelapse_mode": "TR: Kayıt modu (interval=aralıklı, full=tüm kareler) | EN: Mode (interval/full, default: \"interval\")",
-        "timelapse_interval_sec": "TR: Aralıklı modda saniye (5-3600) | EN: Interval seconds (default: 30)",
-        "timelapse_folder_layout": "TR: Klasör düzeni (hourly=saatlik, daily=günlük, flat=düz) | EN: Folder layout (default: \"hourly\")",
-        "check_updates": "TR: GitHub sürüm kontrolü (isteğe bağlı) | EN: Opt-in GitHub update check (default: false)",
-        "tray_hover_preview": "TR: Tepsi simgesi üzerine gelince önizleme | EN: Tray icon hover preview (default: true)",
-        "tray_hover_width": "TR: Tepsi önizleme genişliği (px) | EN: Tray preview width px (default: 340)",
-        "tray_hover_height": "TR: Tepsi önizleme yüksekliği (px) | EN: Tray preview height px (default: 192)",
-        "lock_aspect_ratio": "TR: Pencereyi 16:9 en-boy oranında kilitle | EN: Lock 16:9 aspect ratio on resize (default: true)",
-        "window_width": "TR: Kayıtlı pencere genişliği | EN: Remembered window width (default: 1024)",
-        "window_height": "TR: Kayıtlı pencere yüksekliği | EN: Remembered window height (default: 576)",
-        "window_x": "TR: Kayıtlı pencere X konumu | EN: Remembered window X position (default: null)",
-        "window_y": "TR: Kayıtlı pencere Y konumu | EN: Remembered window Y position (default: null)",
-        "bambu_conf_path": "TR: Özel BambuStudio.conf yolu | EN: Custom BambuStudio.conf path (default: \"\")"
+        "ip": {
+            "tr": "Yazıcı yerel IP adresi",
+            "en": "Printer local IP address",
+            "default": ""
+        },
+        "port": {
+            "tr": "Kamera TLS portu",
+            "en": "Camera TLS port",
+            "default": 6000
+        },
+        "http_port": {
+            "tr": "Yerel arayüz HTTP portu",
+            "en": "Local UI HTTP port",
+            "default": 8765
+        },
+        "bind": {
+            "tr": "Dinleme adresi (127.0.0.1 yerel, 0.0.0.0 tüm ağ)",
+            "en": "Bind address (127.0.0.1 local, 0.0.0.0 LAN)",
+            "default": "127.0.0.1"
+        },
+        "fps": {
+            "tr": "Akış maksimum kare/sn",
+            "en": "Max stream FPS",
+            "default": 5.0
+        },
+        "snapshot_dir": {
+            "tr": "Kare ve timelapse kayıt klasörü",
+            "en": "Snapshot and timelapse save folder",
+            "default": "exe_folder"
+        },
+        "language": {
+            "tr": "Arayüz dili (auto/tr/en/de/es/fr/ru)",
+            "en": "UI language (auto detects OS language)",
+            "default": "auto"
+        },
+        "color_mode": {
+            "tr": "Açık/Koyu tema modu (auto/dark/light)",
+            "en": "Light/Dark theme mode (auto detects OS theme)",
+            "default": "auto"
+        },
+        "theme": {
+            "tr": "Vurgu rengi (green/blue/amber/purple/rose/cyan)",
+            "en": "Accent color theme",
+            "default": "green"
+        },
+        "rotated": {
+            "tr": "Görüntüyü 180° döndür",
+            "en": "Rotate camera 180 degrees",
+            "default": false
+        },
+        "auto_pause_bg": {
+            "tr": "Pencere arka plandayken otomatik duraklat",
+            "en": "Auto-pause stream in background",
+            "default": true
+        },
+        "auto_resume_fg": {
+            "tr": "Pencere öne gelince otomatik devam et",
+            "en": "Auto-resume stream in foreground",
+            "default": true
+        },
+        "start_minimized": {
+            "tr": "Simge durumunda (tepside) başlat",
+            "en": "Start minimized to system tray",
+            "default": false
+        },
+        "notify_connection": {
+            "tr": "Kamera bağlantı kopma/gelme bildirimi",
+            "en": "Connection disconnect/reconnect notifications",
+            "default": true
+        },
+        "timelapse_enabled": {
+            "tr": "Zaman atlamalı (Timelapse) kayıt",
+            "en": "Enable timelapse recording",
+            "default": false
+        },
+        "timelapse_mode": {
+            "tr": "Kayıt modu (interval=aralıklı, full=her kare)",
+            "en": "Timelapse mode (interval or full)",
+            "default": "interval"
+        },
+        "timelapse_interval_sec": {
+            "tr": "Aralıklı modda saniye (5-3600)",
+            "en": "Interval in seconds (5-3600)",
+            "default": 30
+        },
+        "timelapse_folder_layout": {
+            "tr": "Klasör düzeni (hourly=saatlik, daily=günlük, flat=düz)",
+            "en": "Folder layout (hourly, daily, flat)",
+            "default": "hourly"
+        },
+        "check_updates": {
+            "tr": "GitHub sürüm güncelleme kontrolü",
+            "en": "Check GitHub for new releases",
+            "default": true
+        },
+        "tray_hover_preview": {
+            "tr": "Tepsi simgesi üzerine gelince canlı önizleme",
+            "en": "Live camera popup on tray icon hover",
+            "default": true
+        },
+        "tray_hover_width": {
+            "tr": "Tepsi önizleme genişliği (px)",
+            "en": "Tray hover preview width (px)",
+            "default": 460
+        },
+        "tray_hover_height": {
+            "tr": "Tepsi önizleme yüksekliği (px)",
+            "en": "Tray hover preview height (px)",
+            "default": 260
+        },
+        "lock_aspect_ratio": {
+            "tr": "Pencereyi 16:9 en-boy oranında kilitle",
+            "en": "Lock 16:9 aspect ratio while resizing",
+            "default": true
+        },
+        "window_width": {
+            "tr": "Kayıtlı pencere genişliği (px)",
+            "en": "Remembered window width (px)",
+            "default": 1024
+        },
+        "window_height": {
+            "tr": "Kayıtlı pencere yüksekliği (px)",
+            "en": "Remembered window height (px)",
+            "default": 576
+        },
+        "window_x": {
+            "tr": "Kayıtlı pencere X konumu",
+            "en": "Remembered window X position",
+            "default": null
+        },
+        "window_y": {
+            "tr": "Kayıtlı pencere Y konumu",
+            "en": "Remembered window Y position",
+            "default": null
+        }
     })
 }
 
@@ -526,7 +643,10 @@ mod tests {
         assert!(text.contains("lock_aspect_ratio"));
         assert!(text.contains("timelapse_folder_layout"));
         let loaded = load_config(&tmp);
-        assert_eq!(loaded.tray_hover_width, 340);
+        assert_eq!(loaded.tray_hover_width, 460);
+        assert_eq!(loaded.tray_hover_height, 260);
+        assert!(loaded.check_updates);
+        assert_eq!(loaded.color_mode, "auto");
         assert_eq!(loaded.timelapse_folder_layout, "hourly");
         let _ = fs::remove_file(&tmp);
     }

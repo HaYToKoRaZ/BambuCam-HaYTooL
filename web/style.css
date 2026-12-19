@@ -15,6 +15,133 @@ body[data-theme="purple"] { --accent: #a855f7; --accent-hover: #9333ea; --accent
 body[data-theme="rose"]   { --accent: #f43f5e; --accent-hover: #e11d48; --accent-soft: rgba(244, 63, 94, 0.22); }
 body[data-theme="cyan"]   { --accent: #06b6d4; --accent-hover: #0891b2; --accent-soft: rgba(6, 182, 212, 0.22); }
 
+/* Acik tema (renk vurgularindan bagimsiz) */
+body[data-color-mode="light"] {
+  color-scheme: light;
+  --surface: #ffffff;
+  --border: #d4dce6;
+  --text: #0f172a;
+  --muted: #475569;
+}
+
+body[data-color-mode="light"] .empty {
+  background: #f1f5f9;
+}
+
+body[data-color-mode="light"] .empty-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+body[data-color-mode="light"] .modal.modal-wide {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+body[data-color-mode="light"] .modal-sidebar {
+  background: #f1f5f9;
+  border-right-color: #dce3ec;
+}
+
+body[data-color-mode="light"] .sidebar-brand,
+body[data-color-mode="light"] .sidebar-footer,
+body[data-color-mode="light"] .modal-header,
+body[data-color-mode="light"] .actions {
+  border-color: #dce3ec;
+}
+
+body[data-color-mode="light"] .sidebar-title,
+body[data-color-mode="light"] .modal-main .modal-header h2,
+body[data-color-mode="light"] .toggle-info strong,
+body[data-color-mode="light"] .bambu-badge-text strong,
+body[data-color-mode="light"] .profile-select,
+body[data-color-mode="light"] .sc-row {
+  color: #0f172a;
+}
+
+body[data-color-mode="light"] .bambu-badge-text span,
+body[data-color-mode="light"] .field label {
+  color: #334155;
+}
+
+body[data-color-mode="light"] .side-nav .seg-tab {
+  color: #475569;
+}
+
+body[data-color-mode="light"] .side-nav .seg-tab:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
+body[data-color-mode="light"] .side-nav .seg-tab.active {
+  color: #0f172a;
+}
+
+body[data-color-mode="light"] .settings-card {
+  background: #f8fafc;
+  border-color: #dce3ec;
+}
+
+body[data-color-mode="light"] .field input,
+body[data-color-mode="light"] .field select,
+body[data-color-mode="light"] .grid-3 input,
+body[data-color-mode="light"] .tl-input,
+body[data-color-mode="light"] .drop-btn,
+body[data-color-mode="light"] .drop-menu,
+body[data-color-mode="light"] .profile-chip,
+body[data-color-mode="light"] .btn:not(.primary):not(.danger) {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+body[data-color-mode="light"] .drop-item {
+  color: #0f172a;
+}
+
+body[data-color-mode="light"] .drop-item:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+body[data-color-mode="light"] .drop-item.active {
+  color: #0f172a;
+}
+
+body[data-color-mode="light"] .toggle-row,
+body[data-color-mode="light"] .sc-row {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+body[data-color-mode="light"] .switch {
+  background: #cbd5e1;
+  border-color: #94a3b8;
+}
+
+body[data-color-mode="light"] .switch::after {
+  background: #ffffff;
+}
+
+body[data-color-mode="light"] kbd {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+body[data-color-mode="light"] .modal-main .icon-btn {
+  color: #334155;
+}
+
+body[data-color-mode="light"] .modal-main .icon-btn:hover {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+body[data-color-mode="light"] .toast {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
 * {
   box-sizing: border-box;
 }
