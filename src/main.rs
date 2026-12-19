@@ -15,7 +15,7 @@ mod updater;
 use std::env;
 
 use crate::camera::{CameraManager, FrameStore};
-use crate::config::{app_dir, load_config};
+use crate::config::{config_file_path, load_config};
 use crate::desktop::run_desktop;
 use crate::server::start_server;
 use crate::single_instance::Acquired;
@@ -30,7 +30,7 @@ fn main() {
         Acquired::Primary(listener) => listener,
     };
 
-    let config_path = app_dir().join("config.json");
+    let config_path = config_file_path();
     let cfg = load_config(&config_path);
     let bind = cfg.bind.clone();
     let http_port = cfg.http_port;

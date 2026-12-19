@@ -10,10 +10,10 @@ fn main() {
         );
         res.set("CompanyName", "HaYTooL");
         res.set("LegalCopyright", "Copyright (c) 2026 HaYTooL (MIT License)");
-        res.set("OriginalFilename", "BambuCam.exe");
-        res.set("InternalName", "BambuCam");
-        res.set("FileVersion", "1.0.1");
-        res.set("ProductVersion", "1.0.1");
+        res.set("OriginalFilename", "BambuCam-HaYTooL.exe");
+        res.set("InternalName", "BambuCam-HaYTooL");
+        res.set("FileVersion", "1.0.2");
+        res.set("ProductVersion", "1.0.2");
         if let Err(err) = res.compile() {
             eprintln!("winresource uyarisi: {err}");
         }

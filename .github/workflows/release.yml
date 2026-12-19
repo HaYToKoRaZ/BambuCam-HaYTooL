@@ -52,9 +52,9 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ needs.meta.outputs.version }}"
-          $exe = "..\target\release\BambuCam.exe"
-          if (-not (Test-Path $exe)) { $exe = ".\target\release\BambuCam.exe" }
-          if (-not (Test-Path $exe)) { throw "BambuCam.exe bulunamadi" }
+          $exe = "..\target\release\BambuCam-HaYTooL.exe"
+          if (-not (Test-Path $exe)) { $exe = ".\target\release\BambuCam-HaYTooL.exe" }
+          if (-not (Test-Path $exe)) { throw "BambuCam-HaYTooL.exe bulunamadi" }
           New-Item -ItemType Directory -Force -Path .\dist | Out-Null
           $outName = "BambuCam-HaYTooL-v$ver-windows-x64.exe"
           Copy-Item $exe ".\dist\$outName" -Force
@@ -100,8 +100,8 @@ jobs:
         shell: bash
         run: |
           VER="${{ needs.meta.outputs.version }}"
-          BIN="../target/release/BambuCam"
-          [ -f "$BIN" ] || BIN="./target/release/BambuCam"
+          BIN="../target/release/BambuCam-HaYTooL"
+          [ -f "$BIN" ] || BIN="./target/release/BambuCam-HaYTooL"
           test -f "$BIN"
           mkdir -p dist
           OUT="BambuCam-HaYTooL-v${VER}-linux-x64.tar.gz"

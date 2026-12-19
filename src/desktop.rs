@@ -55,13 +55,18 @@ pub fn run_desktop(
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
+    let (saved_w, saved_h, saved_x, saved_y) = manager.window_geometry();
     let mut wb = WindowBuilder::new()
         .with_title("BambuCam HaYTooL")
         .with_decorations(false)
         .with_resizable(true)
         .with_visible(!start_minimized)
-        .with_inner_size(LogicalSize::new(1060.0, 640.0))
-        .with_min_inner_size(LogicalSize::new(320.0, 190.0));
+        .with_inner_size(LogicalSize::new(saved_w as f64, saved_h as f64))
+        .with_min_inner_size(LogicalSize::new(360.0, 202.0));
+
+    if let (Some(x), Some(y)) = (saved_x, saved_y) {
+        wb = wb.with_position(PhysicalPosition::new(x, y));
+    }
 
     if let Ok((rgba, w, h)) = load_icon_rgba() {
         if let Ok(win_icon) = WindowIcon::from_rgba(rgba, w, h) {
@@ -171,6 +176,25 @@ pub fn run_desktop(
     let mut pre_pip_size: Option<PhysicalSize<u32>> = None;
     let mut pre_pip_pos: Option<PhysicalPosition<i32>> = None;
     let mut pre_pip_aot = false;
+    let mut last_size: PhysicalSize<u32> = window.inner_size();
+    let mut ignore_next_resize = false;
+
+    let persist_window_state = |win: &tao::window::Window, mg: &CameraManager, pip: bool, fs: bool| {
+        if pip || fs || win.is_maximized() || win.is_minimized() {
+            return;
+        }
+        let scale = win.scale_factor();
+        let sz = win.inner_size();
+        let lw = (sz.width as f64 / scale).round() as u32;
+        let lh = (sz.height as f64 / scale).round() as u32;
+        let (px, py) = match win.outer_position() {
+            Ok(pos) => (Some(pos.x), Some(pos.y)),
+            Err(_) => (None, None),
+        };
+        if lw >= 360 && lh >= 202 {
+            mg.save_window_geometry(lw, lh, px, py);
+        }
+    };
 
     let app_url = url.to_string();
     let sync_js = |wv: &wry::WebView, fs: bool, aot: bool, pip: bool| {
@@ -191,21 +215,61 @@ pub fn run_desktop(
 
         match event {
             Event::WindowEvent {
+                event: WindowEvent::Resized(new_size),
+                ..
+            } => {
+                if ignore_next_resize {
+                    ignore_next_resize = false;
+                    last_size = new_size;
+                } else if manager.aspect_ratio_locked()
+                    && !is_fullscreen
+                    && !is_pip
+                    && !window.is_maximized()
+                    && !window.is_minimized()
+                    && new_size.width > 0
+                    && new_size.height > 0
+                {
+                    let dw = (new_size.width as i64 - last_size.width as i64).abs();
+                    let dh = (new_size.height as i64 - last_size.height as i64).abs();
+                    let (target_w, target_h) = if dw >= dh {
+                        (new_size.width, ((new_size.width as f64) * 9.0 / 16.0).round() as u32)
+                    } else {
+                        (((new_size.height as f64) * 16.0 / 9.0).round() as u32, new_size.height)
+                    };
+                    if (target_w as i64 - new_size.width as i64).abs() > 2
+                        || (target_h as i64 - new_size.height as i64).abs() > 2
+                    {
+                        ignore_next_resize = true;
+                        let locked = PhysicalSize::new(target_w.max(360), target_h.max(202));
+                        window.set_inner_size(locked);
+                        last_size = locked;
+                    } else {
+                        last_size = new_size;
+                    }
+                } else {
+                    last_size = new_size;
+                }
+            }
+            Event::WindowEvent {
                 event: WindowEvent::Focused(focused),
                 ..
             } => {
+                if !focused {
+                    persist_window_state(&window, &manager, is_pip, is_fullscreen);
+                }
                 notify_focus(&webview, focused && is_visible);
             }
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
+                persist_window_state(&window, &manager, is_pip, is_fullscreen);
                 if has_tray {
                     window.set_visible(false);
                     is_visible = false;
                     notify_focus(&webview, false);
                 } else {
-                    manager.stop();
+                    manager.shutdown_all();
                     server.shutdown();
                     *control_flow = ControlFlow::Exit;
                 }
@@ -455,14 +519,16 @@ pub fn run_desktop(
                     }
                 }
                 UserEvent::TrayHoverEnter(mx, my) => {
-                    if !manager.tray_hover_enabled() || is_pip {
+                    let (hover_on, hw, hh) = manager.hover_preview_settings();
+                    if !hover_on || is_pip {
                         return;
                     }
                     if let (Some(pw), Some(pwv)) = (&preview_window, &preview_webview) {
                         if !preview_visible {
+                            pw.set_inner_size(LogicalSize::new(hw as f64, hh as f64));
                             let scale = window.scale_factor();
-                            let pw_w = (320.0 * scale) as i32;
-                            let pw_h = (190.0 * scale) as i32;
+                            let pw_w = (hw as f64 * scale) as i32;
+                            let pw_h = (hh as f64 * scale) as i32;
                             let gap = (28.0 * scale) as i32;
                             let mut x = mx - pw_w / 2;
                             let mut y = my - pw_h - gap;
@@ -495,6 +561,7 @@ pub fn run_desktop(
                     }
                 }
                 UserEvent::Quit => {
+                    persist_window_state(&window, &manager, is_pip, is_fullscreen);
                     manager.shutdown_all();
                     server.shutdown();
                     *control_flow = ControlFlow::Exit;

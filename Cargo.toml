@@ -1,12 +1,12 @@
 [package]
 name = "bambucam"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
-description = "BambuCam-HaYTooL — Bambu Lab P1S/P1P/A1 native camera viewer without Bambu Studio or LAN-Only mode"
+description = "BambuCam HaYTooL — Bambu Lab P1S/P1P/A1 native camera viewer without Bambu Studio or LAN-Only mode"
 license = "MIT"
 
 [[bin]]
-name = "BambuCam"
+name = "BambuCam-HaYTooL"
 path = "src/main.rs"
 
 [dependencies]

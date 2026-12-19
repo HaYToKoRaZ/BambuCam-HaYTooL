@@ -9,9 +9,14 @@ window.BambuSettings = (function () {
     autostartEnabled: false,
     notifyConnection: false,
     timelapseEnabled: false,
+    timelapseMode: "interval",
     timelapseInterval: 30,
+    timelapseLayout: "hourly",
     checkUpdates: false,
     trayHoverPreview: true,
+    trayHoverW: 340,
+    trayHoverH: 192,
+    lockAspectRatio: true,
     printers: [],
     activePrinterId: "",
   };
@@ -191,9 +196,14 @@ window.BambuSettings = (function () {
     state.autostartEnabled = Boolean(cfg.autostart_enabled);
     state.notifyConnection = Boolean(cfg.notify_connection);
     state.timelapseEnabled = Boolean(cfg.timelapse_enabled);
+    state.timelapseMode = cfg.timelapse_mode || "interval";
     state.timelapseInterval = Number(cfg.timelapse_interval_sec) || 30;
+    state.timelapseLayout = cfg.timelapse_folder_layout || "hourly";
     state.checkUpdates = Boolean(cfg.check_updates);
     state.trayHoverPreview = cfg.tray_hover_preview !== false;
+    state.trayHoverW = Number(cfg.tray_hover_width) || 340;
+    state.trayHoverH = Number(cfg.tray_hover_height) || 192;
+    state.lockAspectRatio = cfg.lock_aspect_ratio !== false;
     state.printers = Array.isArray(cfg.printers) ? cfg.printers : [];
     state.activePrinterId = cfg.active_printer_id || "";
 
@@ -203,9 +213,15 @@ window.BambuSettings = (function () {
     $("chkAutostart").checked = state.autostartEnabled;
     $("chkNotifyConn").checked = state.notifyConnection;
     $("chkTimelapse").checked = state.timelapseEnabled;
+    $("selTimelapseMode").value = state.timelapseMode;
     $("inpTimelapseInterval").value = String(state.timelapseInterval);
+    $("selTimelapseLayout").value = state.timelapseLayout;
+    $("tlIntervalWrap").classList.toggle("hidden", state.timelapseMode === "full");
     $("chkCheckUpdates").checked = state.checkUpdates;
     $("chkTrayHover").checked = state.trayHoverPreview;
+    $("inpHoverW").value = String(state.trayHoverW);
+    $("inpHoverH").value = String(state.trayHoverH);
+    $("chkLockAspect").checked = state.lockAspectRatio;
 
     if (cfg.timelapse) {
       $("timelapseStat").textContent = cfg.timelapse.enabled
@@ -370,9 +386,32 @@ window.BambuSettings = (function () {
       if (!ok) e.target.checked = !next;
       else state.autostartEnabled = next;
     });
+    $("chkLockAspect").addEventListener("change", (e) => {
+      state.lockAspectRatio = Boolean(e.target.checked);
+      saveUiPrefs({ lock_aspect_ratio: state.lockAspectRatio });
+    });
     $("chkTrayHover").addEventListener("change", (e) => {
       state.trayHoverPreview = Boolean(e.target.checked);
       saveUiPrefs({ tray_hover_preview: state.trayHoverPreview });
+    });
+    const saveHoverSize = () => {
+      const w = Math.max(220, Math.min(720, Number($("inpHoverW").value) || 340));
+      const h = Math.max(124, Math.min(420, Number($("inpHoverH").value) || 192));
+      $("inpHoverW").value = String(w);
+      $("inpHoverH").value = String(h);
+      state.trayHoverW = w;
+      state.trayHoverH = h;
+      saveUiPrefs({ tray_hover_width: w, tray_hover_height: h });
+    };
+    $("inpHoverW").addEventListener("change", saveHoverSize);
+    $("inpHoverH").addEventListener("change", saveHoverSize);
+    document.querySelectorAll("[data-hover-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [w, h] = btn.getAttribute("data-hover-preset").split("x").map(Number);
+        $("inpHoverW").value = String(w);
+        $("inpHoverH").value = String(h);
+        saveHoverSize();
+      });
     });
     $("chkNotifyConn").addEventListener("change", (e) => {
       state.notifyConnection = Boolean(e.target.checked);
@@ -382,13 +421,27 @@ window.BambuSettings = (function () {
       state.timelapseEnabled = Boolean(e.target.checked);
       const interval = Math.max(5, Number($("inpTimelapseInterval").value) || 30);
       state.timelapseInterval = interval;
-      saveUiPrefs({ timelapse_enabled: state.timelapseEnabled, timelapse_interval_sec: interval });
+      saveUiPrefs({
+        timelapse_enabled: state.timelapseEnabled,
+        timelapse_mode: state.timelapseMode,
+        timelapse_interval_sec: interval,
+        timelapse_folder_layout: state.timelapseLayout,
+      });
+    });
+    $("selTimelapseMode").addEventListener("change", (e) => {
+      state.timelapseMode = e.target.value;
+      $("tlIntervalWrap").classList.toggle("hidden", state.timelapseMode === "full");
+      saveUiPrefs({ timelapse_mode: state.timelapseMode });
     });
     $("inpTimelapseInterval").addEventListener("change", (e) => {
       const interval = Math.max(5, Math.min(3600, Number(e.target.value) || 30));
       e.target.value = String(interval);
       state.timelapseInterval = interval;
       saveUiPrefs({ timelapse_interval_sec: interval });
+    });
+    $("selTimelapseLayout").addEventListener("change", (e) => {
+      state.timelapseLayout = e.target.value;
+      saveUiPrefs({ timelapse_folder_layout: state.timelapseLayout });
     });
     $("chkCheckUpdates").addEventListener("change", (e) => {
       state.checkUpdates = Boolean(e.target.checked);
@@ -502,9 +555,14 @@ window.BambuSettings = (function () {
         start_minimized: state.startMinimized,
         notify_connection: state.notifyConnection,
         timelapse_enabled: state.timelapseEnabled,
+        timelapse_mode: state.timelapseMode,
         timelapse_interval_sec: state.timelapseInterval,
+        timelapse_folder_layout: state.timelapseLayout,
         check_updates: state.checkUpdates,
         tray_hover_preview: state.trayHoverPreview,
+        tray_hover_width: state.trayHoverW,
+        tray_hover_height: state.trayHoverH,
+        lock_aspect_ratio: state.lockAspectRatio,
       };
       if (selectedDetectedIndex !== null) {
         payload.detected_index = selectedDetectedIndex;

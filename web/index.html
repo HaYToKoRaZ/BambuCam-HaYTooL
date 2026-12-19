@@ -125,240 +125,309 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Ayarlar Modali (3 Sekmeli Sik Tasarim) -->
+  <!-- Ayarlar Modali (Genis 2 Sutunlu Modern Tasarim) -->
   <div class="backdrop hidden" id="settingsBackdrop">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <div class="modal-header">
-        <div class="modal-brand">
-          <img src="/static/icon.png" alt="" width="28" height="28">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <!-- Sol Navigasyon Kenar Cubugu -->
+      <aside class="modal-sidebar">
+        <div class="sidebar-brand">
+          <img src="/static/icon.png" alt="" width="30" height="30">
           <div>
-            <h2 id="modalTitle" data-i18n="settingsTitle">Ayarlar</h2>
-            <span class="ver-line">BambuCam HaYTooL <strong id="appVersion">v1.0.0</strong></span>
+            <div class="sidebar-title">BambuCam</div>
+            <span class="ver-line">HaYTooL <strong id="appVersion">v1.0.2</strong></span>
           </div>
         </div>
 
-        <div class="header-pickers">
-          <!-- Dil Acilir Menu -->
-          <div class="dropdown" id="langDropdown">
-            <button class="drop-btn" id="btnLangDrop" type="button" title="Dil / Language">
-              <span id="langDropCurrent"></span>
-              <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2.5 4.5 6 8 9.5 4.5"/></svg>
-            </button>
-            <div class="drop-menu hidden" id="langMenu"></div>
-          </div>
-
-          <!-- Tema Rengi Acilir Menu -->
-          <div class="dropdown" id="themeDropdown">
-            <button class="drop-btn" id="btnThemeDrop" type="button" title="Tema Rengi">
-              <span class="theme-dot-preview" id="themeDotCurrent"></span>
-              <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2.5 4.5 6 8 9.5 4.5"/></svg>
-            </button>
-            <div class="drop-menu hidden" id="themeMenu">
-              <button type="button" class="drop-item" data-theme-pick="green"><span class="sw-dot" data-sw="green"></span><span>Bambu Yeşili</span></button>
-              <button type="button" class="drop-item" data-theme-pick="blue"><span class="sw-dot" data-sw="blue"></span><span>Okyanus Mavisi</span></button>
-              <button type="button" class="drop-item" data-theme-pick="amber"><span class="sw-dot" data-sw="amber"></span><span>Kehribar</span></button>
-              <button type="button" class="drop-item" data-theme-pick="purple"><span class="sw-dot" data-sw="purple"></span><span>Mor</span></button>
-              <button type="button" class="drop-item" data-theme-pick="rose"><span class="sw-dot" data-sw="rose"></span><span>Mercan</span></button>
-              <button type="button" class="drop-item" data-theme-pick="cyan"><span class="sw-dot" data-sw="cyan"></span><span>Camgöbeği</span></button>
-            </div>
-          </div>
-
-          <button class="icon-btn" id="btnModalX" type="button" aria-label="Kapat">
-            <svg viewBox="0 0 12 12" width="12" height="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>
+        <nav class="side-nav" role="tablist">
+          <button class="seg-tab active" type="button" role="tab" data-tab="printer">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10M12 18v2"/></svg>
+            <span data-i18n="tabPrinter">Yazıcı</span>
           </button>
+          <button class="seg-tab" type="button" role="tab" data-tab="appearance">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <span data-i18n="tabAppearance">Oynatıcı &amp; Tepsi</span>
+          </button>
+          <button class="seg-tab" type="button" role="tab" data-tab="capture">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+            <span data-i18n="tabCapture">Kayıt &amp; Timelapse</span>
+          </button>
+          <button class="seg-tab" type="button" role="tab" data-tab="shortcuts">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8"/></svg>
+            <span data-i18n="tabShortcuts">Kısayollar</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button class="btn danger full-w" type="button" id="btnReset" data-i18n="btnReset">Sıfırla</button>
         </div>
-      </div>
+      </aside>
 
-      <!-- Segmented Tab Bar -->
-      <div class="seg-tabs" role="tablist">
-        <button class="seg-tab active" type="button" role="tab" data-tab="printer" data-i18n="tabPrinter">Yazıcı</button>
-        <button class="seg-tab" type="button" role="tab" data-tab="appearance" data-i18n="tabAppearance">Görünüm &amp; Kayıt</button>
-        <button class="seg-tab" type="button" role="tab" data-tab="shortcuts" data-i18n="tabShortcuts">Kısayollar</button>
-      </div>
+      <!-- Sag Icerik Alani -->
+      <div class="modal-main">
+        <div class="modal-header">
+          <h2 id="modalTitle" data-i18n="settingsTitle">Ayarlar</h2>
 
-      <div class="modal-body">
-        <!-- SEKME 1: YAZICI -->
-        <div class="tab-pane" id="pane-printer">
-          <div class="settings-card">
-            <div class="card-head-row">
-              <span class="card-label" data-i18n="printersSection">Yazıcı Profilleri</span>
-              <button class="btn sm" type="button" id="btnShowAddPrinter" data-i18n="addPrinter">+ Yazıcı Ekle</button>
+          <div class="header-pickers">
+            <div class="dropdown" id="langDropdown">
+              <button class="drop-btn" id="btnLangDrop" type="button" title="Dil / Language">
+                <span id="langDropCurrent"></span>
+                <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2.5 4.5 6 8 9.5 4.5"/></svg>
+              </button>
+              <div class="drop-menu hidden" id="langMenu"></div>
             </div>
-            <div class="profiles-list" id="printerProfilesList"></div>
-            <div class="add-printer-form hidden" id="addPrinterForm">
-              <div class="grid-3">
-                <input id="inpNewName" type="text" placeholder="Ad (ör. A1 mini)" autocomplete="off">
-                <input id="inpNewIp" type="text" placeholder="IP (192.168.1.50)" autocomplete="off">
-                <input id="inpNewCode" type="password" placeholder="Erişim kodu" autocomplete="off">
+
+            <div class="dropdown" id="themeDropdown">
+              <button class="drop-btn" id="btnThemeDrop" type="button" title="Tema Rengi">
+                <span class="theme-dot-preview" id="themeDotCurrent"></span>
+                <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="2.5 4.5 6 8 9.5 4.5"/></svg>
+              </button>
+              <div class="drop-menu hidden" id="themeMenu">
+                <button type="button" class="drop-item" data-theme-pick="green"><span class="sw-dot" data-sw="green"></span><span>Bambu Yeşili</span></button>
+                <button type="button" class="drop-item" data-theme-pick="blue"><span class="sw-dot" data-sw="blue"></span><span>Okyanus Mavisi</span></button>
+                <button type="button" class="drop-item" data-theme-pick="amber"><span class="sw-dot" data-sw="amber"></span><span>Kehribar</span></button>
+                <button type="button" class="drop-item" data-theme-pick="purple"><span class="sw-dot" data-sw="purple"></span><span>Mor</span></button>
+                <button type="button" class="drop-item" data-theme-pick="rose"><span class="sw-dot" data-sw="rose"></span><span>Mercan</span></button>
+                <button type="button" class="drop-item" data-theme-pick="cyan"><span class="sw-dot" data-sw="cyan"></span><span>Camgöbeği</span></button>
               </div>
-              <button class="btn sm primary mt-8" type="button" id="btnAddPrinterSave">Ekle ve Bağlan</button>
             </div>
+
+            <button class="icon-btn" id="btnModalX" type="button" aria-label="Kapat">
+              <svg viewBox="0 0 12 12" width="12" height="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>
+            </button>
           </div>
+        </div>
 
-          <div class="settings-card">
-            <div class="card-label" data-i18n="sectionConn">Bağlantı</div>
-            <div class="grid-3-conn">
-              <div class="field last">
-                <label for="inpPrinterName" data-i18n="printerNameLabel">Yazıcı Adı</label>
-                <input id="inpPrinterName" type="text" placeholder="P1S" autocomplete="off">
+        <div class="modal-body">
+          <!-- SEKME 1: YAZICI -->
+          <div class="tab-pane" id="pane-printer">
+            <div class="settings-card">
+              <div class="card-head-row">
+                <span class="card-label" data-i18n="printersSection">Yazıcı Profilleri</span>
+                <button class="btn sm" type="button" id="btnShowAddPrinter" data-i18n="addPrinter">+ Yazıcı Ekle</button>
               </div>
-              <div class="field last">
-                <label for="inpIp" data-i18n="ipLabel">Yazıcı IP Adresi *</label>
-                <input id="inpIp" type="text" placeholder="192.168.1.100" autocomplete="off">
-              </div>
-              <div class="field last">
-                <label for="inpPort" data-i18n="portLabel">Port</label>
-                <input id="inpPort" type="number" min="1" max="65535" value="6000">
+              <div class="profiles-list" id="printerProfilesList"></div>
+              <div class="add-printer-form hidden" id="addPrinterForm">
+                <div class="grid-3">
+                  <input id="inpNewName" type="text" placeholder="Ad (ör. A1 mini)" autocomplete="off">
+                  <input id="inpNewIp" type="text" placeholder="IP (192.168.1.50)" autocomplete="off">
+                  <input id="inpNewCode" type="password" placeholder="Erişim kodu" autocomplete="off">
+                </div>
+                <button class="btn sm primary mt-8" type="button" id="btnAddPrinterSave">Ekle ve Bağlan</button>
               </div>
             </div>
-          </div>
 
-          <div class="settings-card">
-            <div class="card-head-row">
-              <span class="card-label" data-i18n="sectionAccess">Erişim</span>
-              <button class="btn sm" type="button" id="btnDetect" data-i18n="btnDetect">Bambu Studio'dan Bul</button>
-            </div>
-
-            <div class="bambu-badge hidden" id="bambuAutoBadge">
-              <div class="bambu-badge-text">
-                <strong data-i18n="credsProtectedTitle">Kamera erişim bilgileri gizli</strong>
-                <span id="bambuAutoDesc" data-i18n="credsProtectedDesc">Erişim kodu ve seri numarası güvenlik için arayüzde gösterilmez.</span>
-              </div>
-              <button class="link-btn" type="button" id="btnSwitchManual" data-i18n="changeCreds">Değiştir</button>
-            </div>
-
-            <div class="field hidden" id="printerPickerWrap">
-              <label for="printerPicker" data-i18n="bambuPicker">Bambu Studio Yazıcısı</label>
-              <select id="printerPicker"></select>
-            </div>
-
-            <div id="manualCredsWrap">
-              <div class="field">
-                <label for="inpCode" data-i18n="codeLabel">Erişim Kodu (Access Code)</label>
-                <div class="row">
-                  <input id="inpCode" type="password" placeholder="••••••••" autocomplete="off">
-                  <button class="btn" type="button" id="btnToggleCode" data-i18n="show">Göster</button>
+            <div class="settings-card">
+              <div class="card-label" data-i18n="sectionConn">Bağlantı</div>
+              <div class="grid-3-conn">
+                <div class="field last">
+                  <label for="inpPrinterName" data-i18n="printerNameLabel">Yazıcı Adı</label>
+                  <input id="inpPrinterName" type="text" placeholder="P1S" autocomplete="off">
+                </div>
+                <div class="field last">
+                  <label for="inpIp" data-i18n="ipLabel">Yazıcı IP Adresi *</label>
+                  <input id="inpIp" type="text" placeholder="192.168.1.100" autocomplete="off">
+                </div>
+                <div class="field last">
+                  <label for="inpPort" data-i18n="portLabel">Port</label>
+                  <input id="inpPort" type="number" min="1" max="65535" value="6000">
                 </div>
               </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-head-row">
+                <span class="card-label" data-i18n="sectionAccess">Erişim</span>
+                <button class="btn sm" type="button" id="btnDetect" data-i18n="btnDetect">Bambu Studio'dan Bul</button>
+              </div>
+
+              <div class="bambu-badge hidden" id="bambuAutoBadge">
+                <div class="bambu-badge-text">
+                  <strong data-i18n="credsProtectedTitle">Kamera erişim bilgileri gizli</strong>
+                  <span id="bambuAutoDesc" data-i18n="credsProtectedDesc">Erişim kodu ve seri numarası güvenlik için arayüzde gösterilmez.</span>
+                </div>
+                <button class="link-btn" type="button" id="btnSwitchManual" data-i18n="changeCreds">Değiştir</button>
+              </div>
+
+              <div class="field hidden" id="printerPickerWrap">
+                <label for="printerPicker" data-i18n="bambuPicker">Bambu Studio Yazıcısı</label>
+                <select id="printerPicker"></select>
+              </div>
+
+              <div id="manualCredsWrap">
+                <div class="field">
+                  <label for="inpCode" data-i18n="codeLabel">Erişim Kodu (Access Code)</label>
+                  <div class="row">
+                    <input id="inpCode" type="password" placeholder="••••••••" autocomplete="off">
+                    <button class="btn" type="button" id="btnToggleCode" data-i18n="show">Göster</button>
+                  </div>
+                </div>
+                <div class="field last">
+                  <label for="inpSerial" data-i18n="serialLabel">Seri Numarası (opsiyonel)</label>
+                  <input id="inpSerial" type="text" placeholder="01P0..." autocomplete="off">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SEKME 2: OYNATICI & TEPSI -->
+          <div class="tab-pane hidden" id="pane-appearance">
+            <div class="settings-card">
+              <div class="card-label" data-i18n="sectionPlayer">Pencere &amp; Oynatıcı</div>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong data-i18n="lockAspectLabel">16:9 en-boy oranını kilitle</strong>
+                  <span data-i18n="lockAspectDesc">Pencereyi kenardan büyütüp küçültürken oranı dengeli korur.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkLockAspect">
+              </label>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong data-i18n="autoPauseLabel">Arka planda otomatik duraklat</strong>
+                  <span data-i18n="autoPauseDesc">Pencere arka plana geçtiğinde veya tepsiye gizlendiğinde akışı duraklatır.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkAutoPauseBg">
+              </label>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong data-i18n="autoResumeLabel">Öne gelince otomatik devam et</strong>
+                  <span data-i18n="autoResumeDesc">Pencere tekrar öne geldiğinde canlı yayını otomatik başlatır.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkAutoResumeFg">
+              </label>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong data-i18n="startMinLabel">Simge durumunda (tepside) başlat</strong>
+                  <span data-i18n="startMinDesc">Uygulama açılırken pencere görünmez, yalnızca saatin yanında simgesi belirir.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkStartMinimized">
+              </label>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong data-i18n="autostartLabel">Windows ile otomatik başlat</strong>
+                  <span data-i18n="autostartDesc">Başlangıç klasörüne ikonlu kısayol ekler ve tepside sessiz başlatır.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkAutostart">
+              </label>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-label">Tepsi Önizleme &amp; Sistem</div>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong data-i18n="trayHoverLabel">Tepsi simgesi üzerine gelince önizle</strong>
+                  <span data-i18n="trayHoverDesc">Fareyi saatin yanındaki simgeye tutunca ufak canlı kamera penceresi açılır.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkTrayHover">
+              </label>
+              <div class="toggle-row" id="hoverSizeRow">
+                <div class="toggle-info">
+                  <strong data-i18n="hoverSizeLabel">Tepsi önizleme boyutu</strong>
+                  <span>Genişlik × Yükseklik (px)</span>
+                </div>
+                <div class="tl-controls">
+                  <button class="btn sm preset-btn" type="button" data-hover-preset="280x158">S</button>
+                  <button class="btn sm preset-btn" type="button" data-hover-preset="340x192">M</button>
+                  <button class="btn sm preset-btn" type="button" data-hover-preset="460x260">L</button>
+                  <input id="inpHoverW" class="tl-input" type="number" min="220" max="720" value="340" title="Genişlik">
+                  <span class="dim-x">×</span>
+                  <input id="inpHoverH" class="tl-input" type="number" min="124" max="420" value="192" title="Yükseklik">
+                </div>
+              </div>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong data-i18n="notifyConnLabel">Bağlantı bildirimleri</strong>
+                  <span data-i18n="notifyConnDesc">Kamera bağlantısı koptuğunda veya geri geldiğinde Windows bildirimi gösterir.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkNotifyConn">
+              </label>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <strong data-i18n="checkUpdatesLabel">Güncelleme kontrolü (isteğe bağlı)</strong>
+                  <span data-i18n="checkUpdatesDesc">Varsayılan kapalıdır. Açılırsa GitHub'dan yeni sürüm kontrolü yapar.</span>
+                  <span id="updateStatus" class="upd-stat"></span>
+                </div>
+                <div class="tl-controls">
+                  <button class="btn sm" type="button" id="btnCheckUpdateNow" data-i18n="checkNow">Kontrol Et</button>
+                  <input type="checkbox" class="switch" id="chkCheckUpdates">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SEKME 3: KAYIT & TIMELAPSE -->
+          <div class="tab-pane hidden" id="pane-capture">
+            <div class="settings-card">
+              <div class="card-label" data-i18n="sectionCapture">Kare Kaydı</div>
               <div class="field last">
-                <label for="inpSerial" data-i18n="serialLabel">Seri Numarası (opsiyonel)</label>
-                <input id="inpSerial" type="text" placeholder="01P0..." autocomplete="off">
+                <label for="inpSnapshotDir" data-i18n="snapshotDirLabel">Resim Kayıt Klasörü</label>
+                <div class="row">
+                  <input id="inpSnapshotDir" type="text" autocomplete="off">
+                  <button class="btn" type="button" id="btnPickFolder" data-i18n="pickFolder">Klasör Seç...</button>
+                </div>
+                <div class="hint" data-i18n="snapshotDirHint">Varsayılan: uygulamanın bulunduğu klasör.</div>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-head-row">
+                <span class="card-label" data-i18n="timelapseLabel">Zaman Atlamalı (Timelapse) Kayıt</span>
+                <div class="tl-controls">
+                  <span id="timelapseStat" class="tl-stat"></span>
+                  <input type="checkbox" class="switch" id="chkTimelapse">
+                </div>
+              </div>
+
+              <div class="grid-3-tl">
+                <div class="field last">
+                  <label for="selTimelapseMode" data-i18n="tlModeLabel">Kayıt modu</label>
+                  <select id="selTimelapseMode">
+                    <option value="interval" data-i18n="tlModeInterval">Aralıklı (sn)</option>
+                    <option value="full" data-i18n="tlModeFull">Full (Her kare)</option>
+                  </select>
+                </div>
+                <div class="field last" id="tlIntervalWrap">
+                  <label for="inpTimelapseInterval">Aralık (sn)</label>
+                  <input id="inpTimelapseInterval" type="number" min="5" max="3600" value="30">
+                </div>
+                <div class="field last">
+                  <label for="selTimelapseLayout" data-i18n="tlLayoutLabel">Klasör düzeni</label>
+                  <select id="selTimelapseLayout">
+                    <option value="hourly" data-i18n="tlLayoutHourly">Saatlik (YYYY-AA-GG/SS)</option>
+                    <option value="daily" data-i18n="tlLayoutDaily">Günlük (YYYY-AA-GG)</option>
+                    <option value="flat" data-i18n="tlLayoutFlat">Düz (tek klasör)</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- SEKME 2: OYNATICI & KAYIT -->
-        <div class="tab-pane hidden" id="pane-appearance">
-          <div class="settings-card">
-            <div class="card-label" data-i18n="sectionCapture">Kare Kaydı</div>
-            <div class="field last">
-              <label for="inpSnapshotDir" data-i18n="snapshotDirLabel">Resim Kayıt Klasörü</label>
-              <div class="row">
-                <input id="inpSnapshotDir" type="text" autocomplete="off">
-                <button class="btn" type="button" id="btnPickFolder" data-i18n="pickFolder">Klasör Seç...</button>
+          <!-- SEKME 4: KISAYOLLAR -->
+          <div class="tab-pane hidden" id="pane-shortcuts">
+            <div class="settings-card">
+              <div class="card-label" data-i18n="shortcutsTitle">Klavye Kısayolları</div>
+              <div class="shortcuts-list">
+                <div class="sc-row"><span data-i18n="scPause">Duraklat / Devam</span><span class="sc-keys"><kbd>Space</kbd> <kbd>K</kbd></span></div>
+                <div class="sc-row"><span data-i18n="scSnap">Kareyi Kaydet</span><span class="sc-keys"><kbd>S</kbd></span></div>
+                <div class="sc-row"><span data-i18n="scZoom">Yakınlaştır / Sıfırla</span><span class="sc-keys"><kbd>Tekerlek</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></div>
+                <div class="sc-row"><span data-i18n="scRot">180° Döndür</span><span class="sc-keys"><kbd>R</kbd></span></div>
+                <div class="sc-row"><span data-i18n="scPin">Her Zaman Üstte</span><span class="sc-keys"><kbd>T</kbd></span></div>
+                <div class="sc-row"><span data-i18n="scPip">Mini Pencere (PiP)</span><span class="sc-keys"><kbd>P</kbd></span></div>
+                <div class="sc-row"><span data-i18n="scFs">Tam Ekran</span><span class="sc-keys"><kbd>F</kbd> <kbd>F11</kbd></span></div>
+                <div class="sc-row"><span data-i18n="scSettings">Ayarlar</span><span class="sc-keys"><kbd>A</kbd></span></div>
+                <div class="sc-row"><span data-i18n="scMinHide">Küçült / Tepsiye Gizle</span><span class="sc-keys"><kbd>M</kbd> <kbd>H</kbd></span></div>
               </div>
-              <div class="hint" data-i18n="snapshotDirHint">Varsayılan: uygulamanın bulunduğu klasör.</div>
             </div>
           </div>
 
-          <div class="settings-card">
-            <div class="card-label" data-i18n="sectionPlayer">Oynatıcı Davranışı</div>
-            <label class="toggle-row">
-              <div class="toggle-info">
-                <strong data-i18n="autoPauseLabel">Arka planda otomatik duraklat</strong>
-                <span data-i18n="autoPauseDesc">Pencere arka plana geçtiğinde veya tepsiye gizlendiğinde akışı duraklatır.</span>
-              </div>
-              <input type="checkbox" class="switch" id="chkAutoPauseBg">
-            </label>
-            <label class="toggle-row">
-              <div class="toggle-info">
-                <strong data-i18n="autoResumeLabel">Öne gelince otomatik devam et</strong>
-                <span data-i18n="autoResumeDesc">Pencere tekrar öne geldiğinde canlı yayını otomatik başlatır.</span>
-              </div>
-              <input type="checkbox" class="switch" id="chkAutoResumeFg">
-            </label>
-            <label class="toggle-row">
-              <div class="toggle-info">
-                <strong data-i18n="startMinLabel">Simge durumunda (tepside) başlat</strong>
-                <span data-i18n="startMinDesc">Uygulama açılırken pencere görünmez, yalnızca saatin yanında simgesi belirir.</span>
-              </div>
-              <input type="checkbox" class="switch" id="chkStartMinimized">
-            </label>
-            <label class="toggle-row">
-              <div class="toggle-info">
-                <strong data-i18n="autostartLabel">Windows ile otomatik başlat</strong>
-                <span data-i18n="autostartDesc">Başlangıç klasörüne ikonlu kısayol ekler ve tepside sessiz başlatır.</span>
-              </div>
-              <input type="checkbox" class="switch" id="chkAutostart">
-            </label>
-            <label class="toggle-row">
-              <div class="toggle-info">
-                <strong data-i18n="trayHoverLabel">Tepsi simgesi üzerine gelince önizle</strong>
-                <span data-i18n="trayHoverDesc">Fareyi saatin yanındaki simgeye tutunca ufak canlı kamera penceresi açılır.</span>
-              </div>
-              <input type="checkbox" class="switch" id="chkTrayHover">
-            </label>
-            <label class="toggle-row">
-              <div class="toggle-info">
-                <strong data-i18n="notifyConnLabel">Bağlantı bildirimleri</strong>
-                <span data-i18n="notifyConnDesc">Kamera bağlantısı koptuğunda veya geri geldiğinde Windows bildirimi gösterir.</span>
-              </div>
-              <input type="checkbox" class="switch" id="chkNotifyConn">
-            </label>
-            <div class="toggle-row">
-              <div class="toggle-info">
-                <strong data-i18n="timelapseLabel">Zaman atlamalı (Timelapse) kayıt</strong>
-                <span data-i18n="timelapseDesc">Belirlenen aralıkla otomatik kare kaydeder (kayıt klasörü/timelapse).</span>
-              </div>
-              <div class="tl-controls">
-                <span id="timelapseStat" class="tl-stat"></span>
-                <input id="inpTimelapseInterval" class="tl-input" type="number" min="5" max="3600" value="30" title="Saniye">
-                <input type="checkbox" class="switch" id="chkTimelapse">
-              </div>
-            </div>
-            <div class="toggle-row">
-              <div class="toggle-info">
-                <strong data-i18n="checkUpdatesLabel">Güncelleme kontrolü (isteğe bağlı)</strong>
-                <span data-i18n="checkUpdatesDesc">Varsayılan kapalıdır. Açılırsa GitHub'dan yeni sürüm kontrolü yapar.</span>
-                <span id="updateStatus" class="upd-stat"></span>
-              </div>
-              <div class="tl-controls">
-                <button class="btn sm" type="button" id="btnCheckUpdateNow" data-i18n="checkNow">Kontrol Et</button>
-                <input type="checkbox" class="switch" id="chkCheckUpdates">
-              </div>
-            </div>
+          <div id="modalMsg" class="msg hidden"></div>
+        </div>
+
+        <div class="actions">
+          <span class="cfg-hint">BambuCam-HaYTooL.json</span>
+          <div class="actions-right">
+            <button class="btn" type="button" id="btnCancel" data-i18n="btnCancel">Kapat</button>
+            <button class="btn primary" type="button" id="btnSave" data-i18n="btnSave">Kaydet</button>
           </div>
-        </div>
-
-        <!-- SEKME 3: KISAYOLLAR -->
-        <div class="tab-pane hidden" id="pane-shortcuts">
-          <div class="settings-card">
-            <div class="card-label" data-i18n="shortcutsTitle">Klavye Kısayolları</div>
-            <div class="shortcuts-list">
-              <div class="sc-row"><span data-i18n="scPause">Duraklat / Devam</span><span class="sc-keys"><kbd>Space</kbd> <kbd>K</kbd></span></div>
-              <div class="sc-row"><span data-i18n="scSnap">Kareyi Kaydet</span><span class="sc-keys"><kbd>S</kbd></span></div>
-              <div class="sc-row"><span data-i18n="scZoom">Yakınlaştır / Sıfırla</span><span class="sc-keys"><kbd>Tekerlek</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></div>
-              <div class="sc-row"><span data-i18n="scRot">180° Döndür</span><span class="sc-keys"><kbd>R</kbd></span></div>
-              <div class="sc-row"><span data-i18n="scPin">Her Zaman Üstte</span><span class="sc-keys"><kbd>T</kbd></span></div>
-              <div class="sc-row"><span data-i18n="scPip">Mini Pencere (PiP)</span><span class="sc-keys"><kbd>P</kbd></span></div>
-              <div class="sc-row"><span data-i18n="scFs">Tam Ekran</span><span class="sc-keys"><kbd>F</kbd> <kbd>F11</kbd></span></div>
-              <div class="sc-row"><span data-i18n="scSettings">Ayarlar</span><span class="sc-keys"><kbd>A</kbd></span></div>
-              <div class="sc-row"><span data-i18n="scMinHide">Küçült / Tepsiye Gizle</span><span class="sc-keys"><kbd>M</kbd> <kbd>H</kbd></span></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="modalMsg" class="msg hidden"></div>
-      </div>
-
-      <div class="actions">
-        <div class="actions-left">
-          <button class="btn danger" type="button" id="btnReset" data-i18n="btnReset">Sıfırla</button>
-        </div>
-        <div class="actions-right">
-          <button class="btn" type="button" id="btnCancel" data-i18n="btnCancel">Kapat</button>
-          <button class="btn primary" type="button" id="btnSave" data-i18n="btnSave">Kaydet</button>
         </div>
       </div>
     </div>

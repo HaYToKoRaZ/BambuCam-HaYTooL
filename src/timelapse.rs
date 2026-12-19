@@ -1,6 +1,11 @@
-//! Zaman atlamali (Timelapse) otomatik kare kaydedici.
-//! Ayarlardan acildiginda her N saniyede bir yeni JPEG karesini
-//! `<snapshot_dir>/timelapse/<YYYY-MM-DD>/frame_NNNNN.jpg` olarak kaydeder.
+//! Zaman atlamali (Timelapse) ve tam (Full) otomatik kare kaydedici.
+//! - Modlar:
+//!   - "interval": belirlenen saniye araligiyla 1 kare kaydeder
+//!   - "full": yazicidan gelen her yeni kareyi eksiksiz kaydeder
+//! - Klasor duzeni:
+//!   - "hourly": <snapshot_dir>/timelapse/YYYY-MM-DD/HH/
+//!   - "daily":  <snapshot_dir>/timelapse/YYYY-MM-DD/
+//!   - "flat":   <snapshot_dir>/timelapse/
 
 use chrono::Local;
 use serde::Serialize;
@@ -16,14 +21,18 @@ use crate::camera::FrameStore;
 #[derive(Debug, Clone, Serialize)]
 pub struct TimelapseStatus {
     pub enabled: bool,
+    pub mode: String,
     pub interval_sec: u64,
+    pub folder_layout: String,
     pub saved_count: u64,
     pub last_file: String,
 }
 
 struct TimelapseConfig {
     enabled: bool,
+    mode: String,
     interval_sec: u64,
+    folder_layout: String,
     base_dir: PathBuf,
 }
 
@@ -38,13 +47,17 @@ impl TimelapseManager {
     pub fn start(
         store: Arc<FrameStore>,
         enabled: bool,
+        mode: String,
         interval_sec: u64,
+        folder_layout: String,
         base_dir: PathBuf,
     ) -> Arc<Self> {
         let mgr = Arc::new(Self {
             cfg: Mutex::new(TimelapseConfig {
                 enabled,
+                mode,
                 interval_sec: interval_sec.clamp(5, 3600),
+                folder_layout,
                 base_dir,
             }),
             saved_count: AtomicU64::new(0),
@@ -60,11 +73,27 @@ impl TimelapseManager {
         mgr
     }
 
-    pub fn configure(&self, enabled: bool, interval_sec: u64, base_dir: PathBuf) {
+    pub fn configure(
+        &self,
+        enabled: bool,
+        mode: String,
+        interval_sec: u64,
+        folder_layout: String,
+        base_dir: PathBuf,
+    ) {
         let mut g = self.cfg.lock().unwrap();
         let was_enabled = g.enabled;
         g.enabled = enabled;
+        g.mode = if mode == "full" {
+            "full".to_string()
+        } else {
+            "interval".to_string()
+        };
         g.interval_sec = interval_sec.clamp(5, 3600);
+        g.folder_layout = match folder_layout.as_str() {
+            "daily" | "flat" => folder_layout,
+            _ => "hourly".to_string(),
+        };
         g.base_dir = base_dir;
         if enabled && !was_enabled {
             self.saved_count.store(0, Ordering::SeqCst);
@@ -76,7 +105,9 @@ impl TimelapseManager {
         let g = self.cfg.lock().unwrap();
         TimelapseStatus {
             enabled: g.enabled,
+            mode: g.mode.clone(),
             interval_sec: g.interval_sec,
+            folder_layout: g.folder_layout.clone(),
             saved_count: self.saved_count.load(Ordering::SeqCst),
             last_file: self.last_file.lock().unwrap().clone(),
         }
@@ -87,15 +118,33 @@ impl TimelapseManager {
     }
 }
 
+fn target_dir(base_dir: &PathBuf, layout: &str) -> PathBuf {
+    let now = Local::now();
+    let root = base_dir.join("timelapse");
+    match layout {
+        "flat" => root,
+        "daily" => root.join(now.format("%Y-%m-%d").to_string()),
+        _ => root
+            .join(now.format("%Y-%m-%d").to_string())
+            .join(now.format("%H").to_string()),
+    }
+}
+
 fn timelapse_loop(mgr: Arc<TimelapseManager>, store: Arc<FrameStore>) {
     let mut last_saved_seq = 0u64;
     let mut elapsed_ms = 0u64;
 
     while !mgr.stop.load(Ordering::SeqCst) {
-        thread::sleep(Duration::from_millis(500));
-        let (enabled, interval_ms, base_dir) = {
+        thread::sleep(Duration::from_millis(250));
+        let (enabled, mode, interval_ms, layout, base_dir) = {
             let g = mgr.cfg.lock().unwrap();
-            (g.enabled, g.interval_sec * 1000, g.base_dir.clone())
+            (
+                g.enabled,
+                g.mode.clone(),
+                g.interval_sec * 1000,
+                g.folder_layout.clone(),
+                g.base_dir.clone(),
+            )
         };
 
         if !enabled {
@@ -103,22 +152,23 @@ fn timelapse_loop(mgr: Arc<TimelapseManager>, store: Arc<FrameStore>) {
             continue;
         }
 
-        elapsed_ms += 500;
-        if elapsed_ms < interval_ms {
-            continue;
+        if mode != "full" {
+            elapsed_ms += 250;
+            if elapsed_ms < interval_ms {
+                continue;
+            }
+            elapsed_ms = 0;
         }
-        elapsed_ms = 0;
 
         let st = store.status();
         if !st.connected || st.seq == 0 || st.seq == last_saved_seq {
             continue;
         }
-        let Some(frame) = store.snapshot_frame(Duration::from_millis(500)) else {
+        let Some(frame) = store.snapshot_frame(Duration::from_millis(400)) else {
             continue;
         };
 
-        let day = Local::now().format("%Y-%m-%d").to_string();
-        let dir = base_dir.join("timelapse").join(day);
+        let dir = target_dir(&base_dir, &layout);
         if fs::create_dir_all(&dir).is_err() {
             continue;
         }

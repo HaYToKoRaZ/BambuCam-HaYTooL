@@ -94,9 +94,14 @@ struct ConfigPayload {
     autostart_enabled: Option<bool>,
     notify_connection: Option<bool>,
     timelapse_enabled: Option<bool>,
+    timelapse_mode: Option<String>,
     timelapse_interval_sec: Option<u64>,
+    timelapse_folder_layout: Option<String>,
     check_updates: Option<bool>,
     tray_hover_preview: Option<bool>,
+    tray_hover_width: Option<u32>,
+    tray_hover_height: Option<u32>,
+    lock_aspect_ratio: Option<bool>,
     printer_name: Option<String>,
 }
 
@@ -380,9 +385,14 @@ fn handle_client(
                 autostart_enabled: parsed.autostart_enabled,
                 notify_connection: parsed.notify_connection,
                 timelapse_enabled: parsed.timelapse_enabled,
+                timelapse_mode: parsed.timelapse_mode,
                 timelapse_interval_sec: parsed.timelapse_interval_sec,
+                timelapse_folder_layout: parsed.timelapse_folder_layout,
                 check_updates: parsed.check_updates,
                 tray_hover_preview: parsed.tray_hover_preview,
+                tray_hover_width: parsed.tray_hover_width,
+                tray_hover_height: parsed.tray_hover_height,
+                lock_aspect_ratio: parsed.lock_aspect_ratio,
                 printer_name: parsed.printer_name,
             };
             match manager.update_config(upd) {

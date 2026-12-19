@@ -53,10 +53,15 @@ pub struct PublicConfig {
     pub autostart_enabled: bool,
     pub notify_connection: bool,
     pub timelapse_enabled: bool,
+    pub timelapse_mode: String,
     pub timelapse_interval_sec: u64,
+    pub timelapse_folder_layout: String,
     pub timelapse: TimelapseStatus,
     pub check_updates: bool,
     pub tray_hover_preview: bool,
+    pub tray_hover_width: u32,
+    pub tray_hover_height: u32,
+    pub lock_aspect_ratio: bool,
     pub printers: Vec<PublicPrinter>,
     pub active_printer_id: String,
     pub has_access_code: bool,
@@ -203,9 +208,14 @@ pub struct ConfigUpdate {
     pub autostart_enabled: Option<bool>,
     pub notify_connection: Option<bool>,
     pub timelapse_enabled: Option<bool>,
+    pub timelapse_mode: Option<String>,
     pub timelapse_interval_sec: Option<u64>,
+    pub timelapse_folder_layout: Option<String>,
     pub check_updates: Option<bool>,
     pub tray_hover_preview: Option<bool>,
+    pub tray_hover_width: Option<u32>,
+    pub tray_hover_height: Option<u32>,
+    pub lock_aspect_ratio: Option<bool>,
     pub printer_name: Option<String>,
 }
 
@@ -222,7 +232,9 @@ impl CameraManager {
         let timelapse = TimelapseManager::start(
             store.clone(),
             cfg.timelapse_enabled,
+            cfg.timelapse_mode.clone(),
             cfg.timelapse_interval_sec,
+            cfg.timelapse_folder_layout.clone(),
             PathBuf::from(&cfg.snapshot_dir),
         );
         Arc::new(Self {
@@ -234,8 +246,29 @@ impl CameraManager {
         })
     }
 
-    pub fn tray_hover_enabled(&self) -> bool {
-        self.cfg.lock().unwrap().tray_hover_preview
+    pub fn hover_preview_settings(&self) -> (bool, u32, u32) {
+        let cfg = self.cfg.lock().unwrap();
+        (cfg.tray_hover_preview, cfg.tray_hover_width, cfg.tray_hover_height)
+    }
+
+    pub fn aspect_ratio_locked(&self) -> bool {
+        self.cfg.lock().unwrap().lock_aspect_ratio
+    }
+
+    pub fn window_geometry(&self) -> (u32, u32, Option<i32>, Option<i32>) {
+        let cfg = self.cfg.lock().unwrap();
+        (cfg.window_width, cfg.window_height, cfg.window_x, cfg.window_y)
+    }
+
+    pub fn save_window_geometry(&self, w: u32, h: u32, x: Option<i32>, y: Option<i32>) {
+        let mut cfg = self.cfg.lock().unwrap();
+        cfg.window_width = w.clamp(360, 3840);
+        cfg.window_height = h.clamp(202, 2160);
+        if x.is_some() && y.is_some() {
+            cfg.window_x = x;
+            cfg.window_y = y;
+        }
+        let _ = save_config(&self.config_path, &cfg);
     }
 
     pub fn start_or_restart(&self) -> Result<&'static str, String> {
@@ -354,14 +387,33 @@ impl CameraManager {
             if let Some(te) = upd.timelapse_enabled {
                 cfg.timelapse_enabled = te;
             }
+            if let Some(tm) = upd.timelapse_mode {
+                if matches!(tm.as_str(), "interval" | "full") {
+                    cfg.timelapse_mode = tm;
+                }
+            }
             if let Some(ti) = upd.timelapse_interval_sec {
                 cfg.timelapse_interval_sec = ti.clamp(5, 3600);
+            }
+            if let Some(tl) = upd.timelapse_folder_layout {
+                if matches!(tl.as_str(), "hourly" | "daily" | "flat") {
+                    cfg.timelapse_folder_layout = tl;
+                }
             }
             if let Some(cu) = upd.check_updates {
                 cfg.check_updates = cu;
             }
             if let Some(thp) = upd.tray_hover_preview {
                 cfg.tray_hover_preview = thp;
+            }
+            if let Some(thw) = upd.tray_hover_width {
+                cfg.tray_hover_width = thw.clamp(220, 720);
+            }
+            if let Some(thh) = upd.tray_hover_height {
+                cfg.tray_hover_height = thh.clamp(124, 420);
+            }
+            if let Some(lar) = upd.lock_aspect_ratio {
+                cfg.lock_aspect_ratio = lar;
             }
 
             if let Some(idx) = upd.detected_index {
@@ -430,7 +482,9 @@ impl CameraManager {
 
             self.timelapse.configure(
                 cfg.timelapse_enabled,
+                cfg.timelapse_mode.clone(),
                 cfg.timelapse_interval_sec,
+                cfg.timelapse_folder_layout.clone(),
                 PathBuf::from(&cfg.snapshot_dir),
             );
 
@@ -648,10 +702,15 @@ impl CameraManager {
             autostart_enabled: autostart::is_enabled(),
             notify_connection: cfg.notify_connection,
             timelapse_enabled: cfg.timelapse_enabled,
+            timelapse_mode: cfg.timelapse_mode.clone(),
             timelapse_interval_sec: cfg.timelapse_interval_sec,
+            timelapse_folder_layout: cfg.timelapse_folder_layout.clone(),
             timelapse: self.timelapse.status(),
             check_updates: cfg.check_updates,
             tray_hover_preview: cfg.tray_hover_preview,
+            tray_hover_width: cfg.tray_hover_width,
+            tray_hover_height: cfg.tray_hover_height,
+            lock_aspect_ratio: cfg.lock_aspect_ratio,
             printers,
             active_printer_id: cfg.active_printer_id.clone(),
             has_access_code: code.is_some(),

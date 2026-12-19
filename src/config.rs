@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use crate::protocol::CAMERA_PORT;
 
+pub const CONFIG_FILENAME: &str = "BambuCam-HaYTooL.json";
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PrinterProfile {
     pub id: String,
@@ -55,26 +57,36 @@ pub struct AppConfig {
     pub notify_connection: bool,
     #[serde(default)]
     pub timelapse_enabled: bool,
+    #[serde(default = "default_timelapse_mode")]
+    pub timelapse_mode: String,
     #[serde(default = "default_timelapse_interval")]
     pub timelapse_interval_sec: u64,
+    #[serde(default = "default_timelapse_layout")]
+    pub timelapse_folder_layout: String,
     #[serde(default)]
     pub check_updates: bool,
     #[serde(default = "default_true")]
     pub tray_hover_preview: bool,
+    #[serde(default = "default_hover_width")]
+    pub tray_hover_width: u32,
+    #[serde(default = "default_hover_height")]
+    pub tray_hover_height: u32,
+    #[serde(default = "default_true")]
+    pub lock_aspect_ratio: bool,
+    #[serde(default = "default_win_width")]
+    pub window_width: u32,
+    #[serde(default = "default_win_height")]
+    pub window_height: u32,
+    #[serde(default)]
+    pub window_x: Option<i32>,
+    #[serde(default)]
+    pub window_y: Option<i32>,
     #[serde(default)]
     pub printers: Vec<PrinterProfile>,
     #[serde(default)]
     pub active_printer_id: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     pub bambu_conf_path: String,
-}
-
-fn default_timelapse_interval() -> u64 {
-    30
-}
-
-fn default_true() -> bool {
-    true
 }
 
 fn default_port() -> u16 {
@@ -94,6 +106,30 @@ fn default_language() -> String {
 }
 fn default_theme() -> String {
     "green".to_string()
+}
+fn default_true() -> bool {
+    true
+}
+fn default_timelapse_mode() -> String {
+    "interval".to_string()
+}
+fn default_timelapse_interval() -> u64 {
+    30
+}
+fn default_timelapse_layout() -> String {
+    "hourly".to_string()
+}
+fn default_hover_width() -> u32 {
+    340
+}
+fn default_hover_height() -> u32 {
+    192
+}
+fn default_win_width() -> u32 {
+    1024
+}
+fn default_win_height() -> u32 {
+    576
 }
 
 /// Varsayilan kare kayit klasoru: exe'nin bulundugu klasor.
@@ -124,9 +160,18 @@ impl Default for AppConfig {
             start_minimized: false,
             notify_connection: false,
             timelapse_enabled: false,
+            timelapse_mode: default_timelapse_mode(),
             timelapse_interval_sec: default_timelapse_interval(),
+            timelapse_folder_layout: default_timelapse_layout(),
             check_updates: false,
             tray_hover_preview: true,
+            tray_hover_width: default_hover_width(),
+            tray_hover_height: default_hover_height(),
+            lock_aspect_ratio: true,
+            window_width: default_win_width(),
+            window_height: default_win_height(),
+            window_x: None,
+            window_y: None,
             printers: Vec::new(),
             active_printer_id: String::new(),
             bambu_conf_path: String::new(),
@@ -149,13 +194,28 @@ pub fn app_dir() -> PathBuf {
         .unwrap_or_else(|| env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
 }
 
+pub fn config_file_path() -> PathBuf {
+    app_dir().join(CONFIG_FILENAME)
+}
+
+/// Eski `config.json` varsa otomatik olarak `BambuCam-HaYTooL.json` dosyasina tasir.
 pub fn load_config(path: &Path) -> AppConfig {
+    let legacy_path = path.with_file_name("config.json");
+    let source_path = if path.is_file() {
+        path
+    } else if legacy_path.is_file() {
+        &legacy_path
+    } else {
+        path
+    };
+
     let mut cfg = AppConfig::default();
-    if let Ok(raw) = fs::read_to_string(path) {
+    if let Ok(raw) = fs::read_to_string(source_path) {
         if let Ok(parsed) = serde_json::from_str::<AppConfig>(&raw) {
             cfg = parsed;
         }
     }
+
     if cfg.snapshot_dir.trim().is_empty() {
         cfg.snapshot_dir = default_snapshot_dir_string();
     }
@@ -177,6 +237,17 @@ pub fn load_config(path: &Path) -> AppConfig {
     if cfg.timelapse_interval_sec < 5 {
         cfg.timelapse_interval_sec = default_timelapse_interval();
     }
+    if !matches!(cfg.timelapse_mode.as_str(), "interval" | "full") {
+        cfg.timelapse_mode = default_timelapse_mode();
+    }
+    if !matches!(cfg.timelapse_folder_layout.as_str(), "hourly" | "daily" | "flat") {
+        cfg.timelapse_folder_layout = default_timelapse_layout();
+    }
+    cfg.tray_hover_width = cfg.tray_hover_width.clamp(220, 720);
+    cfg.tray_hover_height = cfg.tray_hover_height.clamp(124, 420);
+    cfg.window_width = cfg.window_width.clamp(360, 3840);
+    cfg.window_height = cfg.window_height.clamp(202, 2160);
+
     // Tek yazicili eski config.json'i otomatik olarak profillere tasi
     if cfg.printers.is_empty() && !cfg.ip.trim().is_empty() {
         let id = "p1".to_string();
@@ -204,14 +275,64 @@ pub fn load_config(path: &Path) -> AppConfig {
             cfg.access_code = active.access_code;
         }
     }
+
+    // Ilk acilista veya eski dosyadan geciste aciklamali BambuCam-HaYTooL.json'i olustur
+    if !path.is_file() {
+        let _ = save_config(path, &cfg);
+    }
+
     cfg
+}
+
+/// Her ayar icin Turkce + Ingilizce aciklama ve varsayilan deger iceren rehber blogu.
+fn build_bilingual_guide() -> serde_json::Value {
+    serde_json::json!({
+        "ip": "TR: Yazıcı yerel IP adresi | EN: Printer local IP address (default: \"\")",
+        "port": "TR: Kamera TLS portu | EN: Camera TLS port (default: 6000)",
+        "http_port": "TR: Yerel arayüz HTTP portu | EN: Local UI HTTP port (default: 8765)",
+        "bind": "TR: Dinleme adresi (127.0.0.1 yerel, 0.0.0.0 tüm ağ) | EN: Bind host (default: \"127.0.0.1\")",
+        "fps": "TR: Akış maksimum kare/sn | EN: Max stream FPS (default: 5.0)",
+        "snapshot_dir": "TR: Kare ve timelapse kayıt klasörü | EN: Snapshot & timelapse folder (default: exe folder)",
+        "language": "TR: Arayüz dili (auto/tr/en/de/es/fr/ru) | EN: UI language (default: \"auto\")",
+        "theme": "TR: Tema rengi (green/blue/amber/purple/rose/cyan) | EN: Accent color (default: \"green\")",
+        "rotated": "TR: Görüntüyü 180° döndür | EN: Rotate camera 180° (default: false)",
+        "auto_pause_bg": "TR: Arka planda otomatik duraklat | EN: Auto-pause in background (default: false)",
+        "auto_resume_fg": "TR: Öne gelince otomatik devam et | EN: Auto-resume in foreground (default: true)",
+        "start_minimized": "TR: Simge durumunda (tepside) başlat | EN: Start minimized to tray (default: false)",
+        "notify_connection": "TR: Bağlantı kopma/gelme bildirimi | EN: Connection notifications (default: false)",
+        "timelapse_enabled": "TR: Zaman atlamalı kayıt açık/kapalı | EN: Enable timelapse recording (default: false)",
+        "timelapse_mode": "TR: Kayıt modu (interval=aralıklı, full=tüm kareler) | EN: Mode (interval/full, default: \"interval\")",
+        "timelapse_interval_sec": "TR: Aralıklı modda saniye (5-3600) | EN: Interval seconds (default: 30)",
+        "timelapse_folder_layout": "TR: Klasör düzeni (hourly=saatlik, daily=günlük, flat=düz) | EN: Folder layout (default: \"hourly\")",
+        "check_updates": "TR: GitHub sürüm kontrolü (isteğe bağlı) | EN: Opt-in GitHub update check (default: false)",
+        "tray_hover_preview": "TR: Tepsi simgesi üzerine gelince önizleme | EN: Tray icon hover preview (default: true)",
+        "tray_hover_width": "TR: Tepsi önizleme genişliği (px) | EN: Tray preview width px (default: 340)",
+        "tray_hover_height": "TR: Tepsi önizleme yüksekliği (px) | EN: Tray preview height px (default: 192)",
+        "lock_aspect_ratio": "TR: Pencereyi 16:9 en-boy oranında kilitle | EN: Lock 16:9 aspect ratio on resize (default: true)",
+        "window_width": "TR: Kayıtlı pencere genişliği | EN: Remembered window width (default: 1024)",
+        "window_height": "TR: Kayıtlı pencere yüksekliği | EN: Remembered window height (default: 576)",
+        "window_x": "TR: Kayıtlı pencere X konumu | EN: Remembered window X position (default: null)",
+        "window_y": "TR: Kayıtlı pencere Y konumu | EN: Remembered window Y position (default: null)",
+        "bambu_conf_path": "TR: Özel BambuStudio.conf yolu | EN: Custom BambuStudio.conf path (default: \"\")"
+    })
 }
 
 pub fn save_config(path: &Path, cfg: &AppConfig) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let json = serde_json::to_string_pretty(cfg)
+    let mut val = serde_json::to_value(cfg)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    if let Some(obj) = val.as_object_mut() {
+        // _guide nesnesini en ustte tutmak icin yeni harita olustur
+        let mut ordered = serde_json::Map::new();
+        ordered.insert("_guide_TR_EN".to_string(), build_bilingual_guide());
+        for (k, v) in obj.iter() {
+            ordered.insert(k.clone(), v.clone());
+        }
+        val = serde_json::Value::Object(ordered);
+    }
+    let json = serde_json::to_string_pretty(&val)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, format!("{json}\n"))?;
@@ -321,7 +442,6 @@ pub fn parse_access_codes_from_conf_text(text: &str) -> Vec<DetectedPrinter> {
         .collect()
 }
 
-/// Belirli bir BambuStudio.conf dosyasindan yazicilari okur.
 pub fn detect_bambu_printers_in_file(path: &Path) -> Vec<DetectedPrinter> {
     let Ok(text) = fs::read_to_string(path) else {
         return Vec::new();
@@ -329,7 +449,6 @@ pub fn detect_bambu_printers_in_file(path: &Path) -> Vec<DetectedPrinter> {
     parse_access_codes_from_conf_text(&text)
 }
 
-/// BambuStudio.conf icindeki access_code eslesmelerini salt okunur olarak okur.
 pub fn detect_bambu_printers(custom_path: Option<&str>) -> Vec<DetectedPrinter> {
     for path in bambu_conf_candidates(custom_path) {
         let found = detect_bambu_printers_in_file(&path);
@@ -348,7 +467,7 @@ pub fn resolve_access_code(cfg: &AppConfig) -> (Option<String>, &'static str) {
         }
     }
     if !cfg.access_code.trim().is_empty() {
-        return (Some(cfg.access_code.trim().to_string()), "config.json");
+        return (Some(cfg.access_code.trim().to_string()), "BambuCam-HaYTooL.json");
     }
     let custom = if cfg.bambu_conf_path.trim().is_empty() {
         None
@@ -394,5 +513,21 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].serial, "01P0TEST1234");
         assert_eq!(found[0].access_code, "87654321");
+    }
+
+    #[test]
+    fn save_config_includes_bilingual_guide_and_roundtrips() {
+        let tmp = env::temp_dir().join("bambucam_test_cfg.json");
+        let _ = fs::remove_file(&tmp);
+        let cfg = AppConfig::default();
+        save_config(&tmp, &cfg).unwrap();
+        let text = fs::read_to_string(&tmp).unwrap();
+        assert!(text.contains("_guide_TR_EN"));
+        assert!(text.contains("lock_aspect_ratio"));
+        assert!(text.contains("timelapse_folder_layout"));
+        let loaded = load_config(&tmp);
+        assert_eq!(loaded.tray_hover_width, 340);
+        assert_eq!(loaded.timelapse_folder_layout, "hourly");
+        let _ = fs::remove_file(&tmp);
     }
 }
