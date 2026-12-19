@@ -25,11 +25,12 @@ pub struct PrinterProfile {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
-    #[serde(default)]
+    // Hassas baglanti bilgileri JSON'a ASLA yazilmaz; sifreli BambuCam-HaYTooL.dat dosyasinda saklanir.
+    #[serde(skip)]
     pub ip: String,
-    #[serde(default)]
+    #[serde(skip)]
     pub serial: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(skip)]
     pub access_code: String,
     #[serde(default = "default_port")]
     pub port: u16,
@@ -83,11 +84,11 @@ pub struct AppConfig {
     pub window_x: Option<i32>,
     #[serde(default)]
     pub window_y: Option<i32>,
-    #[serde(default)]
+    #[serde(skip)]
     pub printers: Vec<PrinterProfile>,
     #[serde(default)]
     pub active_printer_id: String,
-    #[serde(default)]
+    #[serde(skip)]
     pub bambu_conf_path: String,
 }
 
@@ -204,23 +205,27 @@ pub fn config_file_path() -> PathBuf {
     app_dir().join(CONFIG_FILENAME)
 }
 
-/// Eski `config.json` varsa otomatik olarak `BambuCam-HaYTooL.json` dosyasina tasir.
-pub fn load_config(path: &Path) -> AppConfig {
-    let legacy_path = path.with_file_name("config.json");
-    let source_path = if path.is_file() {
-        path
-    } else if legacy_path.is_file() {
-        &legacy_path
-    } else {
-        path
-    };
+pub fn vault_file_path_for(config_path: &Path) -> PathBuf {
+    config_path.with_file_name("BambuCam-HaYTooL.dat")
+}
 
+/// Tercihleri `BambuCam-HaYTooL.json` dosyasindan, hassas yazici bilgilerini ise
+/// sifreli `BambuCam-HaYTooL.dat` kasasindan yukler.
+pub fn load_config(path: &Path) -> AppConfig {
     let mut cfg = AppConfig::default();
-    if let Ok(raw) = fs::read_to_string(source_path) {
+    if let Ok(raw) = fs::read_to_string(path) {
         if let Ok(parsed) = serde_json::from_str::<AppConfig>(&raw) {
             cfg = parsed;
         }
     }
+
+    let vault_path = vault_file_path_for(path);
+    let vault = crate::vault::load_vault(&vault_path);
+    cfg.ip = vault.ip;
+    cfg.serial = vault.serial;
+    cfg.access_code = vault.access_code;
+    cfg.bambu_conf_path = vault.bambu_conf_path;
+    cfg.printers = vault.printers;
 
     if cfg.snapshot_dir.trim().is_empty() {
         cfg.snapshot_dir = default_snapshot_dir_string();
@@ -296,10 +301,9 @@ pub fn load_config(path: &Path) -> AppConfig {
 /// Her ayar icin ayri satirlarda Turkce + Ingilizce aciklama ve varsayilan deger rehberi.
 fn build_bilingual_guide() -> serde_json::Value {
     serde_json::json!({
-        "ip": {
-            "tr": "Yazıcı yerel IP adresi",
-            "en": "Printer local IP address",
-            "default": ""
+        "_security_vault": {
+            "tr": "Yazıcı IP, seri no ve erişim kodu bu JSON dosyasında tutulmaz; şifreli BambuCam-HaYTooL.dat dosyasında saklanır.",
+            "en": "Printer IP, serial and access code are never stored in this JSON; they are encrypted in BambuCam-HaYTooL.dat."
         },
         "port": {
             "tr": "Kamera TLS portu",
@@ -438,6 +442,27 @@ pub fn save_config(path: &Path, cfg: &AppConfig) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
+
+    // 1. Hassas yazici bilgilerini sifreli BambuCam-HaYTooL.dat dosyasina kaydet
+    let vault_path = vault_file_path_for(path);
+    let has_secrets = !cfg.ip.trim().is_empty()
+        || !cfg.serial.trim().is_empty()
+        || !cfg.access_code.trim().is_empty()
+        || !cfg.bambu_conf_path.trim().is_empty()
+        || !cfg.printers.is_empty();
+    if has_secrets || vault_path.is_file() {
+        let vault_data = crate::vault::VaultData {
+            ip: cfg.ip.clone(),
+            serial: cfg.serial.clone(),
+            access_code: cfg.access_code.clone(),
+            bambu_conf_path: cfg.bambu_conf_path.clone(),
+            printers: cfg.printers.clone(),
+        };
+        crate::vault::save_vault(&vault_path, &vault_data)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+    }
+
+    // 2. Hassas olmayan tercihleri BambuCam-HaYTooL.json dosyasina kaydet
     let mut val = serde_json::to_value(cfg)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     if let Some(obj) = val.as_object_mut() {
@@ -453,6 +478,7 @@ pub fn save_config(path: &Path, cfg: &AppConfig) -> std::io::Result<()> {
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, format!("{json}\n"))?;
+    let _ = fs::remove_file(path);
     fs::rename(&tmp, path)?;
     Ok(())
 }
@@ -627,7 +653,7 @@ pub fn resolve_access_code(cfg: &AppConfig) -> (Option<String>, &'static str) {
         }
     }
     if !cfg.access_code.trim().is_empty() {
-        return (Some(cfg.access_code.trim().to_string()), "BambuCam-HaYTooL.json");
+        return (Some(cfg.access_code.trim().to_string()), "BambuCam-HaYTooL.dat");
     }
     let custom = if cfg.bambu_conf_path.trim().is_empty() {
         None
@@ -677,20 +703,39 @@ mod tests {
 
     #[test]
     fn save_config_includes_bilingual_guide_and_roundtrips() {
-        let tmp = env::temp_dir().join("bambucam_test_cfg.json");
-        let _ = fs::remove_file(&tmp);
-        let cfg = AppConfig::default();
+        let dir = env::temp_dir().join("bambucam_cfg_vault_test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let tmp = dir.join("BambuCam-HaYTooL.json");
+        let vault_tmp = dir.join("BambuCam-HaYTooL.dat");
+
+        let mut cfg = AppConfig::default();
+        cfg.ip = "192.168.77.88".to_string();
+        cfg.serial = "01P0SECRET9999".to_string();
+        cfg.access_code = "55667788".to_string();
         save_config(&tmp, &cfg).unwrap();
+
+        // JSON dosyasinda hassas veri ASLA olmamali
         let text = fs::read_to_string(&tmp).unwrap();
         assert!(text.contains("_guide_TR_EN"));
-        assert!(text.contains("lock_aspect_ratio"));
-        assert!(text.contains("timelapse_folder_layout"));
+        assert!(text.contains("_security_vault"));
+        assert!(!text.contains("192.168.77.88"));
+        assert!(!text.contains("01P0SECRET9999"));
+        assert!(!text.contains("55667788"));
+        assert!(vault_tmp.is_file());
+
+        // Sifreli .dat dosyasindan geri yuklenmeli
         let loaded = load_config(&tmp);
+        assert_eq!(loaded.ip, "192.168.77.88");
+        assert_eq!(loaded.serial, "01P0SECRET9999");
+        assert_eq!(loaded.access_code, "55667788");
         assert_eq!(loaded.tray_hover_width, 460);
         assert_eq!(loaded.tray_hover_height, 260);
         assert!(loaded.check_updates);
+        assert!(!loaded.auto_pause_bg);
         assert_eq!(loaded.color_mode, "auto");
         assert_eq!(loaded.timelapse_folder_layout, "hourly");
-        let _ = fs::remove_file(&tmp);
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -65,7 +65,7 @@
 #### Themes, Languages & Portable Config
 - **Independent Light / Dark / Auto (OS) Mode + 6 Accent Colors:** Automatically matches your OS Light/Dark theme on first launch, paired with 6 selectable accent colors (Green, Emerald, Blue, Purple, Amber, Rose) in a spacious 2-column Settings modal.
 - **6 Languages with SVG Flags:** Automatic OS language detection with instant switching (`EN`, `TR`, `DE`, `ES`, `FR`, `RU`).
-- **Self-Documented Portable `BambuCam-HaYTooL.json`:** Every setting lives next to the executable with structured bilingual (TR/EN) descriptions and default values.
+- **Encrypted Credential Vault (`BambuCam-HaYTooL.dat`) & Portable JSON:** Printer IP, serial number, and access code are **never written to `BambuCam-HaYTooL.json`** — they are encrypted in `BambuCam-HaYTooL.dat` using Windows DPAPI (`CryptProtectData`) on Windows and machine/user-derived SHA-256 CTR + HMAC-SHA256 (`0600`) on Linux/Unix. Non-sensitive preferences live in `BambuCam-HaYTooL.json` with bilingual TR/EN guides.
 
 ### Keyboard Shortcuts
 
@@ -139,7 +139,7 @@ cargo build --release
 #### Tema, Dil ve Taşınabilir Ayar Dosyası
 - **Bağımsız Açık / Koyu / Otomatik (Sistem) Tema + 6 Vurgu Rengi:** İlk açılışta sistem temasını otomatik algılar; 6 farklı vurgu rengiyle (Yeşil, Zümrüt, Mavi, Mor, Kehribar, Gül) geniş 2 sütunlu Ayarlar penceresinde özelleştirilebilir.
 - **6 Dil (SVG Bayraklı):** Sistem dilini otomatik algılar (`TR`, `EN`, `DE`, `ES`, `FR`, `RU`).
-- **Açıklamalı Taşınabilir `BambuCam-HaYTooL.json`:** Tüm ayarlar `.exe` yanındaki JSON dosyasında, her anahtarın Türkçe/İngilizce açıklaması ve varsayılan değeriyle birlikte okunaklı şekilde saklanır.
+- **Şifreli Kasa (`BambuCam-HaYTooL.dat`) & Açıklamalı JSON:** Yazıcı IP, seri no ve erişim kodu `BambuCam-HaYTooL.json` dosyasına **asla yazılmaz**; Windows'ta yerleşik **DPAPI (`CryptProtectData`)**, Linux'ta ise makine/kullanıcı anahtarlı **SHA-256 CTR + HMAC-SHA256 (`chmod 0600`)** ile şifreli `BambuCam-HaYTooL.dat` dosyasında saklanır. Diğer tüm tercihler TR/EN açıklamalı `BambuCam-HaYTooL.json` dosyasında durur.
 
 ### Klavye Kısayolları
 

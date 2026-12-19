@@ -1,6 +1,8 @@
 # Kisisel yapilandirma ve hassas dosyalar
 config.json
 BambuCam-HaYTooL.json
+BambuCam-HaYTooL.dat
+*.dat
 BambuStudio.conf
 BambuStudio.conf.*
 *.bak

@@ -12,6 +12,7 @@ mod single_instance;
 mod timelapse;
 mod tray;
 mod updater;
+mod vault;
 
 use std::env;
 
