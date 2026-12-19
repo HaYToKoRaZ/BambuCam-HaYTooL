@@ -332,7 +332,9 @@
         <div class="card"><span class="kicker" data-i18n="kTray">Automation</span><h3 data-i18n="f9t">Windows Startup, Alerts &amp; Updates</h3><p data-i18n="f9d">Start silently in tray, add a proper iconized Windows Startup shortcut, get disconnect/reconnect alerts, and check GitHub releases.</p></div>
         <div class="card"><span class="kicker" data-i18n="kPriv">Privacy</span><h3 data-i18n="f10t">Hidden Credentials &amp; Auto-Detect</h3><p data-i18n="f10d">Auto-detect from Bambu Studio (or manual .conf picker) reads credentials locally in the backend and never exposes them in the UI.</p></div>
         <div class="card"><span class="kicker" data-i18n="kTheme">Personalize</span><h3 data-i18n="f11t">Light/Dark Auto Mode &amp; 6 Accents</h3><p data-i18n="f11d">Matches your OS Light or Dark theme automatically alongside 6 accent colors, 6 SVG-flag languages, and a clean 2-column Settings UI.</p></div>
-        <div class="card"><span class="kicker" data-i18n="kPers">Portable</span><h3 data-i18n="f12t">Documented JSON &amp; Clean Folder</h3><p data-i18n="f12d">All settings live in BambuCam-HaYTooL.json with bilingual TR/EN guides &amp; defaults. WebView2 cache stays out of your app folder.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kMqtt">MQTT 8883</span><h3 data-i18n="f13t">Live Telemetry &amp; 1-Click Light</h3><p data-i18n="f13d">See Nozzle/Bed temps, Print %, ETA, and Layer progress next to LIVE (and in Tray Hover Preview) plus toggle Chamber Light (L) without LAN mode.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kSd">FTPS 990</span><h3 data-i18n="f14t">SD Card &amp; Timelapse Gallery</h3><p data-i18n="f14d">Browse printer SD card with Explorer-style list, 16:9 timelapse thumbnail cards, 2x hover zoom, live download progress bar, and 1-click system playback.</p></div>
+        <div class="card"><span class="kicker" data-i18n="kPers">Portable</span><h3 data-i18n="f12t">Encrypted Vault &amp; Documented JSON</h3><p data-i18n="f12d">Credentials are encrypted in BambuCam-HaYTooL.dat (DPAPI / Linux 0600). Preferences live in BambuCam-HaYTooL.json with TR/EN guides.</p></div>
       </div>
     </section>
 
@@ -342,6 +344,7 @@
         <div class="sc-item"><span data-i18n="scPause">Play / Pause</span><span><kbd>Space</kbd> <kbd>K</kbd></span></div>
         <div class="sc-item"><span data-i18n="scZoom">Zoom / Reset</span><span><kbd>Wheel</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></div>
         <div class="sc-item"><span data-i18n="scSnap">Save Snapshot</span><span><kbd>S</kbd></span></div>
+        <div class="sc-item"><span data-i18n="scLight">Chamber Light</span><span><kbd>L</kbd></span></div>
         <div class="sc-item"><span data-i18n="scRot">Rotate 180°</span><span><kbd>R</kbd></span></div>
         <div class="sc-item"><span data-i18n="scPin">Always on Top</span><span><kbd>T</kbd></span></div>
         <div class="sc-item"><span data-i18n="scPip">Mini Window (PiP)</span><span><kbd>P</kbd></span></div>
@@ -418,6 +421,10 @@
         kTray: "Automation", f9t: "Windows Startup, Alerts & Updates", f9d: "Start silently in tray, add a proper iconized Windows Startup shortcut, get disconnect/reconnect alerts, and check GitHub releases.",
         kPriv: "Privacy", f10t: "Hidden Credentials & Auto-Detect", f10d: "Auto-detect from Bambu Studio (or manual .conf picker) reads credentials locally in the backend and never exposes them in the UI.",
         kTheme: "Personalize", f11t: "Light/Dark Auto Mode & 6 Accents", f11d: "Matches your OS Light or Dark theme automatically alongside 6 accent colors, 6 SVG-flag languages, and a clean 2-column Settings UI.",
+        kMqtt: "MQTT 8883", f13t: "Live Telemetry & 1-Click Light", f13d: "See Nozzle/Bed temps, Print %, ETA, and Layer progress next to LIVE (and in Tray Hover Preview) plus toggle Chamber Light (L) without LAN mode.",
+        kSd: "FTPS 990", f14t: "SD Card & Timelapse Gallery", f14d: "Browse printer SD card with Explorer-style list, 16:9 timelapse thumbnail cards, 2x hover zoom, live download progress bar, and 1-click system playback.",
+        kPers: "Portable", f12t: "Encrypted Vault & Documented JSON", f12d: "Credentials are encrypted in BambuCam-HaYTooL.dat (DPAPI / Linux 0600). Preferences live in BambuCam-HaYTooL.json with TR/EN guides.",
+        scLight: "Chamber Light",
         kPers: "Portable", f12t: "Documented JSON & Clean Folder", f12d: "All settings live in BambuCam-HaYTooL.json with bilingual TR/EN guides & defaults. WebView2 cache stays out of your app folder.",
         scTitle: "Keyboard Shortcuts", scPause: "Play / Pause", scZoom: "Zoom / Reset", scSnap: "Save Snapshot", scRot: "Rotate 180°", scPin: "Always on Top", scPip: "Mini Window (PiP)", scFs: "Fullscreen", scSet: "Settings", scMin: "Minimize / Hide to Tray"
       },
@@ -444,8 +451,10 @@
         kTray: "Otomasyon", f9t: "Windows Başlangıcı, Bildirim & Güncelleme", f9d: "Tepside sessiz başlatma, simgeli Windows başlangıç kısayolu, bağlantı kopma/kurulma bildirimleri ve GitHub sürüm kontrolü.",
         kPriv: "Gizlilik", f10t: "Gizli Erişim Bilgileri & Otomatik Bul", f10d: "Bambu Studio'dan Bul (veya manuel .conf seçici) erişim kodunu yerel arka planda okur, arayüzde asla göstermez.",
         kTheme: "Kişiselleştir", f11t: "Açık/Koyu Sistem Teması & 6 Renk", f11d: "İlk açılışta sistemin açık/koyu temasını algılar; 6 vurgu rengi, 6 SVG bayraklı dil ve ferah 2 sütunlu Ayarlar sunar.",
-        kPers: "Taşınabilir", f12t: "Açıklamalı JSON & Temiz Klasör", f12d: "Tüm ayarlar TR/EN açıklamalı BambuCam-HaYTooL.json içinde; WebView2 önbelleği uygulama klasörünü kirletmez.",
-        scTitle: "Klavye Kısayolları", scPause: "Duraklat / Devam", scZoom: "Yakınlaştır / Sıfırla", scSnap: "Kareyi Kaydet", scRot: "180° Döndür", scPin: "Her Zaman Üstte", scPip: "Mini Pencere (PiP)", scFs: "Tam Ekran", scSet: "Ayarlar", scMin: "Küçült / Tepsiye Gizle"
+        kMqtt: "MQTT 8883", f13t: "Canlı Telemetri & Tek Tık Işık", f13d: "CANLI yanında (ve tepsi hover önizlemesinde) Nozul/Tabla sıcaklığı, Baskı %, kalan süre ve katmanı görün; LAN modu olmadan kabin ışığını (L) yönetin.",
+        kSd: "FTPS 990", f14t: "SD Kart & Timelapse Galerisi", f14d: "Explorer tarzı liste, 16:9 timelapse thumbnail kartları, 2x hover büyütme, canlı indirme çubuğu ve tek tık sistem oynatıcısında izleme.",
+        kPers: "Taşınabilir", f12t: "Şifreli Kasa & Açıklamalı JSON", f12d: "Erişim bilgileri BambuCam-HaYTooL.dat içinde şifrelenir (DPAPI / Linux 0600). Diğer ayarlar TR/EN açıklamalı JSON'da durur.",
+        scTitle: "Klavye Kısayolları", scPause: "Duraklat / Devam", scZoom: "Yakınlaştır / Sıfırla", scSnap: "Kareyi Kaydet", scLight: "Kabin Işığı", scRot: "180° Döndür", scPin: "Her Zaman Üstte", scPip: "Mini Pencere (PiP)", scFs: "Tam Ekran", scSet: "Ayarlar", scMin: "Küçült / Tepsiye Gizle"
       },
       de: {
         navFeatures: "Funktionen", navShortcuts: "Kürzel", navFaq: "FAQ", navPortal: "Meine Apps",
