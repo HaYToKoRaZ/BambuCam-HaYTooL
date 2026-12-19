@@ -34,8 +34,12 @@ window.BambuSettings = (function () {
 
   const $ = (id) => document.getElementById(id);
 
+  function getLang() {
+    return window.resolveBambuLang(state.langPref);
+  }
+
   function t(key) {
-    const code = window.resolveBambuLang(state.langPref);
+    const code = getLang();
     const dict = window.BAMBU_I18N[code] || window.BAMBU_I18N.en;
     return dict[key] || window.BAMBU_I18N.en[key] || key;
   }
