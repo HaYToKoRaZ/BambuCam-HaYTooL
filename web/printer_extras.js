@@ -58,6 +58,23 @@ window.BambuPrinterExtras = (function () {
     return h > 0 ? h + "s " + m + "dk" : m + " dk";
   }
 
+  function fileIconSvg(item) {
+    if (item.is_dir) {
+      return '<span class="sd-ico ico-dir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>';
+    }
+    const ext = (item.name.split(".").pop() || "").toUpperCase();
+    if (ext === "MP4" || ext === "AVI" || ext === "MKV") {
+      return '<span class="sd-ico ico-vid"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg></span>';
+    }
+    if (ext === "3MF" || ext === "GCODE") {
+      return '<span class="sd-ico ico-3mf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>';
+    }
+    if (ext === "JPG" || ext === "JPEG" || ext === "PNG") {
+      return '<span class="sd-ico ico-img"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>';
+    }
+    return '<span class="sd-ico ico-file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>';
+  }
+
   function fileBadge(item) {
     if (item.is_dir) return { cls: "badge-dir", txt: "KLASÖR" };
     const ext = (item.name.split(".").pop() || "").toUpperCase();
@@ -636,6 +653,14 @@ window.BambuPrinterExtras = (function () {
     }
 
     const visibleItems = mode === "grid" ? filtered.slice(0, sdRenderLimit) : filtered;
+    const hasRowThumbs = mode === "list" && visibleItems.some((it) => Boolean(findThumbForItem(it, currentSdThumbMap)));
+    if (mode === "list") {
+      const hdr = document.createElement("div");
+      hdr.className = "sd-table-head" + (hasRowThumbs ? " with-thumb" : "");
+      hdr.innerHTML = '<span></span><span>Ad</span><span class="sd-col-r">Boyut</span><span class="sd-col-r">Tarih</span><span class="sd-col-r">İşlem</span>';
+      listEl.appendChild(hdr);
+    }
+
     visibleItems.forEach((item) => {
       const thumbPath = findThumbForItem(item, currentSdThumbMap);
 
@@ -691,13 +716,15 @@ window.BambuPrinterExtras = (function () {
         return;
       }
 
-      // Liste gorunumu (gorsel varsa kucuk onizleme ile)
+      // Modern Explorer Tarzi Tablo Liste Gorunumu
       const row = document.createElement("div");
-      row.className = "sd-row" + (item.is_dir ? " clickable" : "");
+      row.className = "sd-row" + (hasRowThumbs ? " with-thumb" : "") + (item.is_dir ? " clickable" : "");
       if (item.is_dir) {
         row.addEventListener("click", () => loadSdDir(item.path));
       }
 
+      const lead = document.createElement("div");
+      lead.className = "sd-lead";
       if (thumbPath) {
         const src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
         const mini = document.createElement("img");
@@ -706,26 +733,28 @@ window.BambuPrinterExtras = (function () {
         mini.alt = "";
         mini.src = src;
         attachThumbZoom(mini, src, item.name);
-        row.appendChild(mini);
+        lead.appendChild(mini);
       } else {
-        const badgeInfo = fileBadge(item);
-        const badge = document.createElement("span");
-        badge.className = "sd-badge " + badgeInfo.cls;
-        badge.textContent = badgeInfo.txt;
-        row.appendChild(badge);
+        lead.innerHTML = fileIconSvg(item);
       }
 
-      const info = document.createElement("div");
-      info.className = "sd-info";
-      const nameEl = document.createElement("strong");
-      nameEl.textContent = item.name;
-      nameEl.title = item.path;
-      const metaEl = document.createElement("span");
-      metaEl.textContent = item.is_dir ? item.modified : formatBytes(item.size) + " · " + item.modified;
-      info.appendChild(nameEl);
-      info.appendChild(metaEl);
+      const nameCell = document.createElement("div");
+      nameCell.className = "sd-name";
+      nameCell.textContent = item.name;
+      nameCell.title = item.path;
 
-      row.appendChild(info);
+      const sizeCell = document.createElement("div");
+      sizeCell.className = "sd-cell sd-col-r";
+      sizeCell.textContent = item.is_dir ? "Klasör" : formatBytes(item.size);
+
+      const dateCell = document.createElement("div");
+      dateCell.className = "sd-cell sd-col-r";
+      dateCell.textContent = item.modified;
+
+      row.appendChild(lead);
+      row.appendChild(nameCell);
+      row.appendChild(sizeCell);
+      row.appendChild(dateCell);
       row.appendChild(makeSdActionButtons(item));
       listEl.appendChild(row);
     });

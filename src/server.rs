@@ -13,6 +13,7 @@ use crate::updater;
 
 const INDEX_HTML: &[u8] = include_bytes!("../web/index.html");
 const PREVIEW_HTML: &[u8] = include_bytes!("../web/preview.html");
+const PREVIEW_JS: &[u8] = include_bytes!("../web/preview.js");
 const STYLE_CSS: &[u8] = include_bytes!("../web/style.css");
 const I18N_JS: &[u8] = include_bytes!("../web/i18n.js");
 const ZOOM_JS: &[u8] = include_bytes!("../web/zoom.js");
@@ -213,6 +214,9 @@ fn handle_client(
         }
         ("GET", "/preview") => {
             send_bytes(&mut stream, 200, "OK", "text/html; charset=utf-8", PREVIEW_HTML);
+        }
+        ("GET", "/static/preview.js") => {
+            send_bytes(&mut stream, 200, "OK", "application/javascript; charset=utf-8", PREVIEW_JS);
         }
         ("GET", "/static/style.css") => {
             send_bytes(&mut stream, 200, "OK", "text/css; charset=utf-8", STYLE_CSS);
