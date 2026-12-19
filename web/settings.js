@@ -562,6 +562,16 @@ window.BambuSettings = (function () {
         }
       });
     }
+    const fbBtn = $("btnFeedback");
+    if (fbBtn) {
+      fbBtn.addEventListener("click", () => {
+        if (window.ipc && typeof window.ipc.postMessage === "function") {
+          if (hooks) hooks.sendIpc("open_feedback");
+        } else {
+          window.open("https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new", "_blank", "noopener");
+        }
+      });
+    }
     $("btnSettings").addEventListener("click", open);
     $("btnOpenSetup").addEventListener("click", open);
     $("btnCancel").addEventListener("click", close);

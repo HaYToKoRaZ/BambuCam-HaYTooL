@@ -30,6 +30,17 @@
 
 **BambuCam HaYTooL** is an ultra-lightweight (~1.8 MB) modular native **Rust** desktop viewer (`tao` + `wry` WebView2/WebKitGTK + `tray-icon`) to watch your **Bambu Lab P1S / P1P / A1 / A1 mini** chamber camera **without opening Bambu Studio** and **without enabling LAN-Only mode**.
 
+### Supported Printers & Compatibility
+
+| Printer Model | Protocol | Status |
+|---|---|---|
+| **Bambu Lab P1S** | Local TLS Port `6000` (JPEG) | ✅ **Tested & Verified** |
+| **Bambu Lab P1P** | Local TLS Port `6000` (JPEG) | ✅ **Tested & Verified** |
+| **Bambu Lab A1 / A1 mini** | Local TLS Port `6000` (JPEG) | 🧪 Expected to work — [please report your test result](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new)! |
+| **Bambu Lab X1 / X1C / X1E** | RTSPS Port `322` (H.264) | ❌ Not supported yet (different streaming protocol) — [request / feedback](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new) |
+
+> Tested on another Bambu Lab printer? Click **Feedback** in Settings or open a quick [GitHub Issue](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new) so we can update the compatibility list!
+
 ### Complete Feature List
 
 #### Performance, Privacy & Connectivity
@@ -103,6 +114,17 @@ cargo build --release
 ## <img src="https://flagcdn.com/24x18/tr.png" alt="TR" width="22" /> Türkçe
 
 **BambuCam HaYTooL**, **Bambu Lab P1S / P1P / A1 / A1 mini** yazıcı kamerasını **Bambu Studio'yu açmadan** ve **LAN-Only modunu etkinleştirmeden** izlemek için **Rust** ile modüler olarak geliştirilmiş ultra hafif (~1.8 MB), %100 yerel masaüstü uygulamasıdır.
+
+### Desteklenen Yazıcılar & Uyumluluk
+
+| Yazıcı Modeli | Protokol | Durum |
+|---|---|---|
+| **Bambu Lab P1S** | Yerel TLS Port `6000` (JPEG) | ✅ **Test Edildi & Onaylandı** |
+| **Bambu Lab P1P** | Yerel TLS Port `6000` (JPEG) | ✅ **Test Edildi & Onaylandı** |
+| **Bambu Lab A1 / A1 mini** | Yerel TLS Port `6000` (JPEG) | 🧪 Çalışması bekleniyor — [lütfen test sonucunu bildirin](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new)! |
+| **Bambu Lab X1 / X1C / X1E** | RTSPS Port `322` (H.264) | ❌ Henüz desteklenmiyor (farklı akış protokolü) — [talep / geri bildirim](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new) |
+
+> Farklı bir Bambu Lab yazıcıda denediyseniz Ayarlar'daki **Geri Bildirim** butonundan veya [GitHub Issues](https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new) sayfasından bize bildirin!
 
 ### Tüm Özellikler
 

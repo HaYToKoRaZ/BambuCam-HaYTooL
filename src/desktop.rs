@@ -21,6 +21,7 @@ enum UserEvent {
     ShowWindow,
     OpenInBrowser,
     OpenGithub,
+    OpenFeedback,
     OpenSettings,
     MinimizeWindow,
     ToggleMaximize,
@@ -109,6 +110,7 @@ pub fn run_desktop(
                     "pick_bambu_conf" => Some(UserEvent::PickBambuConf),
                     "save_snapshot" => Some(UserEvent::SaveSnapshot),
                     "open_github" => Some(UserEvent::OpenGithub),
+                    "open_feedback" => Some(UserEvent::OpenFeedback),
                     "quit_app" => Some(UserEvent::Quit),
                     _ => None,
                 };
@@ -302,6 +304,9 @@ pub fn run_desktop(
                 }
                 UserEvent::OpenGithub => {
                     open_url_in_browser("https://github.com/HaYToKoRaZ/BambuCam-HaYTooL");
+                }
+                UserEvent::OpenFeedback => {
+                    open_url_in_browser("https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/issues/new");
                 }
                 UserEvent::OpenSettings => {
                     if !is_visible {
