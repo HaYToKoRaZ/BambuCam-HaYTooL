@@ -258,8 +258,9 @@ fn mqtt_session(
 
     let tcp = TcpStream::connect_timeout(&addr, Duration::from_secs(6))
         .map_err(|e| format!("MQTT baglanti hatasi: {e}"))?;
-    let _ = tcp.set_read_timeout(Some(Duration::from_millis(300)));
-    let _ = tcp.set_write_timeout(Some(Duration::from_secs(5)));
+    // ESP32 TLS el sikismasi 1-3 sn surebilir; once genis zaman asimi ver!
+    let _ = tcp.set_read_timeout(Some(Duration::from_secs(8)));
+    let _ = tcp.set_write_timeout(Some(Duration::from_secs(8)));
 
     let connector = TlsConnector::builder()
         .danger_accept_invalid_certs(true)
@@ -270,6 +271,9 @@ fn mqtt_session(
     let mut tls: TlsStream<TcpStream> = connector
         .connect(ip, tcp)
         .map_err(|e| format!("MQTT TLS el sikisma hatasi: {e}"))?;
+
+    // El sikisma tamamlandi — artik komut kuyrugunu hizli kontrol etmek icin kisa okuma zaman asimi
+    let _ = tls.get_ref().set_read_timeout(Some(Duration::from_millis(300)));
 
     // 1. MQTT CONNECT (3.1.1)
     let client_id = format!("bambucam-{}", chrono::Local::now().timestamp_millis() % 100000);
