@@ -830,7 +830,7 @@ fn enrich_with_lan_discovery(found: &[crate::config::DetectedPrinter]) -> Vec<De
     if found.is_empty() {
         return Vec::new();
     }
-    let lan = crate::discovery::discover_lan_printers(Duration::from_millis(3200));
+    let lan = crate::discovery::discover_lan_printers(Duration::from_millis(1600));
     found
         .iter()
         .enumerate()
@@ -838,7 +838,7 @@ fn enrich_with_lan_discovery(found: &[crate::config::DetectedPrinter]) -> Vec<De
             let matched = lan
                 .iter()
                 .find(|l| !l.serial.is_empty() && l.serial.eq_ignore_ascii_case(&p.serial))
-                .or_else(|| if found.len() == 1 && lan.len() == 1 { lan.first() } else { None });
+                .or_else(|| if lan.len() == 1 { lan.first() } else { lan.get(i) });
             let ip = matched.map(|m| m.ip.clone()).unwrap_or_default();
             let name = matched.map(|m| m.name.clone()).unwrap_or_default();
             let label = if !ip.is_empty() && !name.is_empty() {

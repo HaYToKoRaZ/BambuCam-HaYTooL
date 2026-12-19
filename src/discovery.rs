@@ -1,12 +1,18 @@
-//! Bambu Lab yazici LAN kesfi (SSDP UDP multicast 239.255.255.250:2021)
-//! ve yerel ag alt-ag oneki (orn. "192.168.1.") tespiti.
+//! Bambu Lab yazici LAN kesfi:
+//! 1. Paralel yerel alt-ag TCP port 6000 + TLS taramasi (~1.5 sn, Windows Firewall'a takilmaz)
+//! 2. SSDP UDP multicast (239.255.255.250:2021) ile yazici adi/seri no eslestirme
+//! 3. Fallback: PC yerel alt-ag oneki (orn. "192.168.1.")
 
+use native_tls::TlsConnector;
 use std::collections::HashMap;
-use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
+use std::net::{Ipv4Addr, SocketAddr, TcpStream, UdpSocket};
+use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::{Duration, Instant};
 
 const SSDP_MCAST_ADDR: Ipv4Addr = Ipv4Addr::new(239, 255, 255, 250);
 const BAMBU_SSDP_PORT: u16 = 2021;
+const BAMBU_CAMERA_PORT: u16 = 6000;
 
 #[derive(Debug, Clone)]
 pub struct LanPrinter {
@@ -18,7 +24,6 @@ pub struct LanPrinter {
 /// Bilgisayarin yerel LAN IPv4 adresini (hic paket gondermeden OS yonlendirme tablosundan) okur.
 pub fn detect_local_ipv4() -> Option<Ipv4Addr> {
     let sock = UdpSocket::bind("0.0.0.0:0").ok()?;
-    // UDP connect paket gondermez; sadece OS'un varsayilan yerel ag arayuzunu secer.
     sock.connect("1.1.1.1:80").ok()?;
     match sock.local_addr().ok()? {
         SocketAddr::V4(v4) => {
@@ -99,9 +104,8 @@ pub fn parse_ssdp_packet(text: &str, sender_ip: Option<Ipv4Addr>) -> Option<LanP
     Some(LanPrinter { ip, serial, name })
 }
 
-/// Yerel agda Bambu Lab yazicilarinin SSDP yayinlarini belirtilen sure boyunca dinler.
-/// Port 2021 baska bir uygulama (orn. Bambu Studio) tarafindan tutuluyorsa guvenle bos doner.
-pub fn discover_lan_printers(timeout: Duration) -> Vec<LanPrinter> {
+/// SSDP multicast dinleyici (en fazla `timeout` kadar).
+fn discover_via_ssdp(timeout: Duration) -> Vec<LanPrinter> {
     let sock = match UdpSocket::bind(SocketAddr::from(([0, 0, 0, 0], BAMBU_SSDP_PORT))) {
         Ok(s) => s,
         Err(_) => return Vec::new(),
@@ -111,7 +115,7 @@ pub fn discover_lan_printers(timeout: Duration) -> Vec<LanPrinter> {
     if iface != Ipv4Addr::UNSPECIFIED {
         let _ = sock.join_multicast_v4(&SSDP_MCAST_ADDR, &Ipv4Addr::UNSPECIFIED);
     }
-    let _ = sock.set_read_timeout(Some(Duration::from_millis(250)));
+    let _ = sock.set_read_timeout(Some(Duration::from_millis(200)));
 
     let mut found: HashMap<String, LanPrinter> = HashMap::new();
     let deadline = Instant::now() + timeout;
@@ -126,21 +130,91 @@ pub fn discover_lan_printers(timeout: Duration) -> Vec<LanPrinter> {
                     SocketAddr::V6(_) => None,
                 };
                 if let Some(printer) = parse_ssdp_packet(&text, sender_ip) {
-                    let key = if !printer.serial.is_empty() {
-                        printer.serial.clone()
-                    } else {
-                        printer.ip.clone()
-                    };
-                    found.insert(key, printer);
+                    found.insert(printer.ip.clone(), printer);
                 }
             }
-            Err(_) => {
-                // Okuma zaman asimi — deadline bitene kadar devam
-            }
+            Err(_) => {}
         }
     }
 
     found.into_values().collect()
+}
+
+/// Paralel yerel alt-ag TCP port 6000 + TLS taramasi (~1.2 - 1.8 sn).
+/// Giden TCP baglantisi oldugu icin Windows Firewall gelen paket engelinden etkilenmez.
+fn scan_subnet_port_6000() -> Vec<String> {
+    let Some(local_ip) = detect_local_ipv4() else {
+        return Vec::new();
+    };
+    let [a, b, c, self_last] = local_ip.octets();
+    let queue: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(
+        (1u8..=254u8).filter(|&h| h != self_last).collect(),
+    ));
+    let found: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let connector = match TlsConnector::builder()
+        .danger_accept_invalid_certs(true)
+        .danger_accept_invalid_hostnames(true)
+        .build()
+    {
+        Ok(c) => Arc::new(c),
+        Err(_) => return Vec::new(),
+    };
+
+    let worker_count = 64usize;
+    let mut handles = Vec::with_capacity(worker_count);
+    for _ in 0..worker_count {
+        let q = queue.clone();
+        let out = found.clone();
+        let tls = connector.clone();
+        handles.push(thread::spawn(move || loop {
+            let next_host = {
+                let mut guard = q.lock().unwrap();
+                guard.pop()
+            };
+            let Some(host) = next_host else { break };
+            let ip = Ipv4Addr::new(a, b, c, host);
+            let addr = SocketAddr::from((ip, BAMBU_CAMERA_PORT));
+            if let Ok(stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(320)) {
+                let _ = stream.set_read_timeout(Some(Duration::from_millis(600)));
+                let _ = stream.set_write_timeout(Some(Duration::from_millis(600)));
+                // Bambu kamera servisi port 6000 uzerinde TLS konusur; TLS handshake dogrulamasi yap
+                let ip_str = ip.to_string();
+                if tls.connect(&ip_str, stream).is_ok() {
+                    out.lock().unwrap().push(ip_str);
+                }
+            }
+        }));
+    }
+    for h in handles {
+        let _ = h.join();
+    }
+
+    let mut list = found.lock().unwrap().clone();
+    list.sort();
+    list
+}
+
+/// Hibrit kesif: SSDP multicast + paralel port 6000 TLS taramasini ayni anda calistirir ve birlestirir.
+pub fn discover_lan_printers(timeout: Duration) -> Vec<LanPrinter> {
+    let ssdp_handle = thread::spawn(move || discover_via_ssdp(timeout));
+    let scanned_ips = scan_subnet_port_6000();
+    let ssdp_list = ssdp_handle.join().unwrap_or_default();
+
+    let mut by_ip: HashMap<String, LanPrinter> = HashMap::new();
+    for p in ssdp_list {
+        by_ip.insert(p.ip.clone(), p);
+    }
+    for ip in scanned_ips {
+        by_ip.entry(ip.clone()).or_insert_with(|| LanPrinter {
+            ip,
+            serial: String::new(),
+            name: String::new(),
+        });
+    }
+
+    let mut result: Vec<LanPrinter> = by_ip.into_values().collect();
+    result.sort_by(|x, y| x.ip.cmp(&y.ip));
+    result
 }
 
 #[cfg(test)]
