@@ -245,6 +245,7 @@ pub struct CameraManager {
     timelapse: Arc<TimelapseManager>,
     mqtt: Arc<crate::mqtt::MqttManager>,
     thumb_cache: Mutex<std::collections::HashMap<String, Vec<u8>>>,
+    video_cache: Mutex<Option<Arc<crate::avi::ParsedAvi>>>,
     ftps_lock: Mutex<()>,
     worker_stop: Mutex<Option<Arc<AtomicBool>>>,
     auto_setup_notice: Mutex<Option<String>>,
@@ -267,6 +268,7 @@ impl CameraManager {
             timelapse,
             mqtt: crate::mqtt::MqttManager::new(),
             thumb_cache: Mutex::new(std::collections::HashMap::new()),
+            video_cache: Mutex::new(None),
             ftps_lock: Mutex::new(()),
             worker_stop: Mutex::new(None),
             auto_setup_notice: Mutex::new(None),
@@ -938,6 +940,75 @@ impl CameraManager {
         let dir = PathBuf::from(&cfg.snapshot_dir).join("sd_downloads");
         let _ = fs::create_dir_all(&dir);
         dir
+    }
+
+    pub fn sd_load_video(&self, remote_path: &str) -> Result<crate::avi::VideoMeta, String> {
+        // Ayni video zaten bellekteyse FTPS'ye tekrar gitme
+        if let Some(cached) = self.video_cache.lock().unwrap().as_ref() {
+            if cached.path == remote_path {
+                return Ok(cached.meta());
+            }
+        }
+        let (ip, code, allowed) = {
+            let cfg = self.cfg.lock().unwrap();
+            let (c, _) = resolve_access_code(&cfg);
+            (cfg.ip.trim().to_string(), c, cfg.enable_sd_card)
+        };
+        if !allowed {
+            return Err("SD kart ozelligi Ayarlar'dan kapali.".to_string());
+        }
+        let access_code = code.ok_or_else(|| "Erisim kodu bulunamadi.".to_string())?;
+        if ip.is_empty() {
+            return Err("Yazici IP ayarlanmadi.".to_string());
+        }
+        let name = remote_path
+            .rsplit('/')
+            .next()
+            .unwrap_or("video.avi")
+            .to_string();
+        let bytes = {
+            let _guard = self.ftps_lock.lock().unwrap();
+            crate::ftps::fetch_bytes(&ip, &access_code, remote_path, 80 * 1024 * 1024)?
+        };
+        let parsed = Arc::new(crate::avi::parse_avi_mjpeg(remote_path, &name, &bytes)?);
+        let meta = parsed.meta();
+        *self.video_cache.lock().unwrap() = Some(parsed);
+        Ok(meta)
+    }
+
+    pub fn sd_video_frame(&self, idx: usize) -> Option<Vec<u8>> {
+        let guard = self.video_cache.lock().unwrap();
+        let vid = guard.as_ref()?;
+        vid.frames.get(idx).cloned()
+    }
+
+    pub fn sd_save_video_frame(&self, idx: usize) -> Result<(String, String), String> {
+        let (frame, vid_name) = {
+            let guard = self.video_cache.lock().unwrap();
+            let vid = guard
+                .as_ref()
+                .ok_or_else(|| "Yuklu video bulunamadi.".to_string())?;
+            let f = vid
+                .frames
+                .get(idx)
+                .cloned()
+                .ok_or_else(|| "Kare indeksi gecersiz.".to_string())?;
+            (f, vid.name.clone())
+        };
+        let dir = {
+            let cfg = self.cfg.lock().unwrap();
+            PathBuf::from(&cfg.snapshot_dir)
+        };
+        fs::create_dir_all(&dir)
+            .map_err(|e| format!("Kayit klasoru olusturulamadi: {e}"))?;
+        let stem = vid_name
+            .rsplit_once('.')
+            .map(|(s, _)| s)
+            .unwrap_or(&vid_name);
+        let filename = format!("{stem}_f{idx:04}.jpg");
+        let full = dir.join(&filename);
+        fs::write(&full, &frame).map_err(|e| format!("Kare kaydedilemedi: {e}"))?;
+        Ok((filename, full.to_string_lossy().into_owned()))
     }
 
     pub fn sd_delete(&self, remote_path: &str) -> Result<(), String> {

@@ -2057,3 +2057,90 @@ body[data-color-mode="light"] .sd-card {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Entegre Bambu AVI Timelapse Oynatici */
+.vid-modal {
+  display: flex;
+  flex-direction: column;
+  width: 820px;
+  min-width: 480px;
+  max-width: 96vw;
+  height: 84vh;
+  min-height: 360px;
+  max-height: 94vh;
+  resize: both;
+  overflow: hidden;
+}
+
+.vid-stage {
+  flex: 1;
+  min-height: 200px;
+  background: #07090d;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.vid-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.vid-loader {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 16px;
+  text-align: center;
+}
+
+.vid-controls {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vid-scrubber {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.vid-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vid-bar-left,
+.vid-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vid-counter {
+  font-size: 12px;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.vid-bar-right .btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sd-card-thumb.clickable,
+.tl-thumb.clickable {
+  cursor: pointer;
+}

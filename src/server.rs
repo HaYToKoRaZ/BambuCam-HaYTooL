@@ -260,6 +260,57 @@ fn handle_client(
             let body = serde_json::to_vec(&manager.telemetry()).unwrap_or_default();
             send_bytes(&mut stream, 200, "OK", "application/json; charset=utf-8", &body);
         }
+        ("GET", "/api/sd/video/frame") => {
+            if !is_local_peer(peer) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Sadece yerel erisim"}));
+                return;
+            }
+            let idx: usize = extract_query_param(query, "idx")
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0);
+            match manager.sd_video_frame(idx) {
+                Some(bytes) => send_bytes(&mut stream, 200, "OK", "image/jpeg", &bytes),
+                None => send_bytes(&mut stream, 404, "Not Found", "text/plain; charset=utf-8", b"yok"),
+            }
+        }
+        ("POST", "/api/sd/video/load") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let Some(body) = read_json_body(&mut reader, &headers) else {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Gecersiz istek"}));
+                return;
+            };
+            match serde_json::from_slice::<SdPathPayload>(&body) {
+                Ok(p) => match manager.sd_load_video(&p.path.unwrap_or_default()) {
+                    Ok(meta) => send_json(&mut stream, 200, "OK", &json!({
+                        "ok": true,
+                        "path": meta.path,
+                        "name": meta.name,
+                        "size_bytes": meta.size_bytes,
+                        "fps": meta.fps,
+                        "frame_count": meta.frame_count
+                    })),
+                    Err(e) => send_json(&mut stream, 502, "Bad Gateway", &json!({"ok": false, "error": e})),
+                },
+                Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e.to_string()})),
+            }
+        }
+        ("POST", "/api/sd/video/snap") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let idx = read_json_body(&mut reader, &headers)
+                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+                .and_then(|v| v.get("idx").and_then(|n| n.as_u64()))
+                .unwrap_or(0) as usize;
+            match manager.sd_save_video_frame(idx) {
+                Ok((name, full)) => send_json(&mut stream, 200, "OK", &json!({"ok": true, "filename": name, "path": full})),
+                Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e})),
+            }
+        }
         ("GET", "/api/sd/thumb") => {
             if !is_local_peer(peer) {
                 send_json(&mut stream, 403, "Forbidden", &json!({"error": "Sadece yerel erisim"}));
