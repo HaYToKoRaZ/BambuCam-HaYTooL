@@ -15,8 +15,17 @@ window.BambuPrinterExtras = (function () {
   let currentSdDir = "/timelapse";
   let currentSdItems = [];
   let currentSdThumbMap = new Map();
-  let sdViewMode = "auto"; // "auto" | "grid" | "list"
+  let sdViewMode = "grid"; // Sadece /timelapse icinde gecerli ("grid" | "list")
+  let sdRenderLimit = 16;
+  let tlRenderLimit = 16;
+  let tlVideosCache = [];
+  let tlThumbMapCache = new Map();
   let hooks = null;
+
+  function isTimelapseDir(dir) {
+    const clean = (dir || "").replace(/\/+$/, "");
+    return clean === "/timelapse" || clean.startsWith("/timelapse/");
+  }
 
   const SPEED_PCT = { 1: "50%", 2: "100%", 3: "124%", 4: "166%" };
 
@@ -219,9 +228,9 @@ window.BambuPrinterExtras = (function () {
       return;
     }
 
-    const videos = (vidRes.data.items || []).filter(
-      (i) => !i.is_dir && /\.(mp4|avi|mkv)$/i.test(i.name)
-    );
+    const videos = (vidRes.data.items || [])
+      .filter((i) => !i.is_dir && /\.(mp4|avi|mkv)$/i.test(i.name))
+      .sort((a, b) => b.name.localeCompare(a.name));
     const hasThumbDir = (vidRes.data.items || []).some(
       (i) => i.is_dir && i.name.toLowerCase() === "thumbnail"
     );
@@ -231,7 +240,19 @@ window.BambuPrinterExtras = (function () {
       if (thumbRes.ok) thumbMap = buildThumbMap(thumbRes.data.items);
     }
 
+    tlVideosCache = videos;
+    tlThumbMapCache = thumbMap;
+    tlRenderLimit = 16;
     status.textContent = videos.length + " video";
+    renderTimelapseGallery();
+  }
+
+  function renderTimelapseGallery() {
+    const grid = $("tlGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    const videos = tlVideosCache;
+    const thumbMap = tlThumbMapCache;
     if (!videos.length) {
       const empty = document.createElement("div");
       empty.className = "sd-empty";
@@ -240,7 +261,7 @@ window.BambuPrinterExtras = (function () {
       return;
     }
 
-    videos.forEach((vid) => {
+    videos.slice(0, tlRenderLimit).forEach((vid) => {
       const thumbPath = findThumbForItem(vid, thumbMap);
 
       const card = document.createElement("div");
@@ -327,6 +348,21 @@ window.BambuPrinterExtras = (function () {
       card.appendChild(body);
       grid.appendChild(card);
     });
+
+    if (videos.length > tlRenderLimit) {
+      const moreWrap = document.createElement("div");
+      moreWrap.className = "sd-more-wrap";
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "btn sm";
+      moreBtn.textContent = "Daha Fazla Göster (" + (videos.length - tlRenderLimit) + " video daha)";
+      moreBtn.addEventListener("click", () => {
+        tlRenderLimit += 16;
+        renderTimelapseGallery();
+      });
+      moreWrap.appendChild(moreBtn);
+      grid.appendChild(moreWrap);
+    }
   }
 
   // =========================================================================
@@ -367,17 +403,17 @@ window.BambuPrinterExtras = (function () {
     if (upBtn) upBtn.disabled = clean === "/";
   }
 
-  function effectiveSdView(items) {
-    if (sdViewMode === "grid" || sdViewMode === "list") return sdViewMode;
-    const hasVisual = items.some(
-      (i) => !i.is_dir && /\.(mp4|avi|mkv|jpg|jpeg|png|webp)$/i.test(i.name)
-    );
-    return hasVisual ? "grid" : "list";
+  function effectiveSdView() {
+    // Kart (thumbnail) gorunumu SADECE /timelapse klasorunde aktif olsun
+    if (!isTimelapseDir(currentSdDir)) return "list";
+    return sdViewMode === "list" ? "list" : "grid";
   }
 
   function updateViewToggleBtn(mode) {
     const btn = $("btnSdViewToggle");
     if (!btn) return;
+    const inTl = isTimelapseDir(currentSdDir);
+    btn.classList.toggle("hidden", !inTl);
     btn.textContent = mode === "grid" ? "☰ Liste" : "⊞ Kartlar";
   }
 
@@ -461,7 +497,7 @@ window.BambuPrinterExtras = (function () {
       return true;
     });
 
-    const mode = effectiveSdView(filtered);
+    const mode = effectiveSdView();
     updateViewToggleBtn(mode);
     listEl.className = mode === "grid" ? "sd-list sd-grid" : "sd-list";
 
@@ -473,7 +509,8 @@ window.BambuPrinterExtras = (function () {
       return;
     }
 
-    filtered.forEach((item) => {
+    const visibleItems = mode === "grid" ? filtered.slice(0, sdRenderLimit) : filtered;
+    visibleItems.forEach((item) => {
       const thumbPath = findThumbForItem(item, currentSdThumbMap);
 
       if (mode === "grid") {
@@ -558,11 +595,27 @@ window.BambuPrinterExtras = (function () {
       row.appendChild(makeSdActionButtons(item));
       listEl.appendChild(row);
     });
+
+    if (mode === "grid" && filtered.length > sdRenderLimit) {
+      const moreWrap = document.createElement("div");
+      moreWrap.className = "sd-more-wrap";
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "btn sm";
+      moreBtn.textContent = "Daha Fazla Göster (" + (filtered.length - sdRenderLimit) + " öğe daha)";
+      moreBtn.addEventListener("click", () => {
+        sdRenderLimit += 16;
+        renderSdItems();
+      });
+      moreWrap.appendChild(moreBtn);
+      listEl.appendChild(moreWrap);
+    }
   }
 
   async function loadSdDir(dir) {
     currentSdDir = dir || "/timelapse";
     currentSdThumbMap = new Map();
+    sdRenderLimit = 16;
     renderBreadcrumbs(currentSdDir);
     document.querySelectorAll("[data-sd-dir]").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-sd-dir") === currentSdDir);
@@ -577,6 +630,13 @@ window.BambuPrinterExtras = (function () {
       return;
     }
     currentSdItems = data.items || [];
+    // Timelapse klasorunde en yeni videolar en ustte gorunsun
+    if (isTimelapseDir(currentSdDir)) {
+      currentSdItems.sort((a, b) => {
+        if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
+        return b.name.localeCompare(a.name);
+      });
+    }
 
     // Klasor icinde "thumbnail" alt klasoru varsa videolarla otomatik eslestir
     const thumbSub = currentSdItems.find(
@@ -734,8 +794,7 @@ window.BambuPrinterExtras = (function () {
     }
     if ($("btnSdViewToggle")) {
       $("btnSdViewToggle").addEventListener("click", () => {
-        const cur = effectiveSdView(currentSdItems);
-        sdViewMode = cur === "grid" ? "list" : "grid";
+        sdViewMode = effectiveSdView() === "grid" ? "list" : "grid";
         renderSdItems();
       });
     }

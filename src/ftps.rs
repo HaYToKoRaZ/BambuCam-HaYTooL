@@ -45,10 +45,10 @@ fn connect_ftps_control(ip: &str, access_code: &str) -> Result<(TlsStream<TcpStr
         .next()
         .ok_or_else(|| "FTPS adresi cozulmedi".to_string())?;
 
-    let tcp = TcpStream::connect_timeout(&addr, Duration::from_secs(6))
+    let tcp = TcpStream::connect_timeout(&addr, Duration::from_secs(4))
         .map_err(|e| format!("FTPS baglanti hatasi (port 990): {e}"))?;
-    let _ = tcp.set_read_timeout(Some(Duration::from_secs(12)));
-    let _ = tcp.set_write_timeout(Some(Duration::from_secs(12)));
+    let _ = tcp.set_read_timeout(Some(Duration::from_secs(6)));
+    let _ = tcp.set_write_timeout(Some(Duration::from_secs(6)));
 
     let connector = TlsConnector::builder()
         .danger_accept_invalid_certs(true)
@@ -193,6 +193,8 @@ pub fn list_dir(ip: &str, access_code: &str, dir: &str) -> Result<Vec<SdEntry>, 
     let mut raw = String::new();
     let _ = data.read_to_string(&mut raw);
     drop(data);
+    // ESP32 FTPS veri EOF sonrasinda 226/221 icin uzun bloklanmasin
+    let _ = ctrl.get_ref().set_read_timeout(Some(Duration::from_millis(250)));
     let _ = read_ftp_reply(&mut ctrl);
     let _ = ftp_cmd(&mut ctrl, "QUIT", &[221]);
 
@@ -241,6 +243,7 @@ pub fn download_file(
         }
     }
     drop(data);
+    let _ = ctrl.get_ref().set_read_timeout(Some(Duration::from_millis(250)));
     let _ = read_ftp_reply(&mut ctrl);
     let _ = ftp_cmd(&mut ctrl, "QUIT", &[221]);
 
@@ -268,6 +271,7 @@ pub fn fetch_bytes(ip: &str, access_code: &str, remote_path: &str, max_bytes: us
         }
     }
     drop(data);
+    let _ = ctrl.get_ref().set_read_timeout(Some(Duration::from_millis(250)));
     let _ = read_ftp_reply(&mut ctrl);
     let _ = ftp_cmd(&mut ctrl, "QUIT", &[221]);
     Ok(out)

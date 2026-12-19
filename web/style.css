@@ -1644,6 +1644,8 @@ kbd {
 
 /* SD Timelapse Video Galerisi Modali */
 .tl-modal {
+  display: flex;
+  flex-direction: column;
   max-width: 780px;
   height: 82vh;
   max-height: 600px;
@@ -1735,9 +1737,11 @@ body[data-color-mode="light"] .tl-card {
 
 /* Modern SD Kart Dosya Yoneticisi */
 .sd-modal {
-  max-width: 680px;
-  height: 80vh;
-  max-height: 580px;
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  height: 82vh;
+  max-height: 600px;
 }
 
 .sd-toolbar {
@@ -2001,4 +2005,11 @@ body[data-color-mode="light"] .sd-card {
   object-fit: cover;
   background: #0b0e13;
   flex: none;
+}
+
+.sd-more-wrap {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
 }
