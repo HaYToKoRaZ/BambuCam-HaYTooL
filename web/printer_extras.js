@@ -46,6 +46,16 @@ window.BambuPrinterExtras = (function () {
       delBtn: "Sil",
       confirmDel: "Emin misin?",
       reading: "Okunuyor...",
+      loadingTl: "SD karttan timelapse videoları yükleniyor...",
+      errTl: "Timelapse klasörü okunamadı.",
+      errSd: "SD kart okunamadı.",
+      secExtras: "Yazıcı Özellikleri (MQTT & FTPS)",
+      lblOsd: "Canlı Telemetri & Kabin Işığı (MQTT 8883)",
+      descOsd: "Sol üstte sıcaklık/baskı durumu ve alt barda tek tık kabin ışığı (L) açar. LAN modu gerektirmez.",
+      lblCtrl: "Gelişmiş Yazıcı Kontrolleri (Eksen, Sıcaklık, Fan)",
+      descCtrl: "Yalnızca LAN + Geliştirici Modu (veya FW ≤ 01.07) ile çalışır; aksi halde yazıcı ekranında güvenlik uyarısı çıkar.",
+      lblSd: "SD / Hafıza Kartı Yöneticisi (FTPS 990)",
+      descSd: "Yazıcı SD kartındaki timelapse ve 3MF dosyalarını görüntüleyip indirmenizi sağlar.",
       items: "öğe",
       videos: "video",
       moreItems: "Daha Fazla Göster",
@@ -86,6 +96,16 @@ window.BambuPrinterExtras = (function () {
       delBtn: "Delete",
       confirmDel: "Sure?",
       reading: "Loading...",
+      loadingTl: "Loading timelapse videos from SD card...",
+      errTl: "Could not read /timelapse folder.",
+      errSd: "Could not read SD card.",
+      secExtras: "Printer Features (MQTT & FTPS)",
+      lblOsd: "Live Telemetry & Chamber Light (MQTT 8883)",
+      descOsd: "Shows temps/progress next to LIVE and 1-click chamber light (L). No LAN-Only mode needed.",
+      lblCtrl: "Advanced Printer Controls (Axis, Temps, Fan)",
+      descCtrl: "Requires LAN + Developer Mode (or FW ≤ 01.07); otherwise printer shows a security warning.",
+      lblSd: "SD / Memory Card Manager (FTPS 990)",
+      descSd: "Browse, preview and download timelapses and 3MF files from your printer's SD card.",
       items: "items",
       videos: "videos",
       moreItems: "Show More",
@@ -126,6 +146,16 @@ window.BambuPrinterExtras = (function () {
       delBtn: "Löschen",
       confirmDel: "Sicher?",
       reading: "Laden...",
+      loadingTl: "Timelapse-Videos von SD-Karte werden geladen...",
+      errTl: "/timelapse konnte nicht gelesen werden.",
+      errSd: "SD-Karte konnte nicht gelesen werden.",
+      secExtras: "Druckerfunktionen (MQTT & FTPS)",
+      lblOsd: "Live-Telemetrie & Kammerlicht (MQTT 8883)",
+      descOsd: "Zeigt Temperaturen/Fortschritt und 1-Klick-Licht (L). Kein LAN-Only-Modus nötig.",
+      lblCtrl: "Erweiterte Steuerung (Achsen, Temp., Lüfter)",
+      descCtrl: "Erfordert LAN + Entwicklermodus (oder FW ≤ 01.07).",
+      lblSd: "SD-Karten-Manager (FTPS 990)",
+      descSd: "Timelapse-Videos und 3MF-Dateien von der SD-Karte durchsuchen und laden.",
       items: "Einträge",
       videos: "Videos",
       moreItems: "Mehr anzeigen",
@@ -166,6 +196,16 @@ window.BambuPrinterExtras = (function () {
       delBtn: "Borrar",
       confirmDel: "¿Seguro?",
       reading: "Cargando...",
+      loadingTl: "Cargando videos timelapse de la tarjeta SD...",
+      errTl: "No se pudo leer /timelapse.",
+      errSd: "No se pudo leer la tarjeta SD.",
+      secExtras: "Funciones de Impresora (MQTT y FTPS)",
+      lblOsd: "Telemetría en Vivo y Luz (MQTT 8883)",
+      descOsd: "Muestra temperaturas/progreso y luz en 1 clic (L). No requiere modo LAN-Only.",
+      lblCtrl: "Controles Avanzados (Ejes, Temp., Ventilador)",
+      descCtrl: "Requiere modo LAN + Desarrollador (o FW ≤ 01.07).",
+      lblSd: "Gestor de Tarjeta SD (FTPS 990)",
+      descSd: "Explora y descarga timelapses y archivos 3MF desde la tarjeta SD.",
       items: "elementos",
       videos: "videos",
       moreItems: "Mostrar más",
@@ -206,6 +246,16 @@ window.BambuPrinterExtras = (function () {
       delBtn: "Supprimer",
       confirmDel: "Sûr ?",
       reading: "Chargement...",
+      loadingTl: "Chargement des vidéos timelapse depuis la carte SD...",
+      errTl: "Impossible de lire /timelapse.",
+      errSd: "Impossible de lire la carte SD.",
+      secExtras: "Fonctions Imprimante (MQTT & FTPS)",
+      lblOsd: "Télémétrie en Direct & Lumière (MQTT 8883)",
+      descOsd: "Affiche températures/progrès et lumière en 1 clic (L). Sans mode LAN-Only.",
+      lblCtrl: "Contrôles Avancés (Axes, Temp., Ventilateur)",
+      descCtrl: "Nécessite LAN + Mode Développeur (ou FW ≤ 01.07).",
+      lblSd: "Gestionnaire Carte SD (FTPS 990)",
+      descSd: "Parcourez et téléchargez vos timelapses et fichiers 3MF depuis la carte SD.",
       items: "éléments",
       videos: "vidéos",
       moreItems: "Afficher plus",
@@ -246,6 +296,16 @@ window.BambuPrinterExtras = (function () {
       delBtn: "Удалить",
       confirmDel: "Точно?",
       reading: "Загрузка...",
+      loadingTl: "Загрузка таймлапсов с SD-карты...",
+      errTl: "Не удалось прочитать /timelapse.",
+      errSd: "Не удалось прочитать SD-карту.",
+      secExtras: "Функции Принтера (MQTT и FTPS)",
+      lblOsd: "Телеметрия и Подсветка (MQTT 8883)",
+      descOsd: "Показывает температуры/прогресс и свет в 1 клик (L). Без режима LAN-Only.",
+      lblCtrl: "Расширенное Управление (Оси, Темп., Кулер)",
+      descCtrl: "Требуется LAN + Режим разработчика (или FW ≤ 01.07).",
+      lblSd: "Менеджер SD-карты (FTPS 990)",
+      descSd: "Просмотр и загрузка таймлапсов и 3MF-файлов с SD-карты принтера.",
       items: "элементов",
       videos: "видео",
       moreItems: "Показать ещё",
@@ -290,6 +350,13 @@ window.BambuPrinterExtras = (function () {
     if ($("btnControls")) $("btnControls").title = tr("tipCtrl");
     if ($("btnSdTimelapse")) $("btnSdTimelapse").title = tr("tipTl");
     if ($("btnSdCard")) $("btnSdCard").title = tr("tipSd");
+    if ($("lblPrinterExtras")) $("lblPrinterExtras").textContent = tr("secExtras");
+    if ($("lblTelemetryOsd")) $("lblTelemetryOsd").textContent = tr("lblOsd");
+    if ($("descTelemetryOsd")) $("descTelemetryOsd").textContent = tr("descOsd");
+    if ($("lblPrinterCtrl")) $("lblPrinterCtrl").textContent = tr("lblCtrl");
+    if ($("descPrinterCtrl")) $("descPrinterCtrl").textContent = tr("descCtrl");
+    if ($("lblSdCard")) $("lblSdCard").textContent = tr("lblSd");
+    if ($("descSdCard")) $("descSdCard").textContent = tr("descSd");
     updateViewToggleBtn(effectiveSdView());
     if (currentSdItems.length) renderSdItems();
     if (tlVideosCache.length) renderTimelapseGallery();
@@ -630,12 +697,12 @@ window.BambuPrinterExtras = (function () {
     const status = $("tlGalleryStatus");
     if (!grid) return;
     grid.innerHTML = "";
-    status.textContent = "SD karttan timelapse videoları yükleniyor...";
+    status.textContent = tr("loadingTl");
 
     // ESP32 FTPS tek baglanti sever: once /timelapse, sonra /timelapse/thumbnail sirayla cek
     const vidRes = await postJson("/api/sd/list", { path: "/timelapse" });
     if (!vidRes.ok) {
-      status.textContent = vidRes.data.error || "Timelapse klasörü okunamadı.";
+      status.textContent = vidRes.data.error || tr("errTl");
       return;
     }
 
@@ -654,7 +721,7 @@ window.BambuPrinterExtras = (function () {
     tlVideosCache = videos;
     tlThumbMapCache = thumbMap;
     tlRenderLimit = 16;
-    status.textContent = videos.length + " video";
+    status.textContent = videos.length + " " + tr("videos");
     renderTimelapseGallery();
   }
 
@@ -667,7 +734,7 @@ window.BambuPrinterExtras = (function () {
     if (!videos.length) {
       const empty = document.createElement("div");
       empty.className = "sd-empty";
-      empty.textContent = "SD karttaki /timelapse klasöründe henüz video yok.";
+      empty.textContent = tr("emptyTl");
       grid.appendChild(empty);
       return;
     }
@@ -766,7 +833,7 @@ window.BambuPrinterExtras = (function () {
       const moreBtn = document.createElement("button");
       moreBtn.type = "button";
       moreBtn.className = "btn sm";
-      moreBtn.textContent = "Daha Fazla Göster (" + (videos.length - tlRenderLimit) + " video daha)";
+      moreBtn.textContent = tr("moreItems") + " (+" + (videos.length - tlRenderLimit) + ")";
       moreBtn.addEventListener("click", () => {
         tlRenderLimit += 16;
         renderTimelapseGallery();
@@ -919,7 +986,7 @@ window.BambuPrinterExtras = (function () {
     if (!filtered.length) {
       const empty = document.createElement("div");
       empty.className = "sd-empty";
-      empty.textContent = q ? "Aramayla eşleşen dosya yok." : "Bu klasörde dosya yok.";
+      empty.textContent = q ? tr("noMatch") : tr("emptyDir");
       listEl.appendChild(empty);
       return;
     }
@@ -1041,7 +1108,7 @@ window.BambuPrinterExtras = (function () {
       const moreBtn = document.createElement("button");
       moreBtn.type = "button";
       moreBtn.className = "btn sm";
-      moreBtn.textContent = "Daha Fazla Göster (" + (filtered.length - sdRenderLimit) + " öğe daha)";
+      moreBtn.textContent = tr("moreItems") + " (+" + (filtered.length - sdRenderLimit) + ")";
       moreBtn.addEventListener("click", () => {
         sdRenderLimit += 16;
         renderSdItems();
@@ -1060,12 +1127,12 @@ window.BambuPrinterExtras = (function () {
       b.classList.toggle("active", b.getAttribute("data-sd-dir") === currentSdDir);
     });
     const statusEl = $("sdStatus");
-    if (statusEl) statusEl.textContent = "Okunuyor...";
+    if (statusEl) statusEl.textContent = tr("reading");
     if ($("sdList")) $("sdList").innerHTML = "";
 
     const { ok, data } = await postJson("/api/sd/list", { path: currentSdDir });
     if (!ok) {
-      if (statusEl) statusEl.textContent = data.error || "SD kart okunamadı.";
+      if (statusEl) statusEl.textContent = data.error || tr("errSd");
       return;
     }
     currentSdItems = data.items || [];
@@ -1091,7 +1158,7 @@ window.BambuPrinterExtras = (function () {
     const visibleCount = currentSdThumbMap.size > 0
       ? currentSdItems.filter((i) => !(i.is_dir && i.name.toLowerCase() === "thumbnail")).length
       : currentSdItems.length;
-    if (statusEl) statusEl.textContent = visibleCount + " öğe";
+    if (statusEl) statusEl.textContent = visibleCount + " " + tr("items");
     renderSdItems();
   }
 

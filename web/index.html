@@ -298,7 +298,7 @@
           <img src="/static/icon.png" alt="" width="30" height="30">
           <div>
             <div class="sidebar-title">BambuCam</div>
-            <span class="ver-line">HaYTooL <button type="button" class="ver-link" id="appVersion" title="GitHub">v1.0.6</button></span>
+            <span class="ver-line">HaYTooL <button type="button" class="ver-link" id="appVersion" title="GitHub">v1.0.7</button></span>
           </div>
         </div>
 
@@ -488,25 +488,25 @@
             </div>
 
             <div class="settings-card">
-              <div class="card-label">Yazıcı Özellikleri (MQTT &amp; FTPS)</div>
+              <div class="card-label" id="lblPrinterExtras">Yazıcı Özellikleri (MQTT &amp; FTPS)</div>
               <label class="toggle-row">
                 <div class="toggle-info">
-                  <strong>Canlı Telemetri &amp; Kabin Işığı (MQTT 8883)</strong>
-                  <span>Sol üstte sıcaklık/baskı durumu ve alt barda tek tık kabin ışığı (L) açar. LAN modu gerektirmez.</span>
+                  <strong id="lblTelemetryOsd">Canlı Telemetri &amp; Kabin Işığı (MQTT 8883)</strong>
+                  <span id="descTelemetryOsd">Sol üstte sıcaklık/baskı durumu ve alt barda tek tık kabin ışığı (L) açar. LAN modu gerektirmez.</span>
                 </div>
                 <input type="checkbox" class="switch" id="chkTelemetryOsd">
               </label>
               <label class="toggle-row">
                 <div class="toggle-info">
-                  <strong>Gelişmiş Yazıcı Kontrolleri (Eksen, Sıcaklık, Fan)</strong>
-                  <span>Yalnızca LAN + Geliştirici Modu (veya FW ≤ 01.07) ile çalışır; aksi halde yazıcı ekranında güvenlik uyarısı çıkar.</span>
+                  <strong id="lblPrinterCtrl">Gelişmiş Yazıcı Kontrolleri (Eksen, Sıcaklık, Fan)</strong>
+                  <span id="descPrinterCtrl">Yalnızca LAN + Geliştirici Modu (veya FW ≤ 01.07) ile çalışır; aksi halde yazıcı ekranında güvenlik uyarısı çıkar.</span>
                 </div>
                 <input type="checkbox" class="switch" id="chkPrinterControls">
               </label>
               <label class="toggle-row">
                 <div class="toggle-info">
-                  <strong>SD / Hafıza Kartı Yöneticisi (FTPS 990)</strong>
-                  <span>Yazıcı SD kartındaki timelapse ve 3MF dosyalarını görüntüleyip indirmenizi sağlar.</span>
+                  <strong id="lblSdCard">SD / Hafıza Kartı Yöneticisi (FTPS 990)</strong>
+                  <span id="descSdCard">Yazıcı SD kartındaki timelapse ve 3MF dosyalarını görüntüleyip indirmenizi sağlar.</span>
                 </div>
                 <input type="checkbox" class="switch" id="chkSdCard">
               </label>

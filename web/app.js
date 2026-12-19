@@ -67,6 +67,9 @@ function applyTranslations() {
   $("fs").title = t("tipFs");
   zoomBtn.title = t("tipZoomReset");
   pausedBadge.textContent = t("paused");
+  if (window.BambuPrinterExtras) {
+    window.BambuPrinterExtras.applyLanguage(BambuSettings.getLang());
+  }
 }
 
 function revealControls() {
