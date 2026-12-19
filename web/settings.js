@@ -757,6 +757,7 @@ window.BambuSettings = (function () {
     open,
     close,
     t,
+    getLang,
     loadFromServer,
     saveUiPrefs,
     applyDetectedPrinters,
