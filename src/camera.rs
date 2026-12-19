@@ -933,6 +933,13 @@ impl CameraManager {
         Ok(bytes)
     }
 
+    pub fn sd_downloads_dir(&self) -> PathBuf {
+        let cfg = self.cfg.lock().unwrap();
+        let dir = PathBuf::from(&cfg.snapshot_dir).join("sd_downloads");
+        let _ = fs::create_dir_all(&dir);
+        dir
+    }
+
     pub fn sd_delete(&self, remote_path: &str) -> Result<(), String> {
         let (ip, code, allowed) = {
             let cfg = self.cfg.lock().unwrap();

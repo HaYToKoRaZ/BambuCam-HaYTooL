@@ -34,6 +34,8 @@ pub struct TrayMenuIds {
     pub toggle: MenuId,
     pub open_browser: MenuId,
     pub settings: MenuId,
+    pub open_sd: MenuId,
+    pub open_sd_folder: MenuId,
     pub pip: MenuId,
     pub always_on_top: MenuId,
     pub snapshot: MenuId,
@@ -60,6 +62,8 @@ pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
     let item_toggle = MenuItem::new("Goster / Gizle", true, None);
     let item_browser = MenuItem::new("Tarayicida Ac", true, None);
     let item_settings = MenuItem::new("Ayarlar", true, None);
+    let item_sd = MenuItem::new("SD Kart Yoneticisi", true, None);
+    let item_sd_folder = MenuItem::new("SD Indirilenler (Dosya Yoneticisi)", true, None);
     let item_pip = MenuItem::new("Mini Pencere (PiP)", true, None);
     let item_aot = MenuItem::new("Her Zaman Ustte", true, None);
     let item_snap = MenuItem::new("Kareyi Kaydet", true, None);
@@ -69,6 +73,8 @@ pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
         toggle: item_toggle.id().clone(),
         open_browser: item_browser.id().clone(),
         settings: item_settings.id().clone(),
+        open_sd: item_sd.id().clone(),
+        open_sd_folder: item_sd_folder.id().clone(),
         pip: item_pip.id().clone(),
         always_on_top: item_aot.id().clone(),
         snapshot: item_snap.id().clone(),
@@ -79,6 +85,9 @@ pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
     let _ = menu.append(&item_toggle);
     let _ = menu.append(&item_browser);
     let _ = menu.append(&item_settings);
+    let _ = menu.append(&PredefinedMenuItem::separator());
+    let _ = menu.append(&item_sd);
+    let _ = menu.append(&item_sd_folder);
     let _ = menu.append(&PredefinedMenuItem::separator());
     let _ = menu.append(&item_pip);
     let _ = menu.append(&item_aot);
@@ -110,6 +119,10 @@ where
             d_menu(TrayAction::OpenInBrowser);
         } else if event.id == ids.settings {
             d_menu(TrayAction::OpenSettings);
+        } else if event.id == ids.open_sd {
+            d_menu(TrayAction::OpenSdManager);
+        } else if event.id == ids.open_sd_folder {
+            d_menu(TrayAction::OpenSdFolder);
         } else if event.id == ids.pip {
             d_menu(TrayAction::TogglePip);
         } else if event.id == ids.always_on_top {
@@ -152,6 +165,8 @@ pub enum TrayAction {
     ToggleWindow,
     OpenInBrowser,
     OpenSettings,
+    OpenSdManager,
+    OpenSdFolder,
     TogglePip,
     ToggleAlwaysOnTop,
     SaveSnapshot,

@@ -23,6 +23,8 @@ enum UserEvent {
     OpenGithub,
     OpenFeedback,
     OpenSettings,
+    OpenSdManager,
+    OpenSdFolder,
     MinimizeWindow,
     ToggleMaximize,
     CloseToTray,
@@ -153,6 +155,8 @@ pub fn run_desktop(
                     TrayAction::ToggleWindow => UserEvent::ToggleWindow,
                     TrayAction::OpenInBrowser => UserEvent::OpenInBrowser,
                     TrayAction::OpenSettings => UserEvent::OpenSettings,
+                    TrayAction::OpenSdManager => UserEvent::OpenSdManager,
+                    TrayAction::OpenSdFolder => UserEvent::OpenSdFolder,
                     TrayAction::TogglePip => UserEvent::TogglePip,
                     TrayAction::ToggleAlwaysOnTop => UserEvent::ToggleAlwaysOnTop,
                     TrayAction::SaveSnapshot => UserEvent::SaveSnapshot,
@@ -330,6 +334,20 @@ pub fn run_desktop(
                     }
                     window.set_focus();
                     let _ = webview.evaluate_script("window.__bambuOpenSettings && window.__bambuOpenSettings();");
+                }
+                UserEvent::OpenSdManager => {
+                    if !is_visible {
+                        window.set_visible(true);
+                        is_visible = true;
+                    }
+                    window.set_minimized(false);
+                    window.set_focus();
+                    notify_focus(&webview, true);
+                    let _ = webview.evaluate_script("window.__bambuOpenSd && window.__bambuOpenSd();");
+                }
+                UserEvent::OpenSdFolder => {
+                    let dir = manager.sd_downloads_dir();
+                    open_folder_in_explorer(&dir);
                 }
                 UserEvent::MinimizeWindow => {
                     window.set_minimized(true);
@@ -560,6 +578,27 @@ pub fn run_desktop(
             _ => {}
         }
     });
+}
+
+fn open_folder_in_explorer(dir: &std::path::Path) {
+    let target = dir.to_string_lossy().into_owned();
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let _ = Command::new("explorer")
+            .arg(&target)
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = Command::new("xdg-open").arg(&target).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = Command::new("open").arg(&target).spawn();
+    }
 }
 
 fn open_url_in_browser(target: &str) {

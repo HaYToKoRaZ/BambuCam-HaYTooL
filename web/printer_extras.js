@@ -186,6 +186,27 @@ window.BambuPrinterExtras = (function () {
     sendCmd(nextAction, null, lightOn ? "Kabin ışığı kapatıldı." : "Kabin ışığı açıldı.");
   }
 
+  function attachThumbZoom(el, src, caption) {
+    if (!el || !src) return;
+    const box = $("thumbZoom");
+    const img = $("thumbZoomImg");
+    const cap = $("thumbZoomCap");
+    if (!box || !img) return;
+    el.addEventListener("mouseenter", () => {
+      img.src = src;
+      if (cap) cap.textContent = caption || "";
+      box.classList.remove("hidden");
+    });
+    el.addEventListener("mouseleave", () => {
+      box.classList.add("hidden");
+    });
+  }
+
+  function hideThumbZoom() {
+    const box = $("thumbZoom");
+    if (box) box.classList.add("hidden");
+  }
+
   // =========================================================================
   // Thumbnail Eslestirme Yardimcisi (video_xxx.mp4 <-> video_xxx.jpg / .png)
   // =========================================================================
@@ -270,11 +291,13 @@ window.BambuPrinterExtras = (function () {
       const thumbWrap = document.createElement("div");
       thumbWrap.className = "tl-thumb";
       if (thumbPath) {
+        const src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
         const img = document.createElement("img");
         img.loading = "lazy";
         img.alt = vid.name;
-        img.src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
+        img.src = src;
         thumbWrap.appendChild(img);
+        attachThumbZoom(thumbWrap, src, vid.name);
       } else {
         thumbWrap.innerHTML = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>';
       }
@@ -523,11 +546,13 @@ window.BambuPrinterExtras = (function () {
         const media = document.createElement("div");
         media.className = "sd-card-thumb";
         if (thumbPath) {
+          const src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
           const img = document.createElement("img");
           img.loading = "lazy";
           img.alt = item.name;
-          img.src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
+          img.src = src;
           media.appendChild(img);
+          attachThumbZoom(media, src, item.name);
         } else if (item.is_dir) {
           media.innerHTML = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
         } else {
@@ -567,11 +592,13 @@ window.BambuPrinterExtras = (function () {
       }
 
       if (thumbPath) {
+        const src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
         const mini = document.createElement("img");
         mini.className = "sd-row-thumb";
         mini.loading = "lazy";
         mini.alt = "";
-        mini.src = "/api/sd/thumb?path=" + encodeURIComponent(thumbPath);
+        mini.src = src;
+        attachThumbZoom(mini, src, item.name);
         row.appendChild(mini);
       } else {
         const badgeInfo = fileBadge(item);
@@ -661,12 +688,21 @@ window.BambuPrinterExtras = (function () {
     if (el) el.classList.add("hidden");
   }
   function closeSdModal() {
+    hideThumbZoom();
     const el = $("sdBackdrop");
     if (el) el.classList.add("hidden");
   }
   function closeTlModal() {
+    hideThumbZoom();
     const el = $("tlBackdrop");
     if (el) el.classList.add("hidden");
+  }
+
+  function openSdModal(dir) {
+    if ($("sdBackdrop")) {
+      $("sdBackdrop").classList.remove("hidden");
+      loadSdDir(dir || currentSdDir || "/timelapse");
+    }
   }
 
   function init(callbacks) {
@@ -806,12 +842,15 @@ window.BambuPrinterExtras = (function () {
     setInterval(() => {
       if (!document.hidden) pollTelemetry();
     }, 2500);
+
+    window.__bambuOpenSd = () => openSdModal("/timelapse");
   }
 
   return {
     init,
     syncFeatureFlags,
     toggleLight,
+    openSdModal,
     closeCtrlModal,
     closeSdModal,
     closeTlModal,
