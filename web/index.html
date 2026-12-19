@@ -50,6 +50,12 @@
       </div>
     </div>
 
+    <!-- Canli Telemetri OSD (MQTT 8883 — Ayarlar'dan acilip kapatilabilir) -->
+    <div class="telemetry-osd hidden" id="telemetryOsd">
+      <span id="osdText"></span>
+      <span class="osd-ams" id="osdAms"></span>
+    </div>
+
     <!-- Alt Plyr / YouTube kontrol cubugu -->
     <div class="overlay-bottom" id="controlBar">
       <div class="live-bar"><div class="live-bar-fill" id="liveBarFill"></div></div>
@@ -69,6 +75,29 @@
         </div>
 
         <div class="controls-right">
+          <button class="icon-btn" id="btnLight" type="button" title="Kabin Işığı (L)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18h6"/><path d="M10 22h4"/>
+              <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+            </svg>
+          </button>
+
+          <button class="icon-btn" id="btnControls" type="button" title="Yazıcı Kontrolleri">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+            </svg>
+          </button>
+
+          <button class="icon-btn" id="btnSdCard" type="button" title="SD / Hafıza Kartı (FTPS)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+            </svg>
+          </button>
+
           <button class="icon-btn" id="rot" type="button" title="180° Döndür (R)">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
@@ -120,6 +149,59 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Yazici Kontrolleri Popover (MQTT 8883) -->
+  <div class="ctrl-popover hidden" id="ctrlPopover">
+    <div class="ctrl-title">Yazıcı Kontrolleri (MQTT)</div>
+    <div class="ctrl-row">
+      <button class="btn sm" type="button" id="btnPrintPause">Duraklat</button>
+      <button class="btn sm primary" type="button" id="btnPrintResume">Devam Et</button>
+      <button class="btn sm danger" type="button" id="btnPrintStop">Durdur</button>
+    </div>
+    <div class="ctrl-sub">Hız Modu</div>
+    <div class="ctrl-row">
+      <button class="btn sm" type="button" data-speed-lvl="1">Silent</button>
+      <button class="btn sm" type="button" data-speed-lvl="2">Std</button>
+      <button class="btn sm" type="button" data-speed-lvl="3">Sport</button>
+      <button class="btn sm" type="button" data-speed-lvl="4">Ludic</button>
+    </div>
+    <div class="ctrl-sub">Sıcaklık &amp; Fan</div>
+    <div class="ctrl-grid">
+      <label>Nozul (°C)</label>
+      <input id="inpNozzleTemp" class="tl-input" type="number" min="0" max="300" value="220">
+      <button class="btn sm" type="button" id="btnSetNozzle">Ayarla</button>
+
+      <label>Tabla (°C)</label>
+      <input id="inpBedTemp" class="tl-input" type="number" min="0" max="120" value="60">
+      <button class="btn sm" type="button" id="btnSetBed">Ayarla</button>
+
+      <label>Fan (%)</label>
+      <input id="inpFanPct" class="tl-input" type="number" min="0" max="100" value="100">
+      <button class="btn sm" type="button" id="btnSetFan">Ayarla</button>
+    </div>
+  </div>
+
+  <!-- SD / Hafiza Karti Modali (FTPS 990) -->
+  <div class="backdrop hidden" id="sdBackdrop">
+    <div class="modal sd-modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2>SD / Hafıza Kartı (FTPS 990)</h2>
+        <div class="header-right">
+          <button class="btn sm" type="button" id="btnSdRefresh">Yenile</button>
+          <button class="icon-btn" type="button" id="btnSdClose" title="Kapat">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="sd-tabs">
+        <button class="btn sm active" type="button" data-sd-dir="/timelapse">/timelapse</button>
+        <button class="btn sm" type="button" data-sd-dir="/cache">/cache</button>
+        <button class="btn sm" type="button" data-sd-dir="/">/ (Kök)</button>
+        <span class="sd-status" id="sdStatus"></span>
+      </div>
+      <div class="sd-list" id="sdList"></div>
     </div>
   </div>
 
@@ -324,6 +406,31 @@
             </div>
 
             <div class="settings-card">
+              <div class="card-label">Yazıcı Özellikleri (MQTT &amp; FTPS)</div>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong>Canlı Telemetri OSD (MQTT 8883)</strong>
+                  <span>Video üstünde sıcaklık, baskı %, kalan süre, katman ve AMS bilgisini gösterir.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkTelemetryOsd">
+              </label>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong>Yazıcı Kontrolleri (Işık, Duraklat, Hız, Sıcaklık)</strong>
+                  <span>Alt barda kabin ışığı (L) ve yazıcı kontrol panelini etkinleştirir.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkPrinterControls">
+              </label>
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <strong>SD / Hafıza Kartı Yöneticisi (FTPS 990)</strong>
+                  <span>Yazıcı SD kartındaki timelapse ve 3MF dosyalarını görüntüleyip indirmenizi sağlar.</span>
+                </div>
+                <input type="checkbox" class="switch" id="chkSdCard">
+              </label>
+            </div>
+
+            <div class="settings-card">
               <div class="card-label">Tepsi Önizleme &amp; Sistem</div>
               <label class="toggle-row">
                 <div class="toggle-info">
@@ -448,6 +555,7 @@
 
   <script src="/static/i18n.js"></script>
   <script src="/static/zoom.js"></script>
+  <script src="/static/printer_extras.js"></script>
   <script src="/static/settings.js"></script>
   <script src="/static/app.js"></script>
 </body>

@@ -18,6 +18,9 @@ window.BambuSettings = (function () {
     trayHoverW: 460,
     trayHoverH: 260,
     lockAspectRatio: true,
+    enableTelemetryOsd: true,
+    enablePrinterControls: true,
+    enableSdCard: true,
     localSubnetPrefix: "",
     printers: [],
     activePrinterId: "",
@@ -229,6 +232,9 @@ window.BambuSettings = (function () {
     state.trayHoverW = Number(cfg.tray_hover_width) || 460;
     state.trayHoverH = Number(cfg.tray_hover_height) || 260;
     state.lockAspectRatio = cfg.lock_aspect_ratio !== false;
+    state.enableTelemetryOsd = cfg.enable_telemetry_osd !== false;
+    state.enablePrinterControls = cfg.enable_printer_controls !== false;
+    state.enableSdCard = cfg.enable_sd_card !== false;
     state.printers = Array.isArray(cfg.printers) ? cfg.printers : [];
     state.activePrinterId = cfg.active_printer_id || "";
     if ($("inpIp") && state.localSubnetPrefix) {
@@ -250,6 +256,16 @@ window.BambuSettings = (function () {
     $("inpHoverW").value = String(state.trayHoverW);
     $("inpHoverH").value = String(state.trayHoverH);
     $("chkLockAspect").checked = state.lockAspectRatio;
+    if ($("chkTelemetryOsd")) $("chkTelemetryOsd").checked = state.enableTelemetryOsd;
+    if ($("chkPrinterControls")) $("chkPrinterControls").checked = state.enablePrinterControls;
+    if ($("chkSdCard")) $("chkSdCard").checked = state.enableSdCard;
+    if (window.BambuPrinterExtras) {
+      window.BambuPrinterExtras.syncFeatureFlags({
+        telemetryOsd: state.enableTelemetryOsd,
+        printerControls: state.enablePrinterControls,
+        sdCard: state.enableSdCard,
+      });
+    }
 
     if (cfg.timelapse) {
       $("timelapseStat").textContent = cfg.timelapse.enabled
@@ -466,6 +482,45 @@ window.BambuSettings = (function () {
       state.lockAspectRatio = Boolean(e.target.checked);
       saveUiPrefs({ lock_aspect_ratio: state.lockAspectRatio });
     });
+    if ($("chkTelemetryOsd")) {
+      $("chkTelemetryOsd").addEventListener("change", (e) => {
+        state.enableTelemetryOsd = Boolean(e.target.checked);
+        saveUiPrefs({ enable_telemetry_osd: state.enableTelemetryOsd });
+        if (window.BambuPrinterExtras) {
+          window.BambuPrinterExtras.syncFeatureFlags({
+            telemetryOsd: state.enableTelemetryOsd,
+            printerControls: state.enablePrinterControls,
+            sdCard: state.enableSdCard,
+          });
+        }
+      });
+    }
+    if ($("chkPrinterControls")) {
+      $("chkPrinterControls").addEventListener("change", (e) => {
+        state.enablePrinterControls = Boolean(e.target.checked);
+        saveUiPrefs({ enable_printer_controls: state.enablePrinterControls });
+        if (window.BambuPrinterExtras) {
+          window.BambuPrinterExtras.syncFeatureFlags({
+            telemetryOsd: state.enableTelemetryOsd,
+            printerControls: state.enablePrinterControls,
+            sdCard: state.enableSdCard,
+          });
+        }
+      });
+    }
+    if ($("chkSdCard")) {
+      $("chkSdCard").addEventListener("change", (e) => {
+        state.enableSdCard = Boolean(e.target.checked);
+        saveUiPrefs({ enable_sd_card: state.enableSdCard });
+        if (window.BambuPrinterExtras) {
+          window.BambuPrinterExtras.syncFeatureFlags({
+            telemetryOsd: state.enableTelemetryOsd,
+            printerControls: state.enablePrinterControls,
+            sdCard: state.enableSdCard,
+          });
+        }
+      });
+    }
     $("chkTrayHover").addEventListener("change", (e) => {
       state.trayHoverPreview = Boolean(e.target.checked);
       saveUiPrefs({ tray_hover_preview: state.trayHoverPreview });

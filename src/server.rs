@@ -17,6 +17,7 @@ const STYLE_CSS: &[u8] = include_bytes!("../web/style.css");
 const I18N_JS: &[u8] = include_bytes!("../web/i18n.js");
 const ZOOM_JS: &[u8] = include_bytes!("../web/zoom.js");
 const SETTINGS_JS: &[u8] = include_bytes!("../web/settings.js");
+const PRINTER_EXTRAS_JS: &[u8] = include_bytes!("../web/printer_extras.js");
 const APP_JS: &[u8] = include_bytes!("../web/app.js");
 const ICON_PNG: &[u8] = include_bytes!("../web/icon.png");
 
@@ -103,7 +104,21 @@ struct ConfigPayload {
     tray_hover_width: Option<u32>,
     tray_hover_height: Option<u32>,
     lock_aspect_ratio: Option<bool>,
+    enable_telemetry_osd: Option<bool>,
+    enable_printer_controls: Option<bool>,
+    enable_sd_card: Option<bool>,
     printer_name: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PrinterCmdPayload {
+    action: String,
+    value: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SdPathPayload {
+    path: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -205,6 +220,9 @@ fn handle_client(
         ("GET", "/static/settings.js") => {
             send_bytes(&mut stream, 200, "OK", "application/javascript; charset=utf-8", SETTINGS_JS);
         }
+        ("GET", "/static/printer_extras.js") => {
+            send_bytes(&mut stream, 200, "OK", "application/javascript; charset=utf-8", PRINTER_EXTRAS_JS);
+        }
         ("GET", "/static/app.js") => {
             send_bytes(&mut stream, 200, "OK", "application/javascript; charset=utf-8", APP_JS);
         }
@@ -229,6 +247,79 @@ fn handle_client(
         ("GET", "/status") => {
             let body = serde_json::to_vec(&store.status()).unwrap_or_default();
             send_bytes(&mut stream, 200, "OK", "application/json; charset=utf-8", &body);
+        }
+        ("GET", "/api/telemetry") => {
+            if !is_local_peer(peer) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Sadece yerel erisim"}));
+                return;
+            }
+            let body = serde_json::to_vec(&manager.telemetry()).unwrap_or_default();
+            send_bytes(&mut stream, 200, "OK", "application/json; charset=utf-8", &body);
+        }
+        ("POST", "/api/printer/command") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let Some(body) = read_json_body(&mut reader, &headers) else {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Gecersiz istek"}));
+                return;
+            };
+            match serde_json::from_slice::<PrinterCmdPayload>(&body) {
+                Ok(p) => match manager.send_printer_command(&p.action, p.value) {
+                    Ok(()) => send_json(&mut stream, 200, "OK", &json!({"ok": true})),
+                    Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e})),
+                },
+                Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e.to_string()})),
+            }
+        }
+        ("POST", "/api/sd/list") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let dir = read_json_body(&mut reader, &headers)
+                .and_then(|b| serde_json::from_slice::<SdPathPayload>(&b).ok())
+                .and_then(|p| p.path)
+                .unwrap_or_else(|| "/timelapse".to_string());
+            match manager.sd_list(&dir) {
+                Ok(items) => send_json(&mut stream, 200, "OK", &json!({"ok": true, "path": dir, "items": items})),
+                Err(e) => send_json(&mut stream, 502, "Bad Gateway", &json!({"ok": false, "error": e})),
+            }
+        }
+        ("POST", "/api/sd/download") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let Some(body) = read_json_body(&mut reader, &headers) else {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Gecersiz istek"}));
+                return;
+            };
+            match serde_json::from_slice::<SdPathPayload>(&body) {
+                Ok(p) => match manager.sd_download(&p.path.unwrap_or_default()) {
+                    Ok((name, full)) => send_json(&mut stream, 200, "OK", &json!({"ok": true, "filename": name, "path": full})),
+                    Err(e) => send_json(&mut stream, 502, "Bad Gateway", &json!({"ok": false, "error": e})),
+                },
+                Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e.to_string()})),
+            }
+        }
+        ("POST", "/api/sd/delete") => {
+            if !is_valid_ui_post(peer, &headers) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Yetkisiz istek"}));
+                return;
+            }
+            let Some(body) = read_json_body(&mut reader, &headers) else {
+                send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "Gecersiz istek"}));
+                return;
+            };
+            match serde_json::from_slice::<SdPathPayload>(&body) {
+                Ok(p) => match manager.sd_delete(&p.path.unwrap_or_default()) {
+                    Ok(()) => send_json(&mut stream, 200, "OK", &json!({"ok": true})),
+                    Err(e) => send_json(&mut stream, 502, "Bad Gateway", &json!({"ok": false, "error": e})),
+                },
+                Err(e) => send_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": e.to_string()})),
+            }
         }
         ("GET", "/api/config") => {
             if !is_local_peer(peer) {
@@ -397,6 +488,9 @@ fn handle_client(
                 tray_hover_width: parsed.tray_hover_width,
                 tray_hover_height: parsed.tray_hover_height,
                 lock_aspect_ratio: parsed.lock_aspect_ratio,
+                enable_telemetry_osd: parsed.enable_telemetry_osd,
+                enable_printer_controls: parsed.enable_printer_controls,
+                enable_sd_card: parsed.enable_sd_card,
                 printer_name: parsed.printer_name,
             };
             match manager.update_config(upd) {

@@ -76,6 +76,12 @@ pub struct AppConfig {
     pub tray_hover_height: u32,
     #[serde(default = "default_true")]
     pub lock_aspect_ratio: bool,
+    #[serde(default = "default_true")]
+    pub enable_telemetry_osd: bool,
+    #[serde(default = "default_true")]
+    pub enable_printer_controls: bool,
+    #[serde(default = "default_true")]
+    pub enable_sd_card: bool,
     #[serde(default = "default_win_width")]
     pub window_width: u32,
     #[serde(default = "default_win_height")]
@@ -175,6 +181,9 @@ impl Default for AppConfig {
             tray_hover_width: default_hover_width(),
             tray_hover_height: default_hover_height(),
             lock_aspect_ratio: true,
+            enable_telemetry_osd: true,
+            enable_printer_controls: true,
+            enable_sd_card: true,
             window_width: default_win_width(),
             window_height: default_win_height(),
             window_x: None,
@@ -413,6 +422,21 @@ fn build_bilingual_guide() -> serde_json::Value {
         "lock_aspect_ratio": {
             "tr": "Pencereyi 16:9 en-boy oranında kilitle",
             "en": "Lock 16:9 aspect ratio while resizing",
+            "default": true
+        },
+        "enable_telemetry_osd": {
+            "tr": "Video üstünde canlı telemetri OSD (sıcaklık, baskı %, katman, AMS)",
+            "en": "Live telemetry OSD over video (temps, progress %, layer, AMS)",
+            "default": true
+        },
+        "enable_printer_controls": {
+            "tr": "Yazıcı kontrolleri (kabin ışığı, duraklat/durdur, hız, sıcaklık, fan)",
+            "en": "Printer controls (chamber light, pause/stop, speed, temps, fan)",
+            "default": true
+        },
+        "enable_sd_card": {
+            "tr": "SD / Hafıza kartı yöneticisi (FTPS port 990: timelapse ve dosya indir)",
+            "en": "SD card manager (FTPS port 990: browse & download timelapses/files)",
             "default": true
         },
         "window_width": {

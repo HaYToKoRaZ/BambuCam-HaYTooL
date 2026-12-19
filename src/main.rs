@@ -5,6 +5,8 @@ mod camera;
 mod config;
 mod desktop;
 mod discovery;
+mod ftps;
+mod mqtt;
 mod notify;
 mod protocol;
 mod server;

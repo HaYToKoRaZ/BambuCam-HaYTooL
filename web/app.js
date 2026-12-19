@@ -259,6 +259,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "0") { e.preventDefault(); window.BambuZoom.resetZoom(); }
   else if (k === "m" || k === "M") { e.preventDefault(); sendIpc("minimize_window"); }
   else if (k === "h" || k === "H") { e.preventDefault(); sendIpc("close_to_tray"); }
+  else if (k === "l" || k === "L") { e.preventDefault(); if (window.BambuPrinterExtras) window.BambuPrinterExtras.toggleLight(); }
 });
 
 async function poll() {
@@ -312,6 +313,10 @@ window.BambuZoom.init({
   isPip: () => nativePip,
   sendIpc,
 });
+
+if (window.BambuPrinterExtras) {
+  window.BambuPrinterExtras.init({ showToast });
+}
 
 window.BambuSettings.init({
   applyTranslations,

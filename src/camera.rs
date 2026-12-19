@@ -73,6 +73,9 @@ pub struct PublicConfig {
     pub tray_hover_width: u32,
     pub tray_hover_height: u32,
     pub lock_aspect_ratio: bool,
+    pub enable_telemetry_osd: bool,
+    pub enable_printer_controls: bool,
+    pub enable_sd_card: bool,
     pub printers: Vec<PublicPrinter>,
     pub active_printer_id: String,
     pub has_access_code: bool,
@@ -229,6 +232,9 @@ pub struct ConfigUpdate {
     pub tray_hover_width: Option<u32>,
     pub tray_hover_height: Option<u32>,
     pub lock_aspect_ratio: Option<bool>,
+    pub enable_telemetry_osd: Option<bool>,
+    pub enable_printer_controls: Option<bool>,
+    pub enable_sd_card: Option<bool>,
     pub printer_name: Option<String>,
 }
 
@@ -237,6 +243,7 @@ pub struct CameraManager {
     cfg: Mutex<AppConfig>,
     store: Arc<FrameStore>,
     timelapse: Arc<TimelapseManager>,
+    mqtt: Arc<crate::mqtt::MqttManager>,
     worker_stop: Mutex<Option<Arc<AtomicBool>>>,
     auto_setup_notice: Mutex<Option<String>>,
 }
@@ -256,6 +263,7 @@ impl CameraManager {
             cfg: Mutex::new(cfg),
             store,
             timelapse,
+            mqtt: crate::mqtt::MqttManager::new(),
             worker_stop: Mutex::new(None),
             auto_setup_notice: Mutex::new(None),
         })
@@ -338,7 +346,7 @@ impl CameraManager {
     pub fn start_or_restart(&self) -> Result<&'static str, String> {
         self.stop();
 
-        let (ip, port, access_code, source, notify_enabled, printer_label) = {
+        let (ip, port, serial, access_code, source, notify_enabled, printer_label, mqtt_on) = {
             let cfg = self.cfg.lock().unwrap();
             let (code, src) = resolve_access_code(&cfg);
             let label = cfg
@@ -350,14 +358,17 @@ impl CameraManager {
             (
                 cfg.ip.trim().to_string(),
                 cfg.port,
+                cfg.serial.trim().to_string(),
                 code,
                 src,
                 cfg.notify_connection,
                 label,
+                cfg.enable_telemetry_osd || cfg.enable_printer_controls,
             )
         };
 
         if ip.is_empty() || access_code.is_none() {
+            self.mqtt.stop();
             let mut missing = Vec::new();
             if ip.is_empty() {
                 missing.push("Yazici IP");
@@ -372,6 +383,7 @@ impl CameraManager {
 
         let code = access_code.unwrap();
         self.store.reset_for_reconfig(true, String::new());
+        self.mqtt.start(ip.clone(), serial, code.clone(), mqtt_on, notify_enabled);
 
         let stop_flag = Arc::new(AtomicBool::new(false));
         *self.worker_stop.lock().unwrap() = Some(stop_flag.clone());
@@ -470,6 +482,15 @@ impl CameraManager {
                     cfg.timelapse_folder_layout = tl;
                 }
             }
+            if let Some(v) = upd.enable_telemetry_osd {
+                cfg.enable_telemetry_osd = v;
+            }
+            if let Some(v) = upd.enable_printer_controls {
+                cfg.enable_printer_controls = v;
+            }
+            if let Some(v) = upd.enable_sd_card {
+                cfg.enable_sd_card = v;
+            }
             if let Some(cu) = upd.check_updates {
                 cfg.check_updates = cu;
             }
@@ -557,6 +578,23 @@ impl CameraManager {
                 cfg.timelapse_folder_layout.clone(),
                 PathBuf::from(&cfg.snapshot_dir),
             );
+
+            let mqtt_on = cfg.enable_telemetry_osd || cfg.enable_printer_controls;
+            if !mqtt_on {
+                self.mqtt.stop();
+            } else if !needs_reconnect && !self.mqtt.snapshot().enabled {
+                if let (Some(code), _) = resolve_access_code(&cfg) {
+                    if !cfg.ip.trim().is_empty() {
+                        self.mqtt.start(
+                            cfg.ip.trim().to_string(),
+                            cfg.serial.trim().to_string(),
+                            code,
+                            true,
+                            cfg.notify_connection,
+                        );
+                    }
+                }
+            }
 
             save_config(&self.config_path, &cfg)
                 .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
@@ -776,6 +814,9 @@ impl CameraManager {
             tray_hover_width: cfg.tray_hover_width,
             tray_hover_height: cfg.tray_hover_height,
             lock_aspect_ratio: cfg.lock_aspect_ratio,
+            enable_telemetry_osd: cfg.enable_telemetry_osd,
+            enable_printer_controls: cfg.enable_printer_controls,
+            enable_sd_card: cfg.enable_sd_card,
             printers,
             active_printer_id: cfg.active_printer_id.clone(),
             has_access_code: code.is_some(),
@@ -783,6 +824,71 @@ impl CameraManager {
             using_bambu_auto: source == "BambuStudio.conf",
             auto_setup_notice: self.auto_setup_notice.lock().unwrap().take().unwrap_or_default(),
         }
+    }
+
+    pub fn telemetry(&self) -> crate::mqtt::TelemetryState {
+        self.mqtt.snapshot()
+    }
+
+    pub fn send_printer_command(&self, action: &str, value: Option<i64>) -> Result<(), String> {
+        let allowed = self.cfg.lock().unwrap().enable_printer_controls;
+        if !allowed {
+            return Err("Yazici kontrolleri Ayarlar'dan kapali.".to_string());
+        }
+        self.mqtt.send_command(action, value)
+    }
+
+    pub fn sd_list(&self, dir: &str) -> Result<Vec<crate::ftps::SdEntry>, String> {
+        let (ip, code, allowed) = {
+            let cfg = self.cfg.lock().unwrap();
+            let (c, _) = resolve_access_code(&cfg);
+            (cfg.ip.trim().to_string(), c, cfg.enable_sd_card)
+        };
+        if !allowed {
+            return Err("SD kart ozelligi Ayarlar'dan kapali.".to_string());
+        }
+        let access_code = code.ok_or_else(|| "Erisim kodu bulunamadi.".to_string())?;
+        if ip.is_empty() {
+            return Err("Yazici IP ayarlanmadi.".to_string());
+        }
+        crate::ftps::list_dir(&ip, &access_code, dir)
+    }
+
+    pub fn sd_download(&self, remote_path: &str) -> Result<(String, String), String> {
+        let (ip, code, snap_dir, allowed) = {
+            let cfg = self.cfg.lock().unwrap();
+            let (c, _) = resolve_access_code(&cfg);
+            (
+                cfg.ip.trim().to_string(),
+                c,
+                PathBuf::from(&cfg.snapshot_dir),
+                cfg.enable_sd_card,
+            )
+        };
+        if !allowed {
+            return Err("SD kart ozelligi Ayarlar'dan kapali.".to_string());
+        }
+        let access_code = code.ok_or_else(|| "Erisim kodu bulunamadi.".to_string())?;
+        if ip.is_empty() {
+            return Err("Yazici IP ayarlanmadi.".to_string());
+        }
+        crate::ftps::download_file(&ip, &access_code, remote_path, &snap_dir)
+    }
+
+    pub fn sd_delete(&self, remote_path: &str) -> Result<(), String> {
+        let (ip, code, allowed) = {
+            let cfg = self.cfg.lock().unwrap();
+            let (c, _) = resolve_access_code(&cfg);
+            (cfg.ip.trim().to_string(), c, cfg.enable_sd_card)
+        };
+        if !allowed {
+            return Err("SD kart ozelligi Ayarlar'dan kapali.".to_string());
+        }
+        let access_code = code.ok_or_else(|| "Erisim kodu bulunamadi.".to_string())?;
+        if ip.is_empty() {
+            return Err("Yazici IP ayarlanmadi.".to_string());
+        }
+        crate::ftps::delete_file(&ip, &access_code, remote_path)
     }
 
     pub fn stop(&self) {
@@ -794,6 +900,7 @@ impl CameraManager {
 
     pub fn shutdown_all(&self) {
         self.timelapse.stop();
+        self.mqtt.stop();
         self.stop();
     }
 }
