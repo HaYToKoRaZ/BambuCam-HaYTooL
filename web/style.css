@@ -2058,86 +2058,43 @@ body[data-color-mode="light"] .sd-card {
   text-overflow: ellipsis;
 }
 
-/* Entegre Bambu AVI Timelapse Oynatici */
-.vid-modal {
+/* Canli Indirme Ilerleme Cubugu (SD Kart & Timelapse) */
+.dl-progress {
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--accent);
   display: flex;
   flex-direction: column;
-  width: 820px;
-  min-width: 480px;
-  max-width: 96vw;
-  height: 84vh;
-  min-height: 360px;
-  max-height: 94vh;
-  resize: both;
-  overflow: hidden;
+  gap: 5px;
 }
 
-.vid-stage {
-  flex: 1;
-  min-height: 200px;
-  background: #07090d;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  position: relative;
+body[data-color-mode="light"] .dl-progress {
+  background: #f1f5f9;
 }
 
-.vid-stage img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-.vid-loader {
-  font-size: 13px;
-  color: var(--muted);
-  padding: 16px;
-  text-align: center;
-}
-
-.vid-controls {
-  margin-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.vid-scrubber {
-  width: 100%;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.vid-bar {
+.dl-progress-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
 }
 
-.vid-bar-left,
-.vid-bar-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.vid-counter {
-  font-size: 12px;
+.dl-progress-head span:last-child {
   font-family: ui-monospace, Consolas, monospace;
-  color: var(--muted);
-  margin-left: 4px;
+  color: var(--accent);
+  flex: none;
 }
 
-.vid-bar-right .btn.active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+.dl-meter {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--accent);
+  border-radius: 999px;
 }
 
 .sd-card-thumb.clickable,

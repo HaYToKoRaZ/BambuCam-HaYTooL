@@ -238,6 +238,14 @@ pub struct ConfigUpdate {
     pub printer_name: Option<String>,
 }
 
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct DownloadProgress {
+    pub active: bool,
+    pub filename: String,
+    pub downloaded: u64,
+    pub total: u64,
+}
+
 pub struct CameraManager {
     config_path: PathBuf,
     cfg: Mutex<AppConfig>,
@@ -245,7 +253,7 @@ pub struct CameraManager {
     timelapse: Arc<TimelapseManager>,
     mqtt: Arc<crate::mqtt::MqttManager>,
     thumb_cache: Mutex<std::collections::HashMap<String, Vec<u8>>>,
-    video_cache: Mutex<Option<Arc<crate::avi::ParsedAvi>>>,
+    download_progress: Arc<Mutex<DownloadProgress>>,
     ftps_lock: Mutex<()>,
     worker_stop: Mutex<Option<Arc<AtomicBool>>>,
     auto_setup_notice: Mutex<Option<String>>,
@@ -268,7 +276,7 @@ impl CameraManager {
             timelapse,
             mqtt: crate::mqtt::MqttManager::new(),
             thumb_cache: Mutex::new(std::collections::HashMap::new()),
-            video_cache: Mutex::new(None),
+            download_progress: Arc::new(Mutex::new(DownloadProgress::default())),
             ftps_lock: Mutex::new(()),
             worker_stop: Mutex::new(None),
             auto_setup_notice: Mutex::new(None),
@@ -881,7 +889,16 @@ impl CameraManager {
         crate::ftps::list_dir(&ip, &access_code, dir)
     }
 
-    pub fn sd_download(&self, remote_path: &str) -> Result<(String, String), String> {
+    pub fn download_progress(&self) -> DownloadProgress {
+        self.download_progress.lock().unwrap().clone()
+    }
+
+    pub fn sd_download(
+        &self,
+        remote_path: &str,
+        expected_size: u64,
+        open_after: bool,
+    ) -> Result<(String, String, bool), String> {
         let (ip, code, snap_dir, allowed) = {
             let cfg = self.cfg.lock().unwrap();
             let (c, _) = resolve_access_code(&cfg);
@@ -899,8 +916,61 @@ impl CameraManager {
         if ip.is_empty() {
             return Err("Yazici IP ayarlanmadi.".to_string());
         }
-        let _guard = self.ftps_lock.lock().unwrap();
-        crate::ftps::download_file(&ip, &access_code, remote_path, &snap_dir)
+
+        let file_name = remote_path
+            .rsplit('/')
+            .next()
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| "Gecersiz dosya adi.".to_string())?
+            .to_string();
+        let dest_dir = snap_dir.join("sd_downloads");
+        let dest_path = dest_dir.join(&file_name);
+
+        // Izle istendiyse ve dosya yerelde zaten tam olarak mevcutsa hemen sistemde ac
+        if open_after {
+            if let Ok(meta) = fs::metadata(&dest_path) {
+                let len = meta.len();
+                if len > 0 && (expected_size == 0 || len == expected_size) {
+                    open_path_in_os(&dest_path);
+                    return Ok((file_name, dest_path.to_string_lossy().into_owned(), true));
+                }
+            }
+        }
+
+        {
+            let mut p = self.download_progress.lock().unwrap();
+            p.active = true;
+            p.filename = file_name.clone();
+            p.downloaded = 0;
+            p.total = expected_size;
+        }
+
+        let prog = self.download_progress.clone();
+        let res = {
+            let _guard = self.ftps_lock.lock().unwrap();
+            crate::ftps::download_file_with_progress(
+                &ip,
+                &access_code,
+                remote_path,
+                &snap_dir,
+                move |bytes| {
+                    if let Ok(mut p) = prog.lock() {
+                        p.downloaded = bytes;
+                    }
+                },
+            )
+        };
+
+        {
+            let mut p = self.download_progress.lock().unwrap();
+            p.active = false;
+        }
+
+        let (name, full) = res?;
+        if open_after {
+            open_path_in_os(std::path::Path::new(&full));
+        }
+        Ok((name, full, false))
     }
 
     pub fn sd_thumb(&self, remote_path: &str) -> Result<Vec<u8>, String> {
@@ -942,73 +1012,9 @@ impl CameraManager {
         dir
     }
 
-    pub fn sd_load_video(&self, remote_path: &str) -> Result<crate::avi::VideoMeta, String> {
-        // Ayni video zaten bellekteyse FTPS'ye tekrar gitme
-        if let Some(cached) = self.video_cache.lock().unwrap().as_ref() {
-            if cached.path == remote_path {
-                return Ok(cached.meta());
-            }
-        }
-        let (ip, code, allowed) = {
-            let cfg = self.cfg.lock().unwrap();
-            let (c, _) = resolve_access_code(&cfg);
-            (cfg.ip.trim().to_string(), c, cfg.enable_sd_card)
-        };
-        if !allowed {
-            return Err("SD kart ozelligi Ayarlar'dan kapali.".to_string());
-        }
-        let access_code = code.ok_or_else(|| "Erisim kodu bulunamadi.".to_string())?;
-        if ip.is_empty() {
-            return Err("Yazici IP ayarlanmadi.".to_string());
-        }
-        let name = remote_path
-            .rsplit('/')
-            .next()
-            .unwrap_or("video.avi")
-            .to_string();
-        let bytes = {
-            let _guard = self.ftps_lock.lock().unwrap();
-            crate::ftps::fetch_bytes(&ip, &access_code, remote_path, 80 * 1024 * 1024)?
-        };
-        let parsed = Arc::new(crate::avi::parse_avi_mjpeg(remote_path, &name, &bytes)?);
-        let meta = parsed.meta();
-        *self.video_cache.lock().unwrap() = Some(parsed);
-        Ok(meta)
-    }
-
-    pub fn sd_video_frame(&self, idx: usize) -> Option<Vec<u8>> {
-        let guard = self.video_cache.lock().unwrap();
-        let vid = guard.as_ref()?;
-        vid.frames.get(idx).cloned()
-    }
-
-    pub fn sd_save_video_frame(&self, idx: usize) -> Result<(String, String), String> {
-        let (frame, vid_name) = {
-            let guard = self.video_cache.lock().unwrap();
-            let vid = guard
-                .as_ref()
-                .ok_or_else(|| "Yuklu video bulunamadi.".to_string())?;
-            let f = vid
-                .frames
-                .get(idx)
-                .cloned()
-                .ok_or_else(|| "Kare indeksi gecersiz.".to_string())?;
-            (f, vid.name.clone())
-        };
-        let dir = {
-            let cfg = self.cfg.lock().unwrap();
-            PathBuf::from(&cfg.snapshot_dir)
-        };
-        fs::create_dir_all(&dir)
-            .map_err(|e| format!("Kayit klasoru olusturulamadi: {e}"))?;
-        let stem = vid_name
-            .rsplit_once('.')
-            .map(|(s, _)| s)
-            .unwrap_or(&vid_name);
-        let filename = format!("{stem}_f{idx:04}.jpg");
-        let full = dir.join(&filename);
-        fs::write(&full, &frame).map_err(|e| format!("Kare kaydedilemedi: {e}"))?;
-        Ok((filename, full.to_string_lossy().into_owned()))
+    pub fn open_sd_downloads_folder(&self) {
+        let dir = self.sd_downloads_dir();
+        open_path_in_os(&dir);
     }
 
     pub fn sd_delete(&self, remote_path: &str) -> Result<(), String> {
@@ -1153,4 +1159,25 @@ fn enrich_with_lan_discovery(found: &[crate::config::DetectedPrinter]) -> Vec<De
             }
         })
         .collect()
+}
+
+fn open_path_in_os(path: &std::path::Path) {
+    let target = path.to_string_lossy().into_owned();
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let _ = std::process::Command::new("explorer")
+            .arg(&target)
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(&target).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open").arg(&target).spawn();
+    }
 }

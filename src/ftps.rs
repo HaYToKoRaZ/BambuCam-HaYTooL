@@ -206,11 +206,12 @@ pub fn list_dir(ip: &str, access_code: &str, dir: &str) -> Result<Vec<SdEntry>, 
     Ok(items)
 }
 
-pub fn download_file(
+pub fn download_file_with_progress<F: FnMut(u64)>(
     ip: &str,
     access_code: &str,
     remote_path: &str,
     snapshot_dir: &Path,
+    mut on_progress: F,
 ) -> Result<(String, String), String> {
     let clean = sanitize_remote_path(remote_path)?;
     let file_name = clean
@@ -232,12 +233,15 @@ pub fn download_file(
     let mut file = fs::File::create(&dest_path)
         .map_err(|e| format!("Dosya olusturulamadi: {e}"))?;
     let mut buf = [0u8; 16384];
+    let mut total_written: u64 = 0;
     loop {
         match data.read(&mut buf) {
             Ok(0) => break,
             Ok(n) => {
                 file.write_all(&buf[..n])
                     .map_err(|e| format!("Yazma hatasi: {e}"))?;
+                total_written += n as u64;
+                on_progress(total_written);
             }
             Err(e) => return Err(format!("Indirme hatasi: {e}")),
         }

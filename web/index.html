@@ -225,11 +225,19 @@
           <span class="sd-status" id="tlGalleryStatus"></span>
         </div>
         <div class="header-right">
+          <button class="btn sm" type="button" id="btnTlOpenFolder" title="İndirilenler klasörünü aç">📂 Klasör</button>
           <button class="btn sm" type="button" id="btnTlRefresh">Yenile</button>
           <button class="icon-btn" type="button" id="btnTlClose" title="Kapat">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
+      </div>
+      <div class="dl-progress hidden" id="tlDlProgress">
+        <div class="dl-progress-head">
+          <span id="tlDlName">İndiriliyor...</span>
+          <span id="tlDlStat">0%</span>
+        </div>
+        <progress class="dl-meter" id="tlDlMeter" max="100" value="0"></progress>
       </div>
       <div class="tl-grid" id="tlGrid"></div>
     </div>
@@ -241,12 +249,20 @@
       <div class="modal-header">
         <h2>SD / Hafıza Kartı</h2>
         <div class="header-right">
+          <button class="btn sm" type="button" id="btnSdOpenFolder" title="İndirilenler klasörünü aç">📂 Klasör</button>
           <button class="btn sm" type="button" id="btnSdViewToggle" title="Görünümü Değiştir">⊞ Kartlar</button>
           <button class="btn sm" type="button" id="btnSdRefresh">Yenile</button>
           <button class="icon-btn" type="button" id="btnSdClose" title="Kapat">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
+      </div>
+      <div class="dl-progress hidden" id="sdDlProgress">
+        <div class="dl-progress-head">
+          <span id="sdDlName">İndiriliyor...</span>
+          <span id="sdDlStat">0%</span>
+        </div>
+        <progress class="dl-meter" id="sdDlMeter" max="100" value="0"></progress>
       </div>
       <div class="sd-toolbar">
         <div class="sd-tabs">
@@ -271,48 +287,6 @@
     <div class="thumb-zoom-cap" id="thumbZoomCap"></div>
   </div>
 
-  <!-- Entegre Bambu AVI Timelapse Oynatici Modali -->
-  <div class="backdrop hidden" id="vidBackdrop">
-    <div class="modal vid-modal" role="dialog" aria-modal="true">
-      <div class="modal-header">
-        <div class="ctrl-head-left">
-          <h2 id="vidTitle">Timelapse Oynatıcı</h2>
-          <span class="sd-status" id="vidMeta"></span>
-        </div>
-        <div class="header-right">
-          <button class="btn sm" type="button" id="btnVidSnap" title="Bu kareyi JPG kaydet">📷 Kare Kaydet</button>
-          <button class="btn sm primary" type="button" id="btnVidDownload" title="AVI dosyasını indir">⬇ İndir</button>
-          <button class="icon-btn" type="button" id="btnVidClose" title="Kapat">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="vid-stage">
-        <img id="vidStageImg" alt="Timelapse karesi" class="hidden">
-        <div class="vid-loader" id="vidLoader">Video SD karttan yükleniyor...</div>
-      </div>
-
-      <div class="vid-controls">
-        <input id="vidScrubber" class="vid-scrubber" type="range" min="0" max="0" value="0">
-        <div class="vid-bar">
-          <div class="vid-bar-left">
-            <button class="btn sm primary" type="button" id="btnVidPlay">▶ Oynat</button>
-            <button class="btn sm" type="button" id="btnVidPrev" title="Önceki Kare">◀</button>
-            <button class="btn sm" type="button" id="btnVidNext" title="Sonraki Kare">▶</button>
-            <span class="vid-counter" id="vidCounter">0 / 0</span>
-          </div>
-          <div class="vid-bar-right">
-            <button class="btn sm" type="button" data-vid-speed="0.5">0.5x</button>
-            <button class="btn sm active" type="button" data-vid-speed="1">1x</button>
-            <button class="btn sm" type="button" data-vid-speed="2">2x</button>
-            <button class="btn sm" type="button" data-vid-speed="4">4x</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <!-- Ayarlar Modali (Genis 2 Sutunlu Modern Tasarim) -->
@@ -324,7 +298,7 @@
           <img src="/static/icon.png" alt="" width="30" height="30">
           <div>
             <div class="sidebar-title">BambuCam</div>
-            <span class="ver-line">HaYTooL <button type="button" class="ver-link" id="appVersion" title="GitHub">v1.0.4</button></span>
+            <span class="ver-line">HaYTooL <button type="button" class="ver-link" id="appVersion" title="GitHub">v1.0.5</button></span>
           </div>
         </div>
 

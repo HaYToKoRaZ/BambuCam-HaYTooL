@@ -20,18 +20,7 @@ window.BambuPrinterExtras = (function () {
   let tlRenderLimit = 16;
   let tlVideosCache = [];
   let tlThumbMapCache = new Map();
-  let vidState = {
-    path: "",
-    name: "",
-    frameCount: 0,
-    fps: 30,
-    idx: 0,
-    playing: false,
-    speed: 1,
-    timer: null,
-    loadingFrame: false,
-    token: 0,
-  };
+  let dlPollTimer = null;
   let hooks = null;
 
   function isTimelapseDir(dir) {
@@ -220,127 +209,80 @@ window.BambuPrinterExtras = (function () {
   }
 
   // =========================================================================
-  // Entegre Bambu AVI Timelapse Oynatici
+  // Canli Indirme Ilerleme Cubugu + Yerel Sistem Oynaticisinda Acma
   // =========================================================================
-  function stopVidPlayback() {
-    vidState.playing = false;
-    if (vidState.timer) {
-      clearTimeout(vidState.timer);
-      vidState.timer = null;
-    }
-    if ($("btnVidPlay")) $("btnVidPlay").textContent = "▶ Oynat";
-  }
-
-  function updateVidCounter() {
-    if ($("vidCounter")) {
-      const cur = vidState.frameCount > 0 ? vidState.idx + 1 : 0;
-      $("vidCounter").textContent = cur + " / " + vidState.frameCount;
-    }
-    if ($("vidScrubber")) {
-      $("vidScrubber").value = String(vidState.idx);
-    }
-  }
-
-  function showVidFrame(index, onDone) {
-    if (vidState.frameCount <= 0) return;
-    const clamped = Math.max(0, Math.min(vidState.frameCount - 1, index));
-    vidState.idx = clamped;
-    updateVidCounter();
-
-    const myToken = vidState.token;
-    const url = "/api/sd/video/frame?idx=" + clamped + "&v=" + myToken;
-    const loader = new Image();
-    loader.onload = () => {
-      if (myToken !== vidState.token) return;
-      const stageImg = $("vidStageImg");
-      if (stageImg) {
-        stageImg.src = url;
-        stageImg.classList.remove("hidden");
+  function setDownloadBars(visible, nameText, statText, pct) {
+    [
+      { wrap: $("sdDlProgress"), name: $("sdDlName"), stat: $("sdDlStat"), meter: $("sdDlMeter") },
+      { wrap: $("tlDlProgress"), name: $("tlDlName"), stat: $("tlDlStat"), meter: $("tlDlMeter") },
+    ].forEach((b) => {
+      if (!b.wrap) return;
+      b.wrap.classList.toggle("hidden", !visible);
+      if (visible) {
+        if (b.name) b.name.textContent = nameText || "İndiriliyor...";
+        if (b.stat) b.stat.textContent = statText || "";
+        if (b.meter) b.meter.value = Math.max(0, Math.min(100, pct || 0));
       }
-      if ($("vidLoader")) $("vidLoader").classList.add("hidden");
-      if (onDone) onDone();
-    };
-    loader.onerror = () => {
-      if (myToken !== vidState.token) return;
-      if (onDone) onDone();
-    };
-    loader.src = url;
-  }
-
-  function scheduleNextVidFrame() {
-    if (!vidState.playing || vidState.frameCount <= 0) return;
-    const baseDelay = 1000 / Math.max(1, vidState.fps * vidState.speed);
-    const delay = Math.max(16, Math.round(baseDelay));
-    vidState.timer = setTimeout(() => {
-      if (!vidState.playing) return;
-      const nextIdx = (vidState.idx + 1) % vidState.frameCount;
-      showVidFrame(nextIdx, () => {
-        if (vidState.playing) scheduleNextVidFrame();
-      });
-    }, delay);
-  }
-
-  function toggleVidPlay() {
-    if (vidState.frameCount <= 0) return;
-    if (vidState.playing) {
-      stopVidPlayback();
-    } else {
-      vidState.playing = true;
-      if ($("btnVidPlay")) $("btnVidPlay").textContent = "⏸ Duraklat";
-      scheduleNextVidFrame();
-    }
-  }
-
-  function closeVidModal() {
-    stopVidPlayback();
-    vidState.token += 1;
-    if ($("vidBackdrop")) $("vidBackdrop").classList.add("hidden");
-  }
-
-  async function openVidPlayer(remotePath, name) {
-    hideThumbZoom();
-    stopVidPlayback();
-    vidState.token += 1;
-    const myToken = vidState.token;
-    vidState.path = remotePath;
-    vidState.name = name || remotePath.split("/").pop() || "Timelapse";
-    vidState.frameCount = 0;
-    vidState.idx = 0;
-
-    if ($("vidTitle")) $("vidTitle").textContent = vidState.name;
-    if ($("vidMeta")) $("vidMeta").textContent = "Yükleniyor...";
-    if ($("vidStageImg")) $("vidStageImg").classList.add("hidden");
-    if ($("vidLoader")) {
-      $("vidLoader").textContent = "Video SD karttan indiriliyor ve kareler çözülüyor...";
-      $("vidLoader").classList.remove("hidden");
-    }
-    if ($("vidScrubber")) {
-      $("vidScrubber").max = "0";
-      $("vidScrubber").value = "0";
-    }
-    updateVidCounter();
-    if ($("vidBackdrop")) $("vidBackdrop").classList.remove("hidden");
-
-    const { ok, data } = await postJson("/api/sd/video/load", { path: remotePath });
-    if (myToken !== vidState.token) return;
-    if (!ok) {
-      if ($("vidLoader")) $("vidLoader").textContent = data.error || "Video açılamadı.";
-      if ($("vidMeta")) $("vidMeta").textContent = "Hata";
-      return;
-    }
-
-    vidState.frameCount = Number(data.frame_count) || 0;
-    vidState.fps = Number(data.fps) || 30;
-    if ($("vidScrubber")) $("vidScrubber").max = String(Math.max(0, vidState.frameCount - 1));
-    if ($("vidMeta")) {
-      $("vidMeta").textContent =
-        vidState.frameCount + " kare · " + Math.round(vidState.fps) + " fps · " + formatBytes(data.size_bytes);
-    }
-
-    showVidFrame(0, () => {
-      if (myToken !== vidState.token) return;
-      toggleVidPlay();
     });
+  }
+
+  function startDownloadPolling(fallbackName, fallbackTotal) {
+    stopDownloadPolling();
+    setDownloadBars(true, "İndiriliyor: " + fallbackName, "Başlatılıyor...", 2);
+    dlPollTimer = setInterval(async () => {
+      try {
+        const res = await fetch("/api/sd/download/progress", { cache: "no-store" });
+        if (!res.ok) return;
+        const p = await res.json();
+        if (!p.active) return;
+        const total = p.total || fallbackTotal || 0;
+        const pct = total > 0 ? Math.min(100, Math.round((p.downloaded / total) * 100)) : 50;
+        const stat = total > 0
+          ? formatBytes(p.downloaded) + " / " + formatBytes(total) + " (%" + pct + ")"
+          : formatBytes(p.downloaded);
+        setDownloadBars(true, "İndiriliyor: " + (p.filename || fallbackName), stat, pct);
+      } catch (_) {}
+    }, 220);
+  }
+
+  function stopDownloadPolling() {
+    if (dlPollTimer) {
+      clearInterval(dlPollTimer);
+      dlPollTimer = null;
+    }
+    setDownloadBars(false);
+  }
+
+  async function downloadSdItem(item, openAfter, triggerBtn) {
+    hideThumbZoom();
+    const origText = triggerBtn ? triggerBtn.textContent : "";
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = openAfter ? "Açılıyor..." : "İndiriliyor...";
+    }
+    startDownloadPolling(item.name, item.size || 0);
+    const res = await postJson("/api/sd/download", {
+      path: item.path,
+      size: item.size || 0,
+      open: Boolean(openAfter),
+    });
+    stopDownloadPolling();
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.textContent = origText;
+    }
+    if (res.ok) {
+      if (hooks) {
+        const msg = openAfter
+          ? (res.data.cached
+              ? "Yerel kopyadan açıldı: " + res.data.filename
+              : "İndirildi ve sistemde açıldı: sd_downloads/" + res.data.filename)
+          : "İndirildi: sd_downloads/" + res.data.filename;
+        hooks.showToast(msg, true);
+      }
+    } else if (hooks) {
+      hooks.showToast(res.data.error || "İndirme başarısız.", false);
+    }
   }
 
   // =========================================================================
@@ -459,26 +401,15 @@ window.BambuPrinterExtras = (function () {
       playBtn.type = "button";
       playBtn.className = "btn sm primary";
       playBtn.textContent = "▶ İzle";
-      playBtn.addEventListener("click", () => openVidPlayer(vid.path, vid.name));
+      playBtn.addEventListener("click", () => downloadSdItem(vid, true, playBtn));
       thumbWrap.classList.add("clickable");
-      thumbWrap.addEventListener("click", () => openVidPlayer(vid.path, vid.name));
+      thumbWrap.addEventListener("click", () => downloadSdItem(vid, true, playBtn));
 
       const dlBtn = document.createElement("button");
       dlBtn.type = "button";
       dlBtn.className = "btn sm";
       dlBtn.textContent = "İndir";
-      dlBtn.addEventListener("click", async () => {
-        dlBtn.disabled = true;
-        dlBtn.textContent = "İndiriliyor...";
-        const res = await postJson("/api/sd/download", { path: vid.path });
-        dlBtn.disabled = false;
-        dlBtn.textContent = "İndir";
-        if (res.ok) {
-          if (hooks) hooks.showToast("İndirildi: sd_downloads/" + res.data.filename, true);
-        } else if (hooks) {
-          hooks.showToast(res.data.error || "İndirme başarısız.", false);
-        }
-      });
+      dlBtn.addEventListener("click", () => downloadSdItem(vid, false, dlBtn));
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
@@ -609,7 +540,7 @@ window.BambuPrinterExtras = (function () {
       playBtn.textContent = "▶ İzle";
       playBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        openVidPlayer(item.path, item.name);
+        downloadSdItem(item, true, playBtn);
       });
       acts.appendChild(playBtn);
     }
@@ -618,18 +549,9 @@ window.BambuPrinterExtras = (function () {
     dlBtn.type = "button";
     dlBtn.className = isVideo ? "btn sm" : "btn sm primary";
     dlBtn.textContent = "İndir";
-    dlBtn.addEventListener("click", async (e) => {
+    dlBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      dlBtn.disabled = true;
-      dlBtn.textContent = "...";
-      const res = await postJson("/api/sd/download", { path: item.path });
-      dlBtn.disabled = false;
-      dlBtn.textContent = "İndir";
-      if (res.ok) {
-        if (hooks) hooks.showToast("İndirildi: sd_downloads/" + res.data.filename, true);
-      } else if (hooks) {
-        hooks.showToast(res.data.error || "İndirme başarısız.", false);
-      }
+      downloadSdItem(item, false, dlBtn);
     });
 
     const delBtn = document.createElement("button");
@@ -713,7 +635,7 @@ window.BambuPrinterExtras = (function () {
           attachThumbZoom(media, src, item.name);
           if (/\.(avi|mp4|mkv)$/i.test(item.name)) {
             media.classList.add("clickable");
-            media.addEventListener("click", () => openVidPlayer(item.path, item.name));
+            media.addEventListener("click", () => downloadSdItem(item, true, null));
           }
         } else if (item.is_dir) {
           media.innerHTML = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
@@ -1001,64 +923,11 @@ window.BambuPrinterExtras = (function () {
       btn.addEventListener("click", () => loadSdDir(btn.getAttribute("data-sd-dir")));
     });
 
-    // Entegre AVI Timelapse Oynatici olaylari
-    if ($("vidBackdrop")) {
-      $("vidBackdrop").addEventListener("click", (e) => {
-        if (e.target === $("vidBackdrop")) closeVidModal();
-      });
+    if ($("btnTlOpenFolder")) {
+      $("btnTlOpenFolder").addEventListener("click", () => postJson("/api/sd/open-folder", {}));
     }
-    if ($("btnVidClose")) $("btnVidClose").addEventListener("click", closeVidModal);
-    if ($("btnVidPlay")) $("btnVidPlay").addEventListener("click", toggleVidPlay);
-    if ($("btnVidPrev")) {
-      $("btnVidPrev").addEventListener("click", () => {
-        stopVidPlayback();
-        showVidFrame(vidState.idx - 1);
-      });
-    }
-    if ($("btnVidNext")) {
-      $("btnVidNext").addEventListener("click", () => {
-        stopVidPlayback();
-        showVidFrame(vidState.idx + 1);
-      });
-    }
-    if ($("vidScrubber")) {
-      $("vidScrubber").addEventListener("input", () => {
-        stopVidPlayback();
-        showVidFrame(Number($("vidScrubber").value) || 0);
-      });
-    }
-    document.querySelectorAll("[data-vid-speed]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        vidState.speed = Number(btn.getAttribute("data-vid-speed")) || 1;
-        document.querySelectorAll("[data-vid-speed]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-      });
-    });
-    if ($("btnVidSnap")) {
-      $("btnVidSnap").addEventListener("click", async () => {
-        const res = await postJson("/api/sd/video/snap", { idx: vidState.idx });
-        if (res.ok && hooks) {
-          hooks.showToast("Kare kaydedildi: " + res.data.filename, true);
-        } else if (hooks) {
-          hooks.showToast(res.data.error || "Kare kaydedilemedi.", false);
-        }
-      });
-    }
-    if ($("btnVidDownload")) {
-      $("btnVidDownload").addEventListener("click", async () => {
-        if (!vidState.path) return;
-        const btn = $("btnVidDownload");
-        btn.disabled = true;
-        btn.textContent = "İndiriliyor...";
-        const res = await postJson("/api/sd/download", { path: vidState.path });
-        btn.disabled = false;
-        btn.textContent = "⬇ İndir";
-        if (res.ok && hooks) {
-          hooks.showToast("İndirildi: sd_downloads/" + res.data.filename, true);
-        } else if (hooks) {
-          hooks.showToast(res.data.error || "İndirme başarısız.", false);
-        }
-      });
+    if ($("btnSdOpenFolder")) {
+      $("btnSdOpenFolder").addEventListener("click", () => postJson("/api/sd/open-folder", {}));
     }
 
     setInterval(() => {
@@ -1076,6 +945,5 @@ window.BambuPrinterExtras = (function () {
     closeCtrlModal,
     closeSdModal,
     closeTlModal,
-    closeVidModal,
   };
 })();

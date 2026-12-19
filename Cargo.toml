@@ -1,6 +1,6 @@
 [package]
 name = "bambucam"
-version = "1.0.4"
+version = "1.0.5"
 edition = "2021"
 description = "BambuCam HaYTooL — Bambu Lab P1S/P1P/A1 native camera viewer without Bambu Studio or LAN-Only mode"
 license = "MIT"
