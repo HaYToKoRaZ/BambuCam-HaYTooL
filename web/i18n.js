@@ -501,8 +501,19 @@ window.BAMBU_I18N = {
   },
 };
 
+window.BAMBU_SYSTEM_LANG = null;
+
 window.resolveBambuLang = function resolveBambuLang(pref) {
   if (pref && pref !== "auto" && window.BAMBU_I18N[pref]) return pref;
-  const sys = (navigator.language || "en").slice(0, 2).toLowerCase();
-  return window.BAMBU_I18N[sys] ? sys : "en";
+  if (window.BAMBU_SYSTEM_LANG && window.BAMBU_I18N[window.BAMBU_SYSTEM_LANG]) {
+    return window.BAMBU_SYSTEM_LANG;
+  }
+  const langs = Array.isArray(navigator.languages) && navigator.languages.length
+    ? navigator.languages
+    : [navigator.language || "en"];
+  for (const l of langs) {
+    const code = String(l || "").slice(0, 2).toLowerCase();
+    if (window.BAMBU_I18N[code]) return code;
+  }
+  return "en";
 };

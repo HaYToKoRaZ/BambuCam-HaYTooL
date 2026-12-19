@@ -38,9 +38,19 @@ pub struct CameraStatus {
     pub seq: u64,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct DetectedPrinterView {
+    pub index: usize,
+    pub label: String,
+    pub ip: String,
+    pub name: String,
+}
+
 #[derive(Debug, Serialize)]
 pub struct PublicConfig {
     pub version: &'static str,
+    pub system_lang: String,
+    pub local_subnet_prefix: String,
     pub ip: String,
     pub port: u16,
     pub snapshot_dir: String,
@@ -609,7 +619,7 @@ impl CameraManager {
         Ok(dir_str)
     }
 
-    pub fn set_bambu_conf_path(&self, path: PathBuf) -> Result<Vec<(usize, String)>, String> {
+    pub fn set_bambu_conf_path(&self, path: PathBuf) -> Result<Vec<DetectedPrinterView>, String> {
         let found = crate::config::detect_bambu_printers_in_file(&path);
         if found.is_empty() {
             return Err("Secilen dosyada Bambu Studio erisim kodu bulunamadi.".to_string());
@@ -621,15 +631,10 @@ impl CameraManager {
             save_config(&self.config_path, &cfg)
                 .map_err(|e| format!("config.json kaydedilemedi: {e}"))?;
         }
-        let masked = found
-            .iter()
-            .enumerate()
-            .map(|(i, p)| (i, format!("Yazici #{} ({})", i + 1, p.masked_serial())))
-            .collect();
-        Ok(masked)
+        Ok(enrich_with_lan_discovery(&found))
     }
 
-    pub fn detect_printers_masked(&self) -> Vec<(usize, String)> {
+    pub fn detect_printers_masked(&self) -> Vec<DetectedPrinterView> {
         let custom = {
             let cfg = self.cfg.lock().unwrap();
             if cfg.bambu_conf_path.trim().is_empty() {
@@ -638,11 +643,8 @@ impl CameraManager {
                 Some(cfg.bambu_conf_path.clone())
             }
         };
-        detect_bambu_printers(custom.as_deref())
-            .iter()
-            .enumerate()
-            .map(|(i, p)| (i, format!("Yazici #{} ({})", i + 1, p.masked_serial())))
-            .collect()
+        let found = detect_bambu_printers(custom.as_deref());
+        enrich_with_lan_discovery(&found)
     }
 
     pub fn reset_config(&self) -> Result<(), String> {
@@ -698,6 +700,8 @@ impl CameraManager {
             .collect();
         PublicConfig {
             version: env!("CARGO_PKG_VERSION"),
+            system_lang: crate::config::detect_system_language(),
+            local_subnet_prefix: crate::discovery::detect_local_subnet_prefix(),
             ip: cfg.ip.clone(),
             port: cfg.port,
             snapshot_dir: cfg.snapshot_dir.clone(),
@@ -820,4 +824,36 @@ fn camera_loop(
         backoff_ms = (backoff_ms * 2).min(10_000);
     }
     store.set_connected(false, None);
+}
+
+fn enrich_with_lan_discovery(found: &[crate::config::DetectedPrinter]) -> Vec<DetectedPrinterView> {
+    if found.is_empty() {
+        return Vec::new();
+    }
+    let lan = crate::discovery::discover_lan_printers(Duration::from_millis(3200));
+    found
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let matched = lan
+                .iter()
+                .find(|l| !l.serial.is_empty() && l.serial.eq_ignore_ascii_case(&p.serial))
+                .or_else(|| if found.len() == 1 && lan.len() == 1 { lan.first() } else { None });
+            let ip = matched.map(|m| m.ip.clone()).unwrap_or_default();
+            let name = matched.map(|m| m.name.clone()).unwrap_or_default();
+            let label = if !ip.is_empty() && !name.is_empty() {
+                format!("{name} ({}) — {ip}", p.masked_serial())
+            } else if !ip.is_empty() {
+                format!("Yazıcı #{} ({}) — {ip}", i + 1, p.masked_serial())
+            } else {
+                format!("Yazıcı #{} ({})", i + 1, p.masked_serial())
+            };
+            DetectedPrinterView {
+                index: i,
+                label,
+                ip,
+                name,
+            }
+        })
+        .collect()
 }

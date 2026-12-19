@@ -4,6 +4,7 @@ mod autostart;
 mod camera;
 mod config;
 mod desktop;
+mod discovery;
 mod notify;
 mod protocol;
 mod server;

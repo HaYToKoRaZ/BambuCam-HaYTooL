@@ -257,12 +257,14 @@ fn handle_client(
                 return;
             }
             // Guvenlik: ham erisim kodu ve tam seri no ASLA arayuze gonderilmez!
-            let printers: Vec<_> = manager
-                .detect_printers_masked()
-                .into_iter()
-                .map(|(index, label)| json!({ "index": index, "label": label }))
-                .collect();
-            send_json(&mut stream, 200, "OK", &json!({"ok": true, "printers": printers}));
+            let printers = manager.detect_printers_masked();
+            let subnet_prefix = crate::discovery::detect_local_subnet_prefix();
+            send_json(
+                &mut stream,
+                200,
+                "OK",
+                &json!({"ok": true, "printers": printers, "subnet_prefix": subnet_prefix}),
+            );
         }
         ("POST", "/api/snapshot") => {
             if !is_valid_ui_post(peer, &headers) {

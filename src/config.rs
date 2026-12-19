@@ -576,6 +576,49 @@ pub fn detect_bambu_printers(custom_path: Option<&str>) -> Vec<DetectedPrinter> 
     Vec::new()
 }
 
+pub fn detect_system_language() -> String {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetUserDefaultUILanguage() -> u16;
+            fn GetUserDefaultLangID() -> u16;
+        }
+        let map_primary = |lang_id: u16| -> Option<&'static str> {
+            match lang_id & 0x03FF {
+                0x1F => Some("tr"),
+                0x09 => Some("en"),
+                0x07 => Some("de"),
+                0x0A => Some("es"),
+                0x0C => Some("fr"),
+                0x19 => Some("ru"),
+                _ => None,
+            }
+        };
+        let ui = unsafe { GetUserDefaultUILanguage() };
+        if let Some(code) = map_primary(ui) {
+            return code.to_string();
+        }
+        let loc = unsafe { GetUserDefaultLangID() };
+        if let Some(code) = map_primary(loc) {
+            return code.to_string();
+        }
+        "en".to_string()
+    }
+    #[cfg(not(windows))]
+    {
+        for key in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+            if let Ok(val) = env::var(key) {
+                let code: String = val.trim().chars().take(2).collect::<String>().to_ascii_lowercase();
+                if matches!(code.as_str(), "tr" | "en" | "de" | "es" | "fr" | "ru") {
+                    return code;
+                }
+            }
+        }
+        "en".to_string()
+    }
+}
+
 pub fn resolve_access_code(cfg: &AppConfig) -> (Option<String>, &'static str) {
     if let Ok(env_val) = env::var("BAMBU_ACCESS_CODE") {
         let trimmed = env_val.trim();

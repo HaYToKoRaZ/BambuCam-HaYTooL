@@ -10,7 +10,7 @@ use tao::platform::windows::WindowBuilderExtWindows;
 use tao::window::{Fullscreen, Icon as WindowIcon, WindowBuilder};
 use wry::{WebContext, WebViewBuilder};
 
-use crate::camera::CameraManager;
+use crate::camera::{CameraManager, DetectedPrinterView};
 use crate::config::webview_data_dir;
 use crate::server::ServerHandle;
 use crate::tray::{create_tray_icon, install_tray_handlers, load_icon_rgba, TrayAction};
@@ -32,7 +32,7 @@ enum UserEvent {
     PickSnapshotFolder,
     FolderPicked(String),
     PickBambuConf,
-    BambuConfPicked(Vec<(usize, String)>),
+    BambuConfPicked(Vec<DetectedPrinterView>),
     SaveSnapshot,
     TrayHoverEnter(i32, i32),
     TrayHoverLeave,
@@ -488,11 +488,7 @@ pub fn run_desktop(
                     });
                 }
                 UserEvent::BambuConfPicked(printers) => {
-                    let list: Vec<_> = printers
-                        .into_iter()
-                        .map(|(index, label)| serde_json::json!({ "index": index, "label": label }))
-                        .collect();
-                    if let Ok(encoded) = serde_json::to_string(&list) {
+                    if let Ok(encoded) = serde_json::to_string(&printers) {
                         let js = format!("window.__bambuConfPicked && window.__bambuConfPicked({encoded});");
                         let _ = webview.evaluate_script(&js);
                     }

@@ -18,6 +18,7 @@ window.BambuSettings = (function () {
     trayHoverW: 460,
     trayHoverH: 260,
     lockAspectRatio: true,
+    localSubnetPrefix: "",
     printers: [],
     activePrinterId: "",
   };
@@ -25,6 +26,7 @@ window.BambuSettings = (function () {
   const mqLight = window.matchMedia("(prefers-color-scheme: light)");
 
   let selectedDetectedIndex = null;
+  let detectedPrintersCache = [];
   let hooks = null;
 
   const $ = (id) => document.getElementById(id);
@@ -212,6 +214,8 @@ window.BambuSettings = (function () {
     $("appVersion").textContent = "v" + (cfg.version || "1.0.1");
     state.langPref = cfg.language || "auto";
     state.autoPauseBg = Boolean(cfg.auto_pause_bg);
+    if (cfg.system_lang) window.BAMBU_SYSTEM_LANG = cfg.system_lang;
+    if (cfg.local_subnet_prefix) state.localSubnetPrefix = cfg.local_subnet_prefix;
     state.autoResumeFg = cfg.auto_resume_fg !== false;
     state.startMinimized = Boolean(cfg.start_minimized);
     state.autostartEnabled = Boolean(cfg.autostart_enabled);
@@ -222,11 +226,14 @@ window.BambuSettings = (function () {
     state.timelapseLayout = cfg.timelapse_folder_layout || "hourly";
     state.checkUpdates = Boolean(cfg.check_updates);
     state.trayHoverPreview = cfg.tray_hover_preview !== false;
-    state.trayHoverW = Number(cfg.tray_hover_width) || 340;
-    state.trayHoverH = Number(cfg.tray_hover_height) || 192;
+    state.trayHoverW = Number(cfg.tray_hover_width) || 460;
+    state.trayHoverH = Number(cfg.tray_hover_height) || 260;
     state.lockAspectRatio = cfg.lock_aspect_ratio !== false;
     state.printers = Array.isArray(cfg.printers) ? cfg.printers : [];
     state.activePrinterId = cfg.active_printer_id || "";
+    if ($("inpIp") && state.localSubnetPrefix) {
+      $("inpIp").placeholder = state.localSubnetPrefix + "x";
+    }
 
     $("chkAutoPauseBg").checked = state.autoPauseBg;
     $("chkAutoResumeFg").checked = state.autoResumeFg;
@@ -313,7 +320,7 @@ window.BambuSettings = (function () {
     if (cfg) {
       const activeP = state.printers.find((p) => p.active);
       $("inpPrinterName").value = activeP ? activeP.name : "Yazıcı 1";
-      $("inpIp").value = cfg.ip || "";
+      $("inpIp").value = cfg.ip || state.localSubnetPrefix || "";
       $("inpPort").value = String(cfg.port || 6000);
       $("inpSnapshotDir").value = cfg.snapshot_dir || "";
       $("inpCode").value = "";
@@ -325,7 +332,11 @@ window.BambuSettings = (function () {
     }
 
     $("settingsBackdrop").classList.remove("hidden");
-    $("inpIp").focus();
+    const ipEl = $("inpIp");
+    ipEl.focus();
+    if (ipEl.value && ipEl.value.endsWith(".")) {
+      ipEl.setSelectionRange(ipEl.value.length, ipEl.value.length);
+    }
   }
 
   function close() {
@@ -334,16 +345,40 @@ window.BambuSettings = (function () {
     if (hooks) hooks.onModalClose();
   }
 
-  function applyDetectedPrinters(printers) {
-    selectedDetectedIndex = printers[0].index;
+  function applySelectedDetected(printer, subnetPrefix) {
+    if (!printer) return;
+    selectedDetectedIndex = printer.index;
     $("inpCode").value = "";
     $("inpSerial").value = "";
-    setCredsHiddenUi(true, printers[0].label + " — " + t("credsProtectedDesc"));
+    setCredsHiddenUi(true, printer.label + " — " + t("credsProtectedDesc"));
 
-    if (printers.length > 1) {
+    const ipEl = $("inpIp");
+    if (printer.ip) {
+      ipEl.value = printer.ip;
+    } else if (!ipEl.value.trim() || ipEl.value.trim().endsWith(".")) {
+      const pref = subnetPrefix || state.localSubnetPrefix || "";
+      if (pref) {
+        ipEl.value = pref;
+        ipEl.focus();
+        ipEl.setSelectionRange(pref.length, pref.length);
+      }
+    }
+    const nameEl = $("inpPrinterName");
+    if (printer.name && (!nameEl.value.trim() || nameEl.value.trim() === "Yazıcı 1")) {
+      nameEl.value = printer.name;
+    }
+    showMsg(printer.label, true);
+  }
+
+  function applyDetectedPrinters(printers, subnetPrefix) {
+    detectedPrintersCache = printers || [];
+    if (!detectedPrintersCache.length) return;
+    applySelectedDetected(detectedPrintersCache[0], subnetPrefix);
+
+    if (detectedPrintersCache.length > 1) {
       const sel = $("printerPicker");
       sel.innerHTML = "";
-      printers.forEach((p) => {
+      detectedPrintersCache.forEach((p) => {
         const opt = document.createElement("option");
         opt.value = String(p.index);
         opt.textContent = p.label;
@@ -353,7 +388,6 @@ window.BambuSettings = (function () {
     } else {
       $("printerPickerWrap").classList.add("hidden");
     }
-    showMsg(printers[0].label, true);
   }
 
   function init(callbacks) {
@@ -538,22 +572,32 @@ window.BambuSettings = (function () {
 
     $("btnDetect").addEventListener("click", async () => {
       clearMsg();
-      const { ok, data } = await postJson("/api/detect", {});
-      if (!ok) {
-        showMsg(data.error || "Error", false);
-        return;
+      const btn = $("btnDetect");
+      btn.disabled = true;
+      showMsg("LAN & Bambu Studio taranıyor (~3 sn)...", true);
+      try {
+        const { ok, data } = await postJson("/api/detect", {});
+        if (!ok) {
+          showMsg(data.error || "Error", false);
+          return;
+        }
+        const printers = data.printers || [];
+        if (!printers.length) {
+          showMsg("BambuStudio.conf seçin...", false);
+          if (hooks) hooks.sendIpc("pick_bambu_conf");
+          return;
+        }
+        applyDetectedPrinters(printers, data.subnet_prefix || "");
+      } finally {
+        btn.disabled = false;
       }
-      const printers = data.printers || [];
-      if (!printers.length) {
-        showMsg("BambuStudio.conf seçin...", false);
-        if (hooks) hooks.sendIpc("pick_bambu_conf");
-        return;
-      }
-      applyDetectedPrinters(printers);
     });
 
     $("printerPicker").addEventListener("change", (e) => {
-      selectedDetectedIndex = Number(e.target.value);
+      const idx = Number(e.target.value);
+      const found = detectedPrintersCache.find((p) => p.index === idx);
+      if (found) applySelectedDetected(found, state.localSubnetPrefix);
+      else selectedDetectedIndex = idx;
     });
 
     $("btnReset").addEventListener("click", async () => {
