@@ -3,10 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BambuCam HaYTooL — Local Bambu Lab Camera Viewer</title>
+  <title>BambuCam HaYTooL — Bambu Lab P1S/P1P/A1 Local Camera Viewer (No Bambu Studio)</title>
+  <link rel="canonical" href="https://haytokoraz.github.io/BambuCam-HaYTooL/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="author" content="HaYTooL">
+  <meta name="keywords" content="Bambu Lab camera viewer, Bambu P1S camera without Bambu Studio, Bambu P1P camera, Bambu A1 camera, LAN camera viewer, Rust 3D printer monitor, BambuCam HaYTooL, Bambu kamera izleme">
+  <meta name="theme-color" content="#070b10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <meta name="description" content="Ultra-lightweight (~1.8 MB) native Rust desktop viewer for Bambu Lab P1S, P1P, A1 & A1 mini cameras. No Bambu Studio, no LAN-Only mode, live tray hover preview, hourly/full timelapse, multi-printer profiles, zero internet required.">
+  <meta name="description" content="Watch your Bambu Lab P1S, P1P, A1 &amp; A1 mini chamber camera without Bambu Studio or LAN-Only mode. ~1.8 MB pure Rust, 100% offline, live tray hover preview, 5x zoom, hourly &amp; full timelapse.">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BambuCam HaYTooL">
+  <meta property="og:url" content="https://haytokoraz.github.io/BambuCam-HaYTooL/">
+  <meta property="og:title" content="BambuCam HaYTooL — Local Bambu Lab Camera Viewer">
+  <meta property="og:description" content="Ultra-lightweight (~1.8 MB) pure Rust desktop viewer for Bambu Lab P1S, P1P, A1 &amp; A1 mini cameras. No Bambu Studio, no LAN-Only mode, zero internet required.">
+  <meta property="og:image" content="https://haytokoraz.github.io/BambuCam-HaYTooL/assets/favicon.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="BambuCam HaYTooL — Local Bambu Lab Camera Viewer">
+  <meta name="twitter:description" content="Watch Bambu Lab P1S/P1P/A1 cameras without Bambu Studio or LAN-Only mode. Pure Rust, 100% local, live tray hover preview &amp; timelapse.">
+  <meta name="twitter:image" content="https://haytokoraz.github.io/BambuCam-HaYTooL/assets/favicon.png">
+
+  <!-- Structured Data (SoftwareApplication + FAQPage) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "BambuCam HaYTooL",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows, Linux",
+        "softwareVersion": "1.0.3",
+        "fileSize": "1.86MB",
+        "url": "https://haytokoraz.github.io/BambuCam-HaYTooL/",
+        "downloadUrl": "https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest",
+        "image": "https://haytokoraz.github.io/BambuCam-HaYTooL/assets/favicon.png",
+        "description": "Ultra-lightweight (~1.8 MB) native Rust desktop viewer for Bambu Lab P1S, P1P, A1 and A1 mini cameras without opening Bambu Studio or enabling LAN-Only mode.",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "HaYTooL",
+          "url": "https://haytokoraz.github.io/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I need to enable LAN-Only mode or open Bambu Studio?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. BambuCam HaYTooL connects directly to your Bambu Lab P1S, P1P, A1, or A1 mini camera over local TLS port 6000 without enabling LAN-Only mode or running Bambu Studio."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does BambuCam HaYTooL send my access code or video to the internet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Never. It is 100% local and offline with zero cloud servers or telemetry. Credentials stay strictly in your local BambuCam-HaYTooL.json file."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does automatic printer IP detection work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On first launch or when clicking Detect from Bambu Studio, the app reads your local access code and runs a fast local LAN scan on TLS port 6000 to automatically fill and save your printer IP."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --accent: #22c55e;
@@ -144,14 +223,36 @@
     .sc-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text); }
     kbd { padding: 2px 7px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; background: var(--kbd-bg); border: 1px solid var(--kbd-border); border-radius: 5px; color: var(--text); }
 
-    footer { text-align: center; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+    /* FAQ */
+    .faq-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 44px; }
+    .faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 18px 20px; }
+    .faq-item h3 { margin: 0 0 6px; font-size: 15px; color: var(--text); }
+    .faq-item p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    /* Footer & Portal Bar */
+    footer {
+      margin-top: 40px; padding-top: 26px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      text-align: center; font-size: 13px; color: var(--muted);
+    }
+    .footer-portal {
+      display: inline-flex; align-items: center; gap: 10px; padding: 9px 18px;
+      border-radius: 999px; background: var(--accent-soft);
+      border: 1px solid rgba(34, 197, 94, 0.42); color: var(--text);
+      text-decoration: none; font-weight: 600; font-size: 13.5px;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .footer-portal:hover { transform: translateY(-1px); border-color: var(--accent); color: var(--accent); }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; font-size: 12.5px; }
     footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
     @media (max-width: 640px) { .nav-links { display: none; } }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <nav>
+    <header>
+    <nav aria-label="Primary">
       <a class="nav-brand" href="#">
         <img src="assets/favicon.png" alt="BambuCam HaYTooL" width="28" height="28" style="border-radius:7px;">
         BambuCam HaYTooL
@@ -161,6 +262,8 @@
         <div class="nav-links">
           <a href="#features" data-i18n="navFeatures">Features</a>
           <a href="#shortcuts" data-i18n="navShortcuts">Shortcuts</a>
+          <a href="#faq" data-i18n="navFaq">FAQ</a>
+          <a href="https://haytokoraz.github.io/" target="_blank" rel="noopener" data-i18n="navPortal">My Software</a>
           <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a>
         </div>
 
@@ -180,7 +283,9 @@
         </button>
       </div>
     </nav>
+    </header>
 
+    <main>
     <section class="hero">
       <div class="pill-row">
         <span class="badge" data-i18n="pillRust">~1.8 MB Pure Rust</span>
@@ -199,9 +304,9 @@
     </section>
 
     <div class="showcase">
-      <video autoplay loop muted playsinline poster="assets/promo.gif">
+      <video autoplay loop muted playsinline preload="metadata" width="1280" height="720" aria-label="BambuCam HaYTooL Demo">
         <source src="assets/promo.mp4" type="video/mp4">
-        <img src="assets/promo.gif" alt="BambuCam HaYTooL Animated Preview">
+        <img src="assets/promo.gif" alt="BambuCam HaYTooL Animated Preview" loading="lazy" width="1280" height="720">
       </video>
     </div>
 
@@ -246,8 +351,33 @@
       </div>
     </section>
 
+    <section id="faq">
+      <h2 class="sec-title" data-i18n="faqTitle">Frequently Asked Questions</h2>
+      <p class="sec-sub" data-i18n="faqSub">Quick answers about LAN privacy, setup, and supported Bambu Lab printers.</p>
+      <div class="faq-list">
+        <article class="faq-item"><h3 data-i18n="q1t">Do I need LAN-Only mode or Bambu Studio?</h3><p data-i18n="q1d">No. It connects directly over local TLS port 6000 alongside your regular Bambu Lab setup without LAN-Only mode.</p></article>
+        <article class="faq-item"><h3 data-i18n="q2t">Does it require internet or send data to the cloud?</h3><p data-i18n="q2d">Never. All video and credentials stay 100% on your local network with zero telemetry or cloud accounts.</p></article>
+        <article class="faq-item"><h3 data-i18n="q3t">How does first-run auto setup work?</h3><p data-i18n="q3d">On first launch it reads Bambu Studio locally and scans LAN port 6000 (~1.5s) to automatically find and save your printer IP.</p></article>
+      </div>
+    </section>
+    </main>
+
     <footer>
-      BambuCam HaYTooL &middot; <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a> &middot; MIT License &middot; HaYTooL
+      <a class="footer-portal" href="https://haytokoraz.github.io/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span data-i18n="portalCta">HaYTooL Software Portal — Explore All My Apps</span>
+      </a>
+      <div class="footer-links">
+        <span>BambuCam HaYTooL</span>
+        <span>&middot;</span>
+        <a href="https://haytokoraz.github.io/" target="_blank" rel="noopener" data-i18n="footerPortal">Software Portal</a>
+        <span>&middot;</span>
+        <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL">GitHub</a>
+        <span>&middot;</span>
+        <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest" data-i18n="footerReleases">Releases</a>
+        <span>&middot;</span>
+        <span>MIT License &middot; HaYTooL</span>
+      </div>
     </footer>
   </div>
 
@@ -264,7 +394,12 @@
 
     const I18N = {
       en: {
-        navFeatures: "Features", navShortcuts: "Shortcuts",
+        navFeatures: "Features", navShortcuts: "Shortcuts", navFaq: "FAQ", navPortal: "My Software",
+        faqTitle: "Frequently Asked Questions", faqSub: "Quick answers about LAN privacy, setup, and supported Bambu Lab printers.",
+        q1t: "Do I need LAN-Only mode or Bambu Studio?", q1d: "No. It connects directly over local TLS port 6000 alongside your regular Bambu Lab setup without LAN-Only mode.",
+        q2t: "Does it require internet or send data to the cloud?", q2d: "Never. All video and credentials stay 100% on your local network with zero telemetry or cloud accounts.",
+        q3t: "How does first-run auto setup work?", q3d: "On first launch it reads Bambu Studio locally and scans LAN port 6000 (~1.5s) to automatically find and save your printer IP.",
+        portalCta: "HaYTooL Software Portal — Explore All My Apps", footerPortal: "Software Portal", footerReleases: "Releases",
         pillRust: "~1.8 MB Pure Rust", pillOffline: "Zero Internet Required", pillRam: "Low RAM & CPU",
         heroLead: "Watch your Bambu Lab P1S, P1P, A1 & A1 mini chamber camera without opening Bambu Studio or enabling LAN-Only mode — in a frameless, ultra-fast native desktop player.",
         ctaDownload: "Download for Windows & Linux", ctaSource: "Source Code (GitHub)",
@@ -285,7 +420,12 @@
         scTitle: "Keyboard Shortcuts", scPause: "Play / Pause", scZoom: "Zoom / Reset", scSnap: "Save Snapshot", scRot: "Rotate 180°", scPin: "Always on Top", scPip: "Mini Window (PiP)", scFs: "Fullscreen", scSet: "Settings", scMin: "Minimize / Hide to Tray"
       },
       tr: {
-        navFeatures: "Özellikler", navShortcuts: "Kısayollar",
+        navFeatures: "Özellikler", navShortcuts: "Kısayollar", navFaq: "SSS", navPortal: "Yazılımlarım",
+        faqTitle: "Sık Sorulan Sorular", faqSub: "Yerel ağ gizliliği, kurulum ve desteklenen Bambu Lab yazıcılar hakkında hızlı yanıtlar.",
+        q1t: "LAN-Only modu veya Bambu Studio gerekiyor mu?", q1d: "Hayır. Mevcut Bambu Lab kurulumunuzu bozmadan doğrudan yerel TLS port 6000 üzerinden bağlanır.",
+        q2t: "İnternet gerektiriyor mu veya buluta veri gönderiyor mu?", q2d: "Asla. Tüm görüntü ve erişim bilgileri %100 yerel ağınızda kalır; bulut hesabı veya telemetri yoktur.",
+        q3t: "İlk açılışta otomatik kurulum nasıl çalışır?", q3d: "İlk açılışta Bambu Studio'yu yerel olarak okur, yerel ağda port 6000'i (~1.5 sn) tarar ve yazıcı IP'nizi otomatik bulup kaydeder.",
+        portalCta: "HaYTooL Yazılımlarım Portalı — Tüm Uygulamalarım", footerPortal: "Yazılımlarım Portalı", footerReleases: "Sürümler",
         pillRust: "~1.8 MB Saf Rust", pillOffline: "İnternet Gerektirmez", pillRam: "Düşük RAM & CPU",
         heroLead: "Bambu Lab P1S, P1P, A1 ve A1 mini kamerasını Bambu Studio açmadan ve LAN-Only modu açmadan, çerçevesiz ve ultra hafif yerel masaüstü oynatıcısında izleyin.",
         ctaDownload: "Windows & Linux İndir", ctaSource: "Kaynak Kodu (GitHub)",
@@ -306,7 +446,12 @@
         scTitle: "Klavye Kısayolları", scPause: "Duraklat / Devam", scZoom: "Yakınlaştır / Sıfırla", scSnap: "Kareyi Kaydet", scRot: "180° Döndür", scPin: "Her Zaman Üstte", scPip: "Mini Pencere (PiP)", scFs: "Tam Ekran", scSet: "Ayarlar", scMin: "Küçült / Tepsiye Gizle"
       },
       de: {
-        navFeatures: "Funktionen", navShortcuts: "Kürzel",
+        navFeatures: "Funktionen", navShortcuts: "Kürzel", navFaq: "FAQ", navPortal: "Meine Apps",
+        faqTitle: "Häufig gestellte Fragen", faqSub: "Schnelle Antworten zu Privatsphäre, Einrichtung und unterstützten Druckern.",
+        q1t: "Ist LAN-Only oder Bambu Studio nötig?", q1d: "Nein. Es verbindet sich direkt über den lokalen TLS-Port 6000 ohne LAN-Only-Modus.",
+        q2t: "Werden Daten ins Internet gesendet?", q2d: "Niemals. Video und Zugangsdaten bleiben zu 100% im lokalen Netzwerk ohne Telemetrie.",
+        q3t: "Wie funktioniert die automatische Einrichtung?", q3d: "Beim ersten Start werden Bambu Studio und LAN-Port 6000 (~1.5s) automatisch erkannt und gespeichert.",
+        portalCta: "HaYTooL Software-Portal — Alle meine Apps", footerPortal: "Software-Portal", footerReleases: "Releases",
         pillRust: "~1.8 MB Reines Rust", pillOffline: "Kein Internet nötig", pillRam: "Wenig RAM & CPU",
         heroLead: "Sehen Sie Ihre Bambu Lab P1S/P1P/A1 Kamera ohne Bambu Studio und ohne LAN-Only-Modus in einem rahmenlosen, blitzschnellen Desktop-Player.",
         ctaDownload: "Für Windows & Linux laden", ctaSource: "Quellcode (GitHub)",
@@ -327,7 +472,12 @@
         scTitle: "Tastenkürzel", scPause: "Pause / Weiter", scZoom: "Zoom / Zurücksetzen", scSnap: "Foto speichern", scRot: "180° drehen", scPin: "Immer im Vordergrund", scPip: "Mini-Fenster (PiP)", scFs: "Vollbild", scSet: "Einstellungen", scMin: "Minimieren / Tray"
       },
       es: {
-        navFeatures: "Funciones", navShortcuts: "Atajos",
+        navFeatures: "Funciones", navShortcuts: "Atajos", navFaq: "FAQ", navPortal: "Mis Apps",
+        faqTitle: "Preguntas Frecuentes", faqSub: "Respuestas rápidas sobre privacidad local, instalación e impresoras compatibles.",
+        q1t: "¿Necesito modo LAN-Only o Bambu Studio?", q1d: "No. Se conecta directamente al puerto local TLS 6000 sin activar el modo LAN-Only.",
+        q2t: "¿Requiere internet o envía datos a la nube?", q2d: "Nunca. Todo el vídeo y tus credenciales permanecen 100% en tu red local sin telemetría.",
+        q3t: "¿Cómo funciona la detección automática inicial?", q3d: "En el primer inicio lee Bambu Studio localmente y escanea el puerto 6000 (~1.5s) para guardar la IP automáticamente.",
+        portalCta: "Portal de Software HaYTooL — Todas Mis Apps", footerPortal: "Portal de Software", footerReleases: "Versiones",
         pillRust: "~1.8 MB Rust Puro", pillOffline: "Sin Internet", pillRam: "Bajo RAM y CPU",
         heroLead: "Mira la cámara de tu Bambu Lab P1S/P1P/A1 sin abrir Bambu Studio ni activar el modo LAN-Only, en un reproductor nativo sin bordes.",
         ctaDownload: "Descargar para Windows y Linux", ctaSource: "Código Fuente (GitHub)",
@@ -348,7 +498,12 @@
         scTitle: "Atajos de Teclado", scPause: "Pausar / Reanudar", scZoom: "Zoom / Restablecer", scSnap: "Guardar captura", scRot: "Rotar 180°", scPin: "Siempre visible", scPip: "Mini ventana (PiP)", scFs: "Pantalla completa", scSet: "Ajustes", scMin: "Minimizar / Bandeja"
       },
       fr: {
-        navFeatures: "Fonctions", navShortcuts: "Raccourcis",
+        navFeatures: "Fonctions", navShortcuts: "Raccourcis", navFaq: "FAQ", navPortal: "Mes Logiciels",
+        faqTitle: "Questions Fréquentes", faqSub: "Réponses rapides sur la confidentialité locale, l'installation et les imprimantes.",
+        q1t: "Le mode LAN-Only ou Bambu Studio est-il requis ?", q1d: "Non. Connexion directe sur le port local TLS 6000 sans activer le mode LAN-Only.",
+        q2t: "Est-ce que des données partent sur Internet ?", q2d: "Jamais. Flux vidéo et identifiants restent à 100% sur votre réseau local sans télémétrie.",
+        q3t: "Comment fonctionne la détection au premier lancement ?", q3d: "Au premier lancement, l'app lit Bambu Studio et scanne le port LAN 6000 (~1.5s) pour enregistrer l'IP.",
+        portalCta: "Portail Logiciels HaYTooL — Tous Mes Outils", footerPortal: "Portail Logiciels", footerReleases: "Versions",
         pillRust: "~1.8 Mo Rust Pur", pillOffline: "Zéro Internet", pillRam: "Faible RAM & CPU",
         heroLead: "Regardez la caméra de votre Bambu Lab P1S/P1P/A1 sans ouvrir Bambu Studio ni activer le mode LAN-Only, dans un lecteur natif sans bordures.",
         ctaDownload: "Télécharger (Windows & Linux)", ctaSource: "Code Source (GitHub)",
@@ -369,7 +524,12 @@
         scTitle: "Raccourcis Clavier", scPause: "Pause / Lecture", scZoom: "Zoom / Réinit.", scSnap: "Capturer", scRot: "Pivoter 180°", scPin: "Toujours au-dessus", scPip: "Mini fenêtre (PiP)", scFs: "Plein écran", scSet: "Paramètres", scMin: "Réduire / Zone de notif"
       },
       ru: {
-        navFeatures: "Функции", navShortcuts: "Клавиши",
+        navFeatures: "Функции", navShortcuts: "Клавиши", navFaq: "FAQ", navPortal: "Мои Программы",
+        faqTitle: "Частые Вопросы", faqSub: "Быстрые ответы о приватности, настройке и совместимых принтерах.",
+        q1t: "Нужен ли режим LAN-Only или Bambu Studio?", q1d: "Нет. Приложение подключается напрямую по локальному TLS-порту 6000 без режима LAN-Only.",
+        q2t: "Отправляются ли данные в интернет?", q2d: "Никогда. Видео и коды доступа остаются на 100% в вашей локальной сети без телеметрии.",
+        q3t: "Как работает автонастройка при первом запуске?", q3d: "При первом запуске читается Bambu Studio и сканируется локальный порт 6000 (~1.5с) для автосохранения IP.",
+        portalCta: "Портал Программ HaYTooL — Все Мои Приложения", footerPortal: "Портал Программ", footerReleases: "Релизы",
         pillRust: "~1.8 МБ Чистый Rust", pillOffline: "Без Интернета", pillRam: "Минимум RAM и CPU",
         heroLead: "Смотрите камеру Bambu Lab P1S/P1P/A1 без запуска Bambu Studio и без режима LAN-Only — в быстром безрамочном приложении на Rust.",
         ctaDownload: "Скачать для Windows и Linux", ctaSource: "Исходный код (GitHub)",
