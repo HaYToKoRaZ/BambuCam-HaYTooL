@@ -337,13 +337,14 @@ fn handle_client(
                 return;
             };
             match serde_json::from_slice::<SdPathPayload>(&body) {
-                Ok(p) => match manager.sd_download(
+                Ok(p) => match manager.sd_start_download(
                     &p.path.unwrap_or_default(),
                     p.size.unwrap_or(0),
                     p.open.unwrap_or(false),
                 ) {
                     Ok((name, full, cached)) => send_json(&mut stream, 200, "OK", &json!({
                         "ok": true,
+                        "started": !cached,
                         "filename": name,
                         "path": full,
                         "cached": cached

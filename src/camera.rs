@@ -241,9 +241,14 @@ pub struct ConfigUpdate {
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct DownloadProgress {
     pub active: bool,
+    pub done: bool,
+    pub cached: bool,
+    pub open_after: bool,
     pub filename: String,
+    pub saved_path: String,
     pub downloaded: u64,
     pub total: u64,
+    pub error: String,
 }
 
 pub struct CameraManager {
@@ -893,8 +898,8 @@ impl CameraManager {
         self.download_progress.lock().unwrap().clone()
     }
 
-    pub fn sd_download(
-        &self,
+    pub fn sd_start_download(
+        self: &Arc<Self>,
         remote_path: &str,
         expected_size: u64,
         open_after: bool,
@@ -926,56 +931,84 @@ impl CameraManager {
         let dest_dir = snap_dir.join("sd_downloads");
         let dest_path = dest_dir.join(&file_name);
 
-        // Izle istendiyse ve dosya yerelde zaten tam olarak mevcutsa hemen sistemde ac
-        if open_after {
-            if let Ok(meta) = fs::metadata(&dest_path) {
-                let len = meta.len();
-                if len > 0 && (expected_size == 0 || len == expected_size) {
+        // Ayni dosya yerelde zaten eksiksiz mevcutsa tekrar indirme!
+        if let Ok(meta) = fs::metadata(&dest_path) {
+            let len = meta.len();
+            if len > 0 && (expected_size == 0 || len == expected_size) {
+                if open_after {
                     open_path_in_os(&dest_path);
-                    return Ok((file_name, dest_path.to_string_lossy().into_owned(), true));
                 }
+                return Ok((file_name, dest_path.to_string_lossy().into_owned(), true));
             }
         }
 
         {
             let mut p = self.download_progress.lock().unwrap();
+            if p.active {
+                return Err(format!("Baska bir indirme suruyor: {}", p.filename));
+            }
             p.active = true;
+            p.done = false;
+            p.cached = false;
+            p.open_after = open_after;
             p.filename = file_name.clone();
+            p.saved_path.clear();
             p.downloaded = 0;
             p.total = expected_size;
+            p.error.clear();
         }
 
-        let prog = self.download_progress.clone();
-        let res = {
-            let _guard = self.ftps_lock.lock().unwrap();
-            crate::ftps::download_file_with_progress(
-                &ip,
-                &access_code,
-                remote_path,
-                &snap_dir,
-                move |bytes| {
-                    if let Ok(mut p) = prog.lock() {
-                        p.downloaded = bytes;
+        let mgr = Arc::clone(self);
+        let remote = remote_path.to_string();
+        let fname = file_name.clone();
+        thread::spawn(move || {
+            let prog = mgr.download_progress.clone();
+            let res = {
+                let _guard = mgr.ftps_lock.lock().unwrap();
+                crate::ftps::download_file_with_progress(
+                    &ip,
+                    &access_code,
+                    &remote,
+                    &snap_dir,
+                    move |bytes| {
+                        if let Ok(mut p) = prog.lock() {
+                            p.downloaded = bytes;
+                        }
+                    },
+                )
+            };
+            match res {
+                Ok((_, full)) => {
+                    if open_after {
+                        open_path_in_os(std::path::Path::new(&full));
                     }
-                },
-            )
-        };
+                    let mut p = mgr.download_progress.lock().unwrap();
+                    p.active = false;
+                    p.done = true;
+                    p.saved_path = full;
+                    if p.total > 0 {
+                        p.downloaded = p.total;
+                    }
+                }
+                Err(err) => {
+                    let mut p = mgr.download_progress.lock().unwrap();
+                    p.active = false;
+                    p.done = true;
+                    p.error = err;
+                }
+            }
+        });
 
-        {
-            let mut p = self.download_progress.lock().unwrap();
-            p.active = false;
-        }
-
-        let (name, full) = res?;
-        if open_after {
-            open_path_in_os(std::path::Path::new(&full));
-        }
-        Ok((name, full, false))
+        Ok((fname, dest_path.to_string_lossy().into_owned(), false))
     }
 
     pub fn sd_thumb(&self, remote_path: &str) -> Result<Vec<u8>, String> {
         if let Some(cached) = self.thumb_cache.lock().unwrap().get(remote_path).cloned() {
             return Ok(cached);
+        }
+        // Aktif indirme varken thumbnail istekleri tarayici baglanti havuzunu tikamasin
+        if self.download_progress.lock().unwrap().active {
+            return Err("Indirme suruyor".to_string());
         }
         let (ip, code, allowed) = {
             let cfg = self.cfg.lock().unwrap();

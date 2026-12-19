@@ -1818,14 +1818,17 @@ body[data-color-mode="light"] .sd-pathbar {
 
 .sd-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   padding-right: 4px;
 }
 
 .sd-row {
+  flex: none;
+  min-height: 46px;
   display: flex;
   align-items: center;
   gap: 10px;

@@ -226,25 +226,6 @@ window.BambuPrinterExtras = (function () {
     });
   }
 
-  function startDownloadPolling(fallbackName, fallbackTotal) {
-    stopDownloadPolling();
-    setDownloadBars(true, "İndiriliyor: " + fallbackName, "Başlatılıyor...", 2);
-    dlPollTimer = setInterval(async () => {
-      try {
-        const res = await fetch("/api/sd/download/progress", { cache: "no-store" });
-        if (!res.ok) return;
-        const p = await res.json();
-        if (!p.active) return;
-        const total = p.total || fallbackTotal || 0;
-        const pct = total > 0 ? Math.min(100, Math.round((p.downloaded / total) * 100)) : 50;
-        const stat = total > 0
-          ? formatBytes(p.downloaded) + " / " + formatBytes(total) + " (%" + pct + ")"
-          : formatBytes(p.downloaded);
-        setDownloadBars(true, "İndiriliyor: " + (p.filename || fallbackName), stat, pct);
-      } catch (_) {}
-    }, 220);
-  }
-
   function stopDownloadPolling() {
     if (dlPollTimer) {
       clearInterval(dlPollTimer);
@@ -260,29 +241,71 @@ window.BambuPrinterExtras = (function () {
       triggerBtn.disabled = true;
       triggerBtn.textContent = openAfter ? "Açılıyor..." : "İndiriliyor...";
     }
-    startDownloadPolling(item.name, item.size || 0);
+
     const res = await postJson("/api/sd/download", {
       path: item.path,
       size: item.size || 0,
       open: Boolean(openAfter),
     });
-    stopDownloadPolling();
-    if (triggerBtn) {
-      triggerBtn.disabled = false;
-      triggerBtn.textContent = origText;
+
+    if (!res.ok) {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = origText;
+      }
+      if (hooks) hooks.showToast(res.data.error || "İndirme başlatılamadı.", false);
+      return;
     }
-    if (res.ok) {
+
+    // Zaten yerelde eksiksiz indirilmisse tekrar indirme!
+    if (res.data.cached) {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = origText;
+      }
       if (hooks) {
         const msg = openAfter
-          ? (res.data.cached
-              ? "Yerel kopyadan açıldı: " + res.data.filename
-              : "İndirildi ve sistemde açıldı: sd_downloads/" + res.data.filename)
-          : "İndirildi: sd_downloads/" + res.data.filename;
+          ? "Zaten indirilmiş — sistemde açıldı: " + res.data.filename
+          : "Zaten indirilmiş: sd_downloads/" + res.data.filename;
         hooks.showToast(msg, true);
       }
-    } else if (hooks) {
-      hooks.showToast(res.data.error || "İndirme başarısız.", false);
+      return;
     }
+
+    // Asenkron indirme basladi — 200ms aralikla gercek zamanli ilerlemeyi izle
+    stopDownloadPolling();
+    const fallbackTotal = item.size || 0;
+    setDownloadBars(true, "İndiriliyor: " + item.name, "0 B / " + formatBytes(fallbackTotal) + " (%0)", 0);
+
+    dlPollTimer = setInterval(async () => {
+      try {
+        const pRes = await fetch("/api/sd/download/progress", { cache: "no-store" });
+        if (!pRes.ok) return;
+        const p = await pRes.json();
+        const total = p.total || fallbackTotal || 0;
+        const pct = total > 0 ? Math.min(100, Math.round((p.downloaded / total) * 100)) : 50;
+        const stat = total > 0
+          ? formatBytes(p.downloaded) + " / " + formatBytes(total) + " (%" + pct + ")"
+          : formatBytes(p.downloaded);
+        setDownloadBars(true, "İndiriliyor: " + (p.filename || item.name), stat, pct);
+
+        if (!p.active && p.done) {
+          stopDownloadPolling();
+          if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.textContent = origText;
+          }
+          if (p.error) {
+            if (hooks) hooks.showToast(p.error, false);
+          } else if (hooks) {
+            const msg = p.open_after
+              ? "İndirildi ve sistemde açıldı: sd_downloads/" + p.filename
+              : "İndirildi: sd_downloads/" + p.filename;
+            hooks.showToast(msg, true);
+          }
+        }
+      } catch (_) {}
+    }, 200);
   }
 
   // =========================================================================
