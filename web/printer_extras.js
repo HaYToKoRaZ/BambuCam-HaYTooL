@@ -21,7 +21,279 @@ window.BambuPrinterExtras = (function () {
   let tlVideosCache = [];
   let tlThumbMapCache = new Map();
   let dlPollTimer = null;
+  let curLang = "en";
   let hooks = null;
+
+  const EXTRAS_I18N = {
+    tr: {
+      sdTitle: "SD / Hafıza Kartı",
+      tlTitle: "SD Timelapse Galerisi",
+      folderBtn: "📂 Klasör",
+      refresh: "Yenile",
+      cards: "⊞ Kartlar",
+      list: "☰ Liste",
+      up: "⬆ Üst",
+      root: "💾 Kök",
+      searchPh: "Dosya ara...",
+      colName: "Ad",
+      colSize: "Boyut",
+      colDate: "Tarih",
+      colAct: "İşlem",
+      dirLbl: "Klasör",
+      openBtn: "Aç →",
+      watchBtn: "▶ İzle",
+      dlBtn: "İndir",
+      delBtn: "Sil",
+      confirmDel: "Emin misin?",
+      reading: "Okunuyor...",
+      items: "öğe",
+      videos: "video",
+      moreItems: "Daha Fazla Göster",
+      noMatch: "Aramayla eşleşen dosya yok.",
+      emptyDir: "Bu klasörde dosya yok.",
+      emptyTl: "SD karttaki /timelapse klasöründe henüz video yok.",
+      downloading: "İndiriliyor:",
+      opening: "Açılıyor...",
+      cachedOpen: "Zaten indirilmiş — sistemde açıldı:",
+      cachedDl: "Zaten indirilmiş:",
+      doneOpen: "İndirildi ve sistemde açıldı:",
+      doneDl: "İndirildi:",
+      lightOn: "Kabin ışığı açıldı.",
+      lightOff: "Kabin ışığı kapatıldı.",
+      tipLight: "Kabin Işığı (L)",
+      tipCtrl: "Yazıcı Kontrolleri",
+      tipTl: "SD Timelapse Galerisi",
+      tipSd: "SD / Hafıza Kartı (FTPS)",
+    },
+    en: {
+      sdTitle: "SD / Memory Card",
+      tlTitle: "SD Timelapse Gallery",
+      folderBtn: "📂 Folder",
+      refresh: "Refresh",
+      cards: "⊞ Cards",
+      list: "☰ List",
+      up: "⬆ Up",
+      root: "💾 Root",
+      searchPh: "Search files...",
+      colName: "Name",
+      colSize: "Size",
+      colDate: "Date",
+      colAct: "Actions",
+      dirLbl: "Folder",
+      openBtn: "Open →",
+      watchBtn: "▶ Watch",
+      dlBtn: "Download",
+      delBtn: "Delete",
+      confirmDel: "Sure?",
+      reading: "Loading...",
+      items: "items",
+      videos: "videos",
+      moreItems: "Show More",
+      noMatch: "No matching files.",
+      emptyDir: "This folder is empty.",
+      emptyTl: "No videos in /timelapse on SD card yet.",
+      downloading: "Downloading:",
+      opening: "Opening...",
+      cachedOpen: "Already downloaded — opened:",
+      cachedDl: "Already downloaded:",
+      doneOpen: "Downloaded & opened:",
+      doneDl: "Downloaded:",
+      lightOn: "Chamber light turned ON.",
+      lightOff: "Chamber light turned OFF.",
+      tipLight: "Chamber Light (L)",
+      tipCtrl: "Printer Controls",
+      tipTl: "SD Timelapse Gallery",
+      tipSd: "SD / Memory Card (FTPS)",
+    },
+    de: {
+      sdTitle: "SD-Karte",
+      tlTitle: "SD-Timelapse-Galerie",
+      folderBtn: "📂 Ordner",
+      refresh: "Aktualisieren",
+      cards: "⊞ Karten",
+      list: "☰ Liste",
+      up: "⬆ Hoch",
+      root: "💾 Stamm",
+      searchPh: "Dateien suchen...",
+      colName: "Name",
+      colSize: "Größe",
+      colDate: "Datum",
+      colAct: "Aktion",
+      dirLbl: "Ordner",
+      openBtn: "Öffnen →",
+      watchBtn: "▶ Ansehen",
+      dlBtn: "Laden",
+      delBtn: "Löschen",
+      confirmDel: "Sicher?",
+      reading: "Laden...",
+      items: "Einträge",
+      videos: "Videos",
+      moreItems: "Mehr anzeigen",
+      noMatch: "Keine passenden Dateien.",
+      emptyDir: "Dieser Ordner ist leer.",
+      emptyTl: "Noch keine Videos in /timelapse.",
+      downloading: "Herunterladen:",
+      opening: "Öffnen...",
+      cachedOpen: "Bereits geladen — geöffnet:",
+      cachedDl: "Bereits geladen:",
+      doneOpen: "Geladen & geöffnet:",
+      doneDl: "Heruntergeladen:",
+      lightOn: "Kammerlicht AN.",
+      lightOff: "Kammerlicht AUS.",
+      tipLight: "Kammerlicht (L)",
+      tipCtrl: "Druckersteuerung",
+      tipTl: "SD-Timelapse-Galerie",
+      tipSd: "SD-Karte (FTPS)",
+    },
+    es: {
+      sdTitle: "Tarjeta SD",
+      tlTitle: "Galería Timelapse SD",
+      folderBtn: "📂 Carpeta",
+      refresh: "Actualizar",
+      cards: "⊞ Tarjetas",
+      list: "☰ Lista",
+      up: "⬆ Subir",
+      root: "💾 Raíz",
+      searchPh: "Buscar archivos...",
+      colName: "Nombre",
+      colSize: "Tamaño",
+      colDate: "Fecha",
+      colAct: "Acción",
+      dirLbl: "Carpeta",
+      openBtn: "Abrir →",
+      watchBtn: "▶ Ver",
+      dlBtn: "Descargar",
+      delBtn: "Borrar",
+      confirmDel: "¿Seguro?",
+      reading: "Cargando...",
+      items: "elementos",
+      videos: "videos",
+      moreItems: "Mostrar más",
+      noMatch: "Sin coincidencias.",
+      emptyDir: "Esta carpeta está vacía.",
+      emptyTl: "No hay videos en /timelapse.",
+      downloading: "Descargando:",
+      opening: "Abriendo...",
+      cachedOpen: "Ya descargado — abierto:",
+      cachedDl: "Ya descargado:",
+      doneOpen: "Descargado y abierto:",
+      doneDl: "Descargado:",
+      lightOn: "Luz de cámara ENCENDIDA.",
+      lightOff: "Luz de cámara APAGADA.",
+      tipLight: "Luz de cámara (L)",
+      tipCtrl: "Controles de impresora",
+      tipTl: "Galería Timelapse SD",
+      tipSd: "Tarjeta SD (FTPS)",
+    },
+    fr: {
+      sdTitle: "Carte SD",
+      tlTitle: "Galerie Timelapse SD",
+      folderBtn: "📂 Dossier",
+      refresh: "Actualiser",
+      cards: "⊞ Cartes",
+      list: "☰ Liste",
+      up: "⬆ Parent",
+      root: "💾 Racine",
+      searchPh: "Rechercher...",
+      colName: "Nom",
+      colSize: "Taille",
+      colDate: "Date",
+      colAct: "Action",
+      dirLbl: "Dossier",
+      openBtn: "Ouvrir →",
+      watchBtn: "▶ Lire",
+      dlBtn: "Télécharger",
+      delBtn: "Supprimer",
+      confirmDel: "Sûr ?",
+      reading: "Chargement...",
+      items: "éléments",
+      videos: "vidéos",
+      moreItems: "Afficher plus",
+      noMatch: "Aucun fichier trouvé.",
+      emptyDir: "Ce dossier est vide.",
+      emptyTl: "Aucune vidéo dans /timelapse.",
+      downloading: "Téléchargement :",
+      opening: "Ouverture...",
+      cachedOpen: "Déjà téléchargé — ouvert :",
+      cachedDl: "Déjà téléchargé :",
+      doneOpen: "Téléchargé et ouvert :",
+      doneDl: "Téléchargé :",
+      lightOn: "Lumière ALLUMÉE.",
+      lightOff: "Lumière ÉTEINTE.",
+      tipLight: "Lumière (L)",
+      tipCtrl: "Contrôles imprimante",
+      tipTl: "Galerie Timelapse SD",
+      tipSd: "Carte SD (FTPS)",
+    },
+    ru: {
+      sdTitle: "SD-карта",
+      tlTitle: "Галерея Таймлапсов SD",
+      folderBtn: "📂 Папка",
+      refresh: "Обновить",
+      cards: "⊞ Карточки",
+      list: "☰ Список",
+      up: "⬆ Вверх",
+      root: "💾 Корень",
+      searchPh: "Поиск файлов...",
+      colName: "Имя",
+      colSize: "Размер",
+      colDate: "Дата",
+      colAct: "Действие",
+      dirLbl: "Папка",
+      openBtn: "Открыть →",
+      watchBtn: "▶ Смотреть",
+      dlBtn: "Скачать",
+      delBtn: "Удалить",
+      confirmDel: "Точно?",
+      reading: "Загрузка...",
+      items: "элементов",
+      videos: "видео",
+      moreItems: "Показать ещё",
+      noMatch: "Файлы не найдены.",
+      emptyDir: "Папка пуста.",
+      emptyTl: "В /timelapse пока нет видео.",
+      downloading: "Загрузка:",
+      opening: "Открытие...",
+      cachedOpen: "Уже скачано — открыто:",
+      cachedDl: "Уже скачано:",
+      doneOpen: "Скачано и открыто:",
+      doneDl: "Скачано:",
+      lightOn: "Подсветка ВКЛ.",
+      lightOff: "Подсветка ВЫКЛ.",
+      tipLight: "Подсветка (L)",
+      tipCtrl: "Управление принтером",
+      tipTl: "Галерея Таймлапсов SD",
+      tipSd: "SD-карта (FTPS)",
+    },
+  };
+
+  function tr(key) {
+    const dict = EXTRAS_I18N[curLang] || EXTRAS_I18N.en;
+    return dict[key] || EXTRAS_I18N.en[key] || key;
+  }
+
+  function applyLanguage(langCode) {
+    curLang = EXTRAS_I18N[langCode] ? langCode : "en";
+    const sdTitleEl = document.querySelector("#sdBackdrop .modal-header h2");
+    if (sdTitleEl) sdTitleEl.textContent = tr("sdTitle");
+    const tlTitleEl = document.querySelector("#tlBackdrop .modal-header h2");
+    if (tlTitleEl) tlTitleEl.textContent = tr("tlTitle");
+    if ($("btnSdOpenFolder")) $("btnSdOpenFolder").textContent = tr("folderBtn");
+    if ($("btnTlOpenFolder")) $("btnTlOpenFolder").textContent = tr("folderBtn");
+    if ($("btnSdRefresh")) $("btnSdRefresh").textContent = tr("refresh");
+    if ($("btnTlRefresh")) $("btnTlRefresh").textContent = tr("refresh");
+    if ($("btnSdUp")) $("btnSdUp").textContent = tr("up");
+    const rootBtn = document.querySelector('[data-sd-dir="/"]');
+    if (rootBtn) rootBtn.textContent = tr("root");
+    if ($("sdSearch")) $("sdSearch").placeholder = tr("searchPh");
+    if ($("btnLight")) $("btnLight").title = tr("tipLight");
+    if ($("btnControls")) $("btnControls").title = tr("tipCtrl");
+    if ($("btnSdTimelapse")) $("btnSdTimelapse").title = tr("tipTl");
+    if ($("btnSdCard")) $("btnSdCard").title = tr("tipSd");
+    updateViewToggleBtn(effectiveSdView());
+    if (currentSdItems.length) renderSdItems();
+    if (tlVideosCache.length) renderTimelapseGallery();
+  }
 
   function isTimelapseDir(dir) {
     const clean = (dir || "").replace(/\/+$/, "");
@@ -201,7 +473,7 @@ window.BambuPrinterExtras = (function () {
   function toggleLight() {
     if (!flags.telemetryOsd && !flags.printerControls) return;
     const nextAction = lightOn ? "light_off" : "light_on";
-    sendCmd(nextAction, null, lightOn ? "Kabin ışığı kapatıldı." : "Kabin ışığı açıldı.");
+    sendCmd(nextAction, null, lightOn ? tr("lightOff") : tr("lightOn"));
   }
 
   function attachThumbZoom(el, src, caption) {
@@ -256,7 +528,7 @@ window.BambuPrinterExtras = (function () {
     const origText = triggerBtn ? triggerBtn.textContent : "";
     if (triggerBtn) {
       triggerBtn.disabled = true;
-      triggerBtn.textContent = openAfter ? "Açılıyor..." : "İndiriliyor...";
+      triggerBtn.textContent = openAfter ? tr("opening") : tr("downloading");
     }
 
     const res = await postJson("/api/sd/download", {
@@ -282,8 +554,8 @@ window.BambuPrinterExtras = (function () {
       }
       if (hooks) {
         const msg = openAfter
-          ? "Zaten indirilmiş — sistemde açıldı: " + res.data.filename
-          : "Zaten indirilmiş: sd_downloads/" + res.data.filename;
+          ? tr("cachedOpen") + " " + res.data.filename
+          : tr("cachedDl") + " sd_downloads/" + res.data.filename;
         hooks.showToast(msg, true);
       }
       return;
@@ -292,7 +564,7 @@ window.BambuPrinterExtras = (function () {
     // Asenkron indirme basladi — 200ms aralikla gercek zamanli ilerlemeyi izle
     stopDownloadPolling();
     const fallbackTotal = item.size || 0;
-    setDownloadBars(true, "İndiriliyor: " + item.name, "0 B / " + formatBytes(fallbackTotal) + " (%0)", 0);
+    setDownloadBars(true, tr("downloading") + " " + item.name, "0 B / " + formatBytes(fallbackTotal) + " (0%)", 0);
 
     dlPollTimer = setInterval(async () => {
       try {
@@ -302,9 +574,9 @@ window.BambuPrinterExtras = (function () {
         const total = p.total || fallbackTotal || 0;
         const pct = total > 0 ? Math.min(100, Math.round((p.downloaded / total) * 100)) : 50;
         const stat = total > 0
-          ? formatBytes(p.downloaded) + " / " + formatBytes(total) + " (%" + pct + ")"
+          ? formatBytes(p.downloaded) + " / " + formatBytes(total) + " (" + pct + "%)"
           : formatBytes(p.downloaded);
-        setDownloadBars(true, "İndiriliyor: " + (p.filename || item.name), stat, pct);
+        setDownloadBars(true, tr("downloading") + " " + (p.filename || item.name), stat, pct);
 
         if (!p.active && p.done) {
           stopDownloadPolling();
@@ -316,8 +588,8 @@ window.BambuPrinterExtras = (function () {
             if (hooks) hooks.showToast(p.error, false);
           } else if (hooks) {
             const msg = p.open_after
-              ? "İndirildi ve sistemde açıldı: sd_downloads/" + p.filename
-              : "İndirildi: sd_downloads/" + p.filename;
+              ? tr("doneOpen") + " sd_downloads/" + p.filename
+              : tr("doneDl") + " sd_downloads/" + p.filename;
             hooks.showToast(msg, true);
           }
         }
@@ -440,7 +712,7 @@ window.BambuPrinterExtras = (function () {
       const playBtn = document.createElement("button");
       playBtn.type = "button";
       playBtn.className = "btn sm primary";
-      playBtn.textContent = "▶ İzle";
+      playBtn.textContent = tr("watchBtn");
       playBtn.addEventListener("click", () => downloadSdItem(vid, true, playBtn));
       thumbWrap.classList.add("clickable");
       thumbWrap.addEventListener("click", () => downloadSdItem(vid, true, playBtn));
@@ -448,32 +720,32 @@ window.BambuPrinterExtras = (function () {
       const dlBtn = document.createElement("button");
       dlBtn.type = "button";
       dlBtn.className = "btn sm";
-      dlBtn.textContent = "İndir";
+      dlBtn.textContent = tr("dlBtn");
       dlBtn.addEventListener("click", () => downloadSdItem(vid, false, dlBtn));
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "btn sm danger";
-      delBtn.textContent = "Sil";
+      delBtn.textContent = tr("delBtn");
       delBtn.addEventListener("click", async () => {
         if (delBtn.getAttribute("data-armed") !== "1") {
           delBtn.setAttribute("data-armed", "1");
-          delBtn.textContent = "Emin misin?";
+          delBtn.textContent = tr("confirmDel");
           setTimeout(() => {
             delBtn.removeAttribute("data-armed");
-            delBtn.textContent = "Sil";
+            delBtn.textContent = tr("delBtn");
           }, 3500);
           return;
         }
         delBtn.disabled = true;
         const res = await postJson("/api/sd/delete", { path: vid.path });
         if (res.ok) {
-          if (hooks) hooks.showToast("Silindi: " + vid.name, true);
+          if (hooks) hooks.showToast(vid.name, true);
           loadTimelapseGallery();
         } else {
           delBtn.disabled = false;
-          delBtn.textContent = "Sil";
-          if (hooks) hooks.showToast(res.data.error || "Silinemedi.", false);
+          delBtn.textContent = tr("delBtn");
+          if (hooks) hooks.showToast(res.data.error || "Error", false);
         }
       });
 
@@ -553,7 +825,7 @@ window.BambuPrinterExtras = (function () {
     if (!btn) return;
     const inTl = isTimelapseDir(currentSdDir);
     btn.classList.toggle("hidden", !inTl);
-    btn.textContent = mode === "grid" ? "☰ Liste" : "⊞ Kartlar";
+    btn.textContent = mode === "grid" ? tr("list") : tr("cards");
   }
 
   function makeSdActionButtons(item) {
@@ -563,7 +835,7 @@ window.BambuPrinterExtras = (function () {
       const openBtn = document.createElement("button");
       openBtn.type = "button";
       openBtn.className = "btn sm";
-      openBtn.textContent = "Aç →";
+      openBtn.textContent = tr("openBtn");
       openBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         loadSdDir(item.path);
@@ -577,7 +849,7 @@ window.BambuPrinterExtras = (function () {
       const playBtn = document.createElement("button");
       playBtn.type = "button";
       playBtn.className = "btn sm primary";
-      playBtn.textContent = "▶ İzle";
+      playBtn.textContent = tr("watchBtn");
       playBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         downloadSdItem(item, true, playBtn);
@@ -588,7 +860,7 @@ window.BambuPrinterExtras = (function () {
     const dlBtn = document.createElement("button");
     dlBtn.type = "button";
     dlBtn.className = isVideo ? "btn sm" : "btn sm primary";
-    dlBtn.textContent = "İndir";
+    dlBtn.textContent = tr("dlBtn");
     dlBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       downloadSdItem(item, false, dlBtn);
@@ -597,27 +869,27 @@ window.BambuPrinterExtras = (function () {
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "btn sm danger";
-    delBtn.textContent = "Sil";
+    delBtn.textContent = tr("delBtn");
     delBtn.addEventListener("click", async (e) => {
       e.stopPropagation();
       if (delBtn.getAttribute("data-armed") !== "1") {
         delBtn.setAttribute("data-armed", "1");
-        delBtn.textContent = "Emin misin?";
+        delBtn.textContent = tr("confirmDel");
         setTimeout(() => {
           delBtn.removeAttribute("data-armed");
-          delBtn.textContent = "Sil";
+          delBtn.textContent = tr("delBtn");
         }, 3500);
         return;
       }
       delBtn.disabled = true;
       const res = await postJson("/api/sd/delete", { path: item.path });
       if (res.ok) {
-        if (hooks) hooks.showToast("Silindi: " + item.name, true);
+        if (hooks) hooks.showToast(item.name, true);
         loadSdDir(currentSdDir);
       } else {
         delBtn.disabled = false;
-        delBtn.textContent = "Sil";
-        if (hooks) hooks.showToast(res.data.error || "Silinemedi.", false);
+        delBtn.textContent = tr("delBtn");
+        if (hooks) hooks.showToast(res.data.error || "Error", false);
       }
     });
 
@@ -657,7 +929,11 @@ window.BambuPrinterExtras = (function () {
     if (mode === "list") {
       const hdr = document.createElement("div");
       hdr.className = "sd-table-head" + (hasRowThumbs ? " with-thumb" : "");
-      hdr.innerHTML = '<span></span><span>Ad</span><span class="sd-col-r">Boyut</span><span class="sd-col-r">Tarih</span><span class="sd-col-r">İşlem</span>';
+      hdr.innerHTML =
+        "<span></span><span>" + tr("colName") +
+        '</span><span class="sd-col-r">' + tr("colSize") +
+        '</span><span class="sd-col-r">' + tr("colDate") +
+        '</span><span class="sd-col-r">' + tr("colAct") + "</span>";
       listEl.appendChild(hdr);
     }
 
@@ -745,7 +1021,7 @@ window.BambuPrinterExtras = (function () {
 
       const sizeCell = document.createElement("div");
       sizeCell.className = "sd-cell sd-col-r";
-      sizeCell.textContent = item.is_dir ? "Klasör" : formatBytes(item.size);
+      sizeCell.textContent = item.is_dir ? tr("dirLbl") : formatBytes(item.size);
 
       const dateCell = document.createElement("div");
       dateCell.className = "sd-cell sd-col-r";
@@ -991,6 +1267,7 @@ window.BambuPrinterExtras = (function () {
 
   return {
     init,
+    applyLanguage,
     syncFeatureFlags,
     toggleLight,
     openSdModal,

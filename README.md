@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://github.com/HaYToKoRaZ/BambuCam-HaYTooL/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20%26%20Linux-22c55e?style=for-the-badge" alt="Download"></a>
   <a href="https://haytokoraz.github.io/BambuCam-HaYTooL/"><img src="https://img.shields.io/badge/Website-Live%20Showcase-16a34a?style=for-the-badge" alt="Website"></a>
+  <img src="https://img.shields.io/badge/No%20LAN--Only-Latest%20Firmware%2001.08%2B-22c55e?style=for-the-badge" alt="No LAN-Only">
   <img src="https://img.shields.io/badge/Rust-Single%20File%20Native-orange?style=for-the-badge" alt="Rust">
   <img src="https://img.shields.io/badge/Offline-Zero%20Internet-3b82f6?style=for-the-badge" alt="Offline">
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT">
@@ -28,7 +29,7 @@
 
 ## <img src="https://flagcdn.com/24x18/gb.png" alt="EN" width="22" /> English
 
-**BambuCam HaYTooL** is an ultra-lightweight (~1.8 MB) modular native **Rust** desktop viewer (`tao` + `wry` WebView2/WebKitGTK + `tray-icon`) to watch your **Bambu Lab P1S / P1P / A1 / A1 mini** chamber camera **without opening Bambu Studio** and **without enabling LAN-Only mode**.
+**BambuCam HaYTooL** is an ultra-lightweight (~2.1 MB) modular native **Rust** desktop viewer & companion (`tao` + `wry` WebView2/WebKitGTK + `tray-icon`) for **Bambu Lab P1S / P1P / A1 / A1 mini** — **without opening Bambu Studio**, **without enabling LAN-Only mode**, and **fully compatible with the latest Bambu Lab firmware (`01.08+`)** (Live Camera, Live Nozzle/Bed Temps, Print %, ETA, Layer Progress, 1-Click Chamber Light, and SD Card/Timelapse Gallery all work out of the box!).
 
 ### Supported Printers & Compatibility
 
@@ -123,7 +124,11 @@ cargo build --release
 
 ## <img src="https://flagcdn.com/24x18/tr.png" alt="TR" width="22" /> Türkçe
 
-**BambuCam HaYTooL**, **Bambu Lab P1S / P1P / A1 / A1 mini** yazıcı kamerasını **Bambu Studio'yu açmadan** ve **LAN-Only modunu etkinleştirmeden** izlemek için **Rust** ile modüler olarak geliştirilmiş ultra hafif (~1.8 MB), %100 yerel masaüstü uygulamasıdır.
+<p align="center">
+  <img src="assets/promo_tr.gif" alt="BambuCam HaYTooL Türkçe Tanıtım" width="840" />
+</p>
+
+**BambuCam HaYTooL**, **Bambu Lab P1S / P1P / A1 / A1 mini** yazıcı kamerasını **Bambu Studio'yu açmadan**, **LAN-Only modunu etkinleştirmeden** ve **en güncel Bambu Lab firmware sürümleriyle (`01.08+`)** sorunsuz çalıştırmak için **Rust** ile geliştirilmiş ultra hafif (~2.1 MB), %100 yerel masaüstü uygulamasıdır (Canlı Kamera, Canlı Nozul/Tabla Sıcaklıkları, Baskı %, Kalan Süre, Katman, Tek Tık Kabin Işığı ve SD Kart/Timelapse Galerisi **LAN modu açılmadan** çalışır!).
 
 ### Desteklenen Yazıcılar & Uyumluluk
 

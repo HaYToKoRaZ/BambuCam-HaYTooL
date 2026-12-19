@@ -346,6 +346,15 @@ impl CameraManager {
         self.cfg.lock().unwrap().lock_aspect_ratio
     }
 
+    pub fn effective_language(&self) -> String {
+        let lang = self.cfg.lock().unwrap().language.clone();
+        if lang == "auto" || lang.trim().is_empty() {
+            crate::config::detect_system_language().to_string()
+        } else {
+            lang
+        }
+    }
+
     pub fn window_geometry(&self) -> (u32, u32, Option<i32>, Option<i32>) {
         let cfg = self.cfg.lock().unwrap();
         (cfg.window_width, cfg.window_height, cfg.window_x, cfg.window_y)

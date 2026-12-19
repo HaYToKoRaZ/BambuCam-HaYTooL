@@ -123,6 +123,11 @@ window.BambuSettings = (function () {
         state.langPref = item.code;
         renderLangDropdown();
         if (hooks) hooks.applyTranslations();
+        const effLang = getLang();
+        if (window.BambuPrinterExtras) window.BambuPrinterExtras.applyLanguage(effLang);
+        if (window.ipc && typeof window.ipc.postMessage === "function") {
+          window.ipc.postMessage(JSON.stringify({ cmd: "set_lang", lang: effLang }));
+        }
         closeDropdowns();
         saveUiPrefs({ language: state.langPref });
       });
@@ -279,6 +284,7 @@ window.BambuSettings = (function () {
     renderPrintersUI();
     if (hooks) {
       hooks.applyTranslations();
+      if (window.BambuPrinterExtras) window.BambuPrinterExtras.applyLanguage(getLang());
       hooks.onRotatedLoaded(Boolean(cfg.rotated));
       if (cfg.auto_setup_notice) {
         hooks.showToast(cfg.auto_setup_notice, true);

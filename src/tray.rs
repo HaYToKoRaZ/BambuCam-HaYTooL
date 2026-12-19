@@ -55,19 +55,118 @@ pub fn load_icon_rgba() -> Result<(Vec<u8>, u32, u32), String> {
     Ok((img.into_raw(), w, h))
 }
 
-pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
-    let (rgba, w, h) = load_icon_rgba()?;
-    let icon = Icon::from_rgba(rgba, w, h).map_err(|e| format!("Tepsi ikonu olusturulamadi: {e}"))?;
+pub struct TrayMenuItems {
+    toggle: MenuItem,
+    open_browser: MenuItem,
+    settings: MenuItem,
+    open_sd: MenuItem,
+    open_sd_folder: MenuItem,
+    pip: MenuItem,
+    always_on_top: MenuItem,
+    snapshot: MenuItem,
+    quit: MenuItem,
+}
 
-    let item_toggle = MenuItem::new("Goster / Gizle", true, None);
-    let item_browser = MenuItem::new("Tarayicida Ac", true, None);
-    let item_settings = MenuItem::new("Ayarlar", true, None);
-    let item_sd = MenuItem::new("SD Kart Yoneticisi", true, None);
-    let item_sd_folder = MenuItem::new("SD Indirilenler (Dosya Yoneticisi)", true, None);
-    let item_pip = MenuItem::new("Mini Pencere (PiP)", true, None);
-    let item_aot = MenuItem::new("Her Zaman Ustte", true, None);
-    let item_snap = MenuItem::new("Kareyi Kaydet", true, None);
-    let item_quit = MenuItem::new("Cikis", true, None);
+impl TrayMenuItems {
+    pub fn update_language(&self, lang: &str) {
+        let l = tray_labels(lang);
+        self.toggle.set_text(l[0]);
+        self.open_browser.set_text(l[1]);
+        self.settings.set_text(l[2]);
+        self.open_sd.set_text(l[3]);
+        self.open_sd_folder.set_text(l[4]);
+        self.pip.set_text(l[5]);
+        self.always_on_top.set_text(l[6]);
+        self.snapshot.set_text(l[7]);
+        self.quit.set_text(l[8]);
+    }
+}
+
+fn tray_labels(lang: &str) -> [&'static str; 9] {
+    match lang.to_ascii_lowercase().as_str() {
+        "tr" => [
+            "🪟 Göster / Gizle",
+            "🌐 Tarayıcıda Aç",
+            "⚙️ Ayarlar",
+            "💾 SD Kart Yöneticisi",
+            "📂 SD İndirilenler (Explorer)",
+            "📺 Mini Pencere (PiP)",
+            "📌 Her Zaman Üstte",
+            "📷 Kareyi Kaydet",
+            "🚪 Çıkış",
+        ],
+        "de" => [
+            "🪟 Ein- / Ausblenden",
+            "🌐 Im Browser öffnen",
+            "⚙️ Einstellungen",
+            "💾 SD-Karten-Manager",
+            "📂 SD-Downloads (Explorer)",
+            "📺 Mini-Fenster (PiP)",
+            "📌 Immer im Vordergrund",
+            "📷 Foto speichern",
+            "🚪 Beenden",
+        ],
+        "es" => [
+            "🪟 Mostrar / Ocultar",
+            "🌐 Abrir en navegador",
+            "⚙️ Ajustes",
+            "💾 Gestor de tarjeta SD",
+            "📂 Descargas SD (Explorador)",
+            "📺 Mini ventana (PiP)",
+            "📌 Siempre visible",
+            "📷 Guardar captura",
+            "🚪 Salir",
+        ],
+        "fr" => [
+            "🪟 Afficher / Masquer",
+            "🌐 Ouvrir dans le navigateur",
+            "⚙️ Paramètres",
+            "💾 Gestionnaire carte SD",
+            "📂 Téléchargements SD",
+            "📺 Mini fenêtre (PiP)",
+            "📌 Toujours au-dessus",
+            "📷 Capturer l'image",
+            "🚪 Quitter",
+        ],
+        "ru" => [
+            "🪟 Показать / Скрыть",
+            "🌐 Открыть в браузере",
+            "⚙️ Настройки",
+            "💾 Менеджер SD-карты",
+            "📂 Загрузки SD (Проводник)",
+            "📺 Мини-окно (PiP)",
+            "📌 Поверх всех окон",
+            "📷 Сохранить кадр",
+            "🚪 Выход",
+        ],
+        _ => [
+            "🪟 Show / Hide",
+            "🌐 Open in Browser",
+            "⚙️ Settings",
+            "💾 SD Card Manager",
+            "📂 SD Downloads (Explorer)",
+            "📺 Mini Window (PiP)",
+            "📌 Always on Top",
+            "📷 Save Snapshot",
+            "🚪 Quit",
+        ],
+    }
+}
+
+pub fn create_tray_icon(lang: &str) -> Result<(TrayIcon, TrayMenuIds, TrayMenuItems), String> {
+    let (rgba, w, h) = load_icon_rgba()?;
+    let icon = Icon::from_rgba(rgba, w, h).map_err(|e| format!("Ikon yuklenemedi: {e}"))?;
+    let l = tray_labels(lang);
+
+    let item_toggle = MenuItem::new(l[0], true, None);
+    let item_browser = MenuItem::new(l[1], true, None);
+    let item_settings = MenuItem::new(l[2], true, None);
+    let item_sd = MenuItem::new(l[3], true, None);
+    let item_sd_folder = MenuItem::new(l[4], true, None);
+    let item_pip = MenuItem::new(l[5], true, None);
+    let item_aot = MenuItem::new(l[6], true, None);
+    let item_snap = MenuItem::new(l[7], true, None);
+    let item_quit = MenuItem::new(l[8], true, None);
 
     let ids = TrayMenuIds {
         toggle: item_toggle.id().clone(),
@@ -102,7 +201,19 @@ pub fn create_tray_icon() -> Result<(TrayIcon, TrayMenuIds), String> {
         .build()
         .map_err(|e| format!("Sistem tepsisi baslatilamadi: {e}"))?;
 
-    Ok((tray, ids))
+    let items = TrayMenuItems {
+        toggle: item_toggle,
+        open_browser: item_browser,
+        settings: item_settings,
+        open_sd: item_sd,
+        open_sd_folder: item_sd_folder,
+        pip: item_pip,
+        always_on_top: item_aot,
+        snapshot: item_snap,
+        quit: item_quit,
+    };
+
+    Ok((tray, ids, items))
 }
 
 pub fn install_tray_handlers<F>(ids: TrayMenuIds, dispatch: F)

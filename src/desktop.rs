@@ -40,6 +40,7 @@ enum UserEvent {
     SaveSnapshot,
     TrayHoverEnter(i32, i32),
     TrayHoverLeave,
+    UpdateTrayLang(String),
     Toast(String, bool),
     Quit,
 }
@@ -47,6 +48,7 @@ enum UserEvent {
 #[derive(Debug, Deserialize)]
 struct IpcMessage {
     cmd: String,
+    lang: Option<String>,
 }
 
 pub fn run_desktop(
@@ -113,6 +115,7 @@ pub fn run_desktop(
                     "save_snapshot" => Some(UserEvent::SaveSnapshot),
                     "open_github" => Some(UserEvent::OpenGithub),
                     "open_feedback" => Some(UserEvent::OpenFeedback),
+                    "set_lang" => msg.lang.map(UserEvent::UpdateTrayLang),
                     "quit_app" => Some(UserEvent::Quit),
                     _ => None,
                 };
@@ -147,8 +150,9 @@ pub fn run_desktop(
     let preview_url = format!("{url}preview");
     let mut preview_visible = false;
 
-    let tray_state = match create_tray_icon() {
-        Ok((tray, ids)) => {
+    let init_lang = manager.effective_language();
+    let tray_state = match create_tray_icon(&init_lang) {
+        Ok((tray, ids, items)) => {
             let tray_proxy = proxy.clone();
             install_tray_handlers(ids, move |action| {
                 let ev = match action {
@@ -166,7 +170,7 @@ pub fn run_desktop(
                 };
                 let _ = tray_proxy.send_event(ev);
             });
-            Some(tray)
+            Some((tray, items))
         }
         Err(_) => None,
     };
@@ -566,6 +570,11 @@ pub fn run_desktop(
                             let _ = pwv.load_url("about:blank");
                         }
                         preview_visible = false;
+                    }
+                }
+                UserEvent::UpdateTrayLang(lang) => {
+                    if let Some((_, items)) = &tray_state {
+                        items.update_language(&lang);
                     }
                 }
                 UserEvent::Quit => {
