@@ -5,6 +5,7 @@ mod config;
 mod desktop;
 mod protocol;
 mod server;
+mod single_instance;
 mod tray;
 
 use std::env;
@@ -13,14 +14,23 @@ use crate::camera::{CameraManager, FrameStore};
 use crate::config::{app_dir, load_config};
 use crate::desktop::run_desktop;
 use crate::server::start_server;
+use crate::single_instance::Acquired;
 
 fn main() {
+    let cli_minimized = env::args().any(|a| a == "--minimized" || a == "--tray");
+
+    // Tek kopya korumasi: zaten aciksa mevcut pencereyi one getir ve cik.
+    // `--minimized` (ornegin otomatik baslatma) ile acilan kopya mevcut pencereyi rahatsiz etmez.
+    let instance_guard = match single_instance::acquire(!cli_minimized) {
+        Acquired::Secondary => return,
+        Acquired::Primary(listener) => listener,
+    };
+
     let config_path = app_dir().join("config.json");
     let cfg = load_config(&config_path);
     let bind = cfg.bind.clone();
     let http_port = cfg.http_port;
     let fps = cfg.fps;
-    let cli_minimized = env::args().any(|a| a == "--minimized" || a == "--tray");
     let want_minimized = cli_minimized || cfg.start_minimized;
 
     let store = FrameStore::new();
@@ -44,7 +54,7 @@ fn main() {
     };
     let url = format!("http://{url_host}:{}/", server.port);
 
-    if let Err(err) = run_desktop(&url, manager, server, start_minimized) {
+    if let Err(err) = run_desktop(&url, manager, server, start_minimized, instance_guard) {
         eprintln!("Masaustu penceresi hatasi: {err}");
     }
 }

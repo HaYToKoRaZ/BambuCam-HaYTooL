@@ -16,6 +16,7 @@ use crate::tray::{create_tray_icon, install_tray_handlers, load_icon_rgba, TrayA
 #[derive(Debug)]
 enum UserEvent {
     ToggleWindow,
+    ShowWindow,
     OpenInBrowser,
     OpenSettings,
     MinimizeWindow,
@@ -45,6 +46,7 @@ pub fn run_desktop(
     manager: Arc<CameraManager>,
     server: ServerHandle,
     start_minimized: bool,
+    instance_guard: Option<std::net::TcpListener>,
 ) -> Result<(), String> {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
@@ -70,6 +72,13 @@ pub fn run_desktop(
     let data_dir = webview_data_dir();
     let _ = std::fs::create_dir_all(&data_dir);
     let mut web_context = WebContext::new(Some(data_dir));
+
+    if let Some(listener) = instance_guard {
+        let show_proxy = proxy.clone();
+        crate::single_instance::listen(listener, move || {
+            let _ = show_proxy.send_event(UserEvent::ShowWindow);
+        });
+    }
 
     let ipc_proxy = proxy.clone();
     let webview = WebViewBuilder::with_web_context(&mut web_context)
@@ -173,6 +182,13 @@ pub fn run_desktop(
                 }
             }
             Event::UserEvent(user_ev) => match user_ev {
+                UserEvent::ShowWindow => {
+                    window.set_visible(true);
+                    window.set_minimized(false);
+                    window.set_focus();
+                    is_visible = true;
+                    notify_focus(&webview, true);
+                }
                 UserEvent::ToggleWindow => {
                     if is_visible {
                         window.set_visible(false);
