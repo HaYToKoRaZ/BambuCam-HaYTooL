@@ -78,7 +78,7 @@ pub struct AppConfig {
     pub lock_aspect_ratio: bool,
     #[serde(default = "default_true")]
     pub enable_telemetry_osd: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub enable_printer_controls: bool,
     #[serde(default = "default_true")]
     pub enable_sd_card: bool,
@@ -182,7 +182,7 @@ impl Default for AppConfig {
             tray_hover_height: default_hover_height(),
             lock_aspect_ratio: true,
             enable_telemetry_osd: true,
-            enable_printer_controls: true,
+            enable_printer_controls: false,
             enable_sd_card: true,
             window_width: default_win_width(),
             window_height: default_win_height(),
@@ -425,14 +425,14 @@ fn build_bilingual_guide() -> serde_json::Value {
             "default": true
         },
         "enable_telemetry_osd": {
-            "tr": "Video üstünde canlı telemetri OSD (sıcaklık, baskı %, katman, AMS)",
-            "en": "Live telemetry OSD over video (temps, progress %, layer, AMS)",
+            "tr": "Video üstünde canlı telemetri OSD ve alt barda kabin ışığı (LAN modu gerektirmez)",
+            "en": "Live telemetry OSD over video and chamber light toggle (no LAN mode required)",
             "default": true
         },
         "enable_printer_controls": {
-            "tr": "Yazıcı kontrolleri (kabin ışığı, duraklat/durdur, hız, sıcaklık, fan)",
-            "en": "Printer controls (chamber light, pause/stop, speed, temps, fan)",
-            "default": true
+            "tr": "Gelişmiş yazıcı kontrolleri (eksen, sıcaklık, fan) — Bambu FW 01.08+ için LAN + Geliştirici Modu veya FW <= 01.07 gerekir",
+            "en": "Advanced printer controls (axis, temps, fan) — requires LAN + Developer Mode on FW 01.08+ or FW <= 01.07",
+            "default": false
         },
         "enable_sd_card": {
             "tr": "SD / Hafıza kartı yöneticisi (FTPS port 990: timelapse ve dosya indir)",

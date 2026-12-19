@@ -233,7 +233,7 @@ window.BambuSettings = (function () {
     state.trayHoverH = Number(cfg.tray_hover_height) || 260;
     state.lockAspectRatio = cfg.lock_aspect_ratio !== false;
     state.enableTelemetryOsd = cfg.enable_telemetry_osd !== false;
-    state.enablePrinterControls = cfg.enable_printer_controls !== false;
+    state.enablePrinterControls = Boolean(cfg.enable_printer_controls);
     state.enableSdCard = cfg.enable_sd_card !== false;
     state.printers = Array.isArray(cfg.printers) ? cfg.printers : [];
     state.activePrinterId = cfg.active_printer_id || "";

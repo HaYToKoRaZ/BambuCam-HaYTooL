@@ -213,6 +213,7 @@
         <button class="hud-m" type="button" id="btnExtPush" title="İleri İt">E▼</button>
       </div>
     </div>
+    <div class="hud-note">FW 01.08+: LAN + Geliştirici Modu veya FW ≤ 01.07 gerekir</div>
   </div>
 
   <!-- SD Timelapse Video Galerisi Modali (Thumbnail Kartlariyla) -->
@@ -466,15 +467,15 @@
               <div class="card-label">Yazıcı Özellikleri (MQTT &amp; FTPS)</div>
               <label class="toggle-row">
                 <div class="toggle-info">
-                  <strong>Canlı Telemetri OSD (MQTT 8883)</strong>
-                  <span>Video üstünde sıcaklık, baskı %, kalan süre, katman ve AMS bilgisini gösterir.</span>
+                  <strong>Canlı Telemetri &amp; Kabin Işığı (MQTT 8883)</strong>
+                  <span>Sol üstte sıcaklık/baskı durumu ve alt barda tek tık kabin ışığı (L) açar. LAN modu gerektirmez.</span>
                 </div>
                 <input type="checkbox" class="switch" id="chkTelemetryOsd">
               </label>
               <label class="toggle-row">
                 <div class="toggle-info">
-                  <strong>Yazıcı Kontrolleri (Işık, Duraklat, Hız, Sıcaklık)</strong>
-                  <span>Alt barda kabin ışığı (L) ve yazıcı kontrol panelini etkinleştirir.</span>
+                  <strong>Gelişmiş Yazıcı Kontrolleri (Eksen, Sıcaklık, Fan)</strong>
+                  <span>Yalnızca LAN + Geliştirici Modu (veya FW ≤ 01.07) ile çalışır; aksi halde yazıcı ekranında güvenlik uyarısı çıkar.</span>
                 </div>
                 <input type="checkbox" class="switch" id="chkPrinterControls">
               </label>

@@ -5,7 +5,7 @@ window.BambuPrinterExtras = (function () {
 
   let flags = {
     telemetryOsd: true,
-    printerControls: true,
+    printerControls: false,
     sdCard: true,
   };
   let lightOn = false;
@@ -58,7 +58,7 @@ window.BambuPrinterExtras = (function () {
   function syncFeatureFlags(next) {
     flags = {
       telemetryOsd: next.telemetryOsd !== false,
-      printerControls: next.printerControls !== false,
+      printerControls: Boolean(next.printerControls),
       sdCard: next.sdCard !== false,
     };
 
@@ -69,7 +69,8 @@ window.BambuPrinterExtras = (function () {
     const btnTl = $("btnSdTimelapse");
 
     if (osd && !flags.telemetryOsd) osd.classList.add("hidden");
-    if (btnLight) btnLight.classList.toggle("hidden", !flags.printerControls);
+    // Kabin isigi LAN modu olmadan calistigi icin telemetri veya kontrol acikken gorunur
+    if (btnLight) btnLight.classList.toggle("hidden", !(flags.telemetryOsd || flags.printerControls));
     if (btnCtrl) btnCtrl.classList.toggle("hidden", !flags.printerControls);
     if (!flags.printerControls) closeCtrlModal();
     if (btnSd) btnSd.classList.toggle("hidden", !flags.sdCard);
@@ -169,7 +170,7 @@ window.BambuPrinterExtras = (function () {
   }
 
   function toggleLight() {
-    if (!flags.printerControls) return;
+    if (!flags.telemetryOsd && !flags.printerControls) return;
     const nextAction = lightOn ? "light_off" : "light_on";
     sendCmd(nextAction, null, lightOn ? "Kabin ışığı kapatıldı." : "Kabin ışığı açıldı.");
   }

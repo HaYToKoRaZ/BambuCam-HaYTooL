@@ -845,7 +845,15 @@ impl CameraManager {
     }
 
     pub fn send_printer_command(&self, action: &str, value: Option<i64>) -> Result<(), String> {
-        let allowed = self.cfg.lock().unwrap().enable_printer_controls;
+        let is_light = matches!(action, "light_on" | "light_off");
+        let allowed = {
+            let cfg = self.cfg.lock().unwrap();
+            if is_light {
+                cfg.enable_telemetry_osd || cfg.enable_printer_controls
+            } else {
+                cfg.enable_printer_controls
+            }
+        };
         if !allowed {
             return Err("Yazici kontrolleri Ayarlar'dan kapali.".to_string());
         }
