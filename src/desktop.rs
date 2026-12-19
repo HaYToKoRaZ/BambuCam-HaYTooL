@@ -23,6 +23,7 @@ enum UserEvent {
     OpenGithub,
     OpenFeedback,
     OpenSettings,
+    ToggleLight,
     OpenSdManager,
     OpenSdFolder,
     MinimizeWindow,
@@ -159,6 +160,7 @@ pub fn run_desktop(
                     TrayAction::ToggleWindow => UserEvent::ToggleWindow,
                     TrayAction::OpenInBrowser => UserEvent::OpenInBrowser,
                     TrayAction::OpenSettings => UserEvent::OpenSettings,
+                    TrayAction::ToggleLight => UserEvent::ToggleLight,
                     TrayAction::OpenSdManager => UserEvent::OpenSdManager,
                     TrayAction::OpenSdFolder => UserEvent::OpenSdFolder,
                     TrayAction::TogglePip => UserEvent::TogglePip,
@@ -338,6 +340,9 @@ pub fn run_desktop(
                     }
                     window.set_focus();
                     let _ = webview.evaluate_script("window.__bambuOpenSettings && window.__bambuOpenSettings();");
+                }
+                UserEvent::ToggleLight => {
+                    let _ = manager.toggle_chamber_light();
                 }
                 UserEvent::OpenSdManager => {
                     if !is_visible {

@@ -1,4 +1,6 @@
-use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::{
+    Icon as MenuIcon, IconMenuItem, Menu, MenuEvent, MenuId, PredefinedMenuItem,
+};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 const ICON_DARK_TB: &[u8] = include_bytes!("../assets/icon.ico");
@@ -34,6 +36,7 @@ pub struct TrayMenuIds {
     pub toggle: MenuId,
     pub open_browser: MenuId,
     pub settings: MenuId,
+    pub toggle_light: MenuId,
     pub open_sd: MenuId,
     pub open_sd_folder: MenuId,
     pub pip: MenuId,
@@ -41,6 +44,316 @@ pub struct TrayMenuIds {
     pub snapshot: MenuId,
     pub quit: MenuId,
 }
+
+pub struct TrayMenuItems {
+    toggle: IconMenuItem,
+    open_browser: IconMenuItem,
+    settings: IconMenuItem,
+    toggle_light: IconMenuItem,
+    open_sd: IconMenuItem,
+    open_sd_folder: IconMenuItem,
+    pip: IconMenuItem,
+    always_on_top: IconMenuItem,
+    snapshot: IconMenuItem,
+    quit: IconMenuItem,
+}
+
+impl TrayMenuItems {
+    pub fn update_language(&self, lang: &str) {
+        let l = tray_labels(lang);
+        self.toggle.set_text(l[0]);
+        self.open_browser.set_text(l[1]);
+        self.settings.set_text(l[2]);
+        self.toggle_light.set_text(l[3]);
+        self.open_sd.set_text(l[4]);
+        self.open_sd_folder.set_text(l[5]);
+        self.pip.set_text(l[6]);
+        self.always_on_top.set_text(l[7]);
+        self.snapshot.set_text(l[8]);
+        self.quit.set_text(l[9]);
+    }
+}
+
+fn tray_labels(lang: &str) -> [&'static str; 10] {
+    match lang.to_ascii_lowercase().as_str() {
+        "tr" => [
+            "Göster / Gizle",
+            "Tarayıcıda Aç",
+            "Ayarlar",
+            "Kabin Işığı (Aç / Kapat)",
+            "SD Kart Yöneticisi",
+            "SD İndirilenler (Explorer)",
+            "Mini Pencere (PiP)",
+            "Her Zaman Üstte",
+            "Kareyi Kaydet",
+            "Çıkış",
+        ],
+        "de" => [
+            "Ein- / Ausblenden",
+            "Im Browser öffnen",
+            "Einstellungen",
+            "Kammerlicht (An / Aus)",
+            "SD-Karten-Manager",
+            "SD-Downloads (Explorer)",
+            "Mini-Fenster (PiP)",
+            "Immer im Vordergrund",
+            "Foto speichern",
+            "Beenden",
+        ],
+        "es" => [
+            "Mostrar / Ocultar",
+            "Abrir en navegador",
+            "Ajustes",
+            "Luz de cámara (Enc / Apag)",
+            "Gestor de tarjeta SD",
+            "Descargas SD (Explorador)",
+            "Mini ventana (PiP)",
+            "Siempre visible",
+            "Guardar captura",
+            "Salir",
+        ],
+        "fr" => [
+            "Afficher / Masquer",
+            "Ouvrir dans le navigateur",
+            "Paramètres",
+            "Lumière (Allumer / Éteindre)",
+            "Gestionnaire carte SD",
+            "Téléchargements SD",
+            "Mini fenêtre (PiP)",
+            "Toujours au-dessus",
+            "Capturer l'image",
+            "Quitter",
+        ],
+        "ru" => [
+            "Показать / Скрыть",
+            "Открыть в браузере",
+            "Настройки",
+            "Подсветка (Вкл / Выкл)",
+            "Менеджер SD-карты",
+            "Загрузки SD (Проводник)",
+            "Мини-окно (PiP)",
+            "Поверх всех окон",
+            "Сохранить кадр",
+            "Выход",
+        ],
+        _ => [
+            "Show / Hide",
+            "Open in Browser",
+            "Settings",
+            "Chamber Light (On / Off)",
+            "SD Card Manager",
+            "SD Downloads (Explorer)",
+            "Mini Window (PiP)",
+            "Always on Top",
+            "Save Snapshot",
+            "Quit",
+        ],
+    }
+}
+
+/// 16x16 temiz piksel ikonu uretip Windows'un yerel sol ikon sutununa yerlestirir (bosluk kalmaz).
+fn make_menu_icon(glyph: &[&str; 16], rgba_color: [u8; 4]) -> Option<MenuIcon> {
+    let mut buf = vec![0u8; 16 * 16 * 4];
+    for (y, row) in glyph.iter().enumerate() {
+        for (x, ch) in row.bytes().take(16).enumerate() {
+            if ch == b'#' {
+                let idx = (y * 16 + x) * 4;
+                buf[idx..idx + 4].copy_from_slice(&rgba_color);
+            }
+        }
+    }
+    MenuIcon::from_rgba(buf, 16, 16).ok()
+}
+
+const G_WINDOW: &[&str; 16] = &[
+    "................",
+    ".##############.",
+    ".##############.",
+    ".##############.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".##############.",
+    "................",
+    "................",
+];
+
+const G_GLOBE: &[&str; 16] = &[
+    "................",
+    ".....######.....",
+    "...##..##..##...",
+    "..#...#..#...#..",
+    ".#...#....#...#.",
+    ".##############.",
+    ".#...#....#...#.",
+    ".#...#....#...#.",
+    ".#...#....#...#.",
+    ".##############.",
+    ".#...#....#...#.",
+    "..#...#..#...#..",
+    "...##..##..##...",
+    ".....######.....",
+    "................",
+    "................",
+];
+
+const G_GEAR: &[&str; 16] = &[
+    "......####......",
+    "......####......",
+    "..##..####..##..",
+    ".###.######.###.",
+    "..############..",
+    "....###..###....",
+    "####..#..#..####",
+    "####........####",
+    "####........####",
+    "####..#..#..####",
+    "....###..###....",
+    "..############..",
+    ".###.######.###.",
+    "..##..####..##..",
+    "......####......",
+    "......####......",
+];
+
+const G_BULB: &[&str; 16] = &[
+    ".....######.....",
+    "...##......##...",
+    "..#..........#..",
+    "..#..........#..",
+    "..#..........#..",
+    "..#..........#..",
+    "...#........#...",
+    "....#......#....",
+    "....##....##....",
+    ".....######.....",
+    ".....######.....",
+    ".....######.....",
+    "......####......",
+    "......####......",
+    "................",
+    "................",
+];
+
+const G_SD: &[&str; 16] = &[
+    "....#########...",
+    "...##########...",
+    "..###.#.#.###...",
+    "..###.#.#.###...",
+    "..###########...",
+    "..#.........#...",
+    "..#.........#...",
+    "..#.........#...",
+    "..#.........#...",
+    "..#.........#...",
+    "..#.........#...",
+    "..#.........#...",
+    "..#.........#...",
+    "..###########...",
+    "................",
+    "................",
+];
+
+const G_FOLDER: &[&str; 16] = &[
+    "................",
+    "..#####.........",
+    ".#######........",
+    ".##############.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".##############.",
+    "................",
+    "................",
+    "................",
+];
+
+const G_PIP: &[&str; 16] = &[
+    "................",
+    ".##############.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#............#.",
+    ".#.....######.#.",
+    ".#.....######.#.",
+    ".#.....######.#.",
+    ".#.....######.#.",
+    ".#.....######.#.",
+    ".#............#.",
+    ".##############.",
+    "................",
+    "................",
+    "................",
+];
+
+const G_PIN: &[&str; 16] = &[
+    ".....######.....",
+    ".....######.....",
+    "......####......",
+    "......####......",
+    "......####......",
+    "....########....",
+    "...##########...",
+    "...##########...",
+    ".......##.......",
+    ".......##.......",
+    ".......##.......",
+    ".......##.......",
+    ".......##.......",
+    ".......##.......",
+    "................",
+    "................",
+];
+
+const G_CAM: &[&str; 16] = &[
+    "................",
+    ".....######.....",
+    "....########....",
+    ".##############.",
+    ".#............#.",
+    ".#....####....#.",
+    ".#...#....#...#.",
+    ".#...#....#...#.",
+    ".#...#....#...#.",
+    ".#....####....#.",
+    ".#............#.",
+    ".##############.",
+    "................",
+    "................",
+    "................",
+    "................",
+];
+
+const G_QUIT: &[&str; 16] = &[
+    "................",
+    "..##........##..",
+    ".###........###.",
+    "..###......###..",
+    "...###....###...",
+    "....###..###....",
+    ".....######.....",
+    "......####......",
+    ".....######.....",
+    "....###..###....",
+    "...###....###...",
+    "..###......###..",
+    ".###........###.",
+    "..##........##..",
+    "................",
+    "................",
+];
 
 pub fn load_icon_rgba() -> Result<(Vec<u8>, u32, u32), String> {
     let bytes = if is_light_taskbar() {
@@ -55,123 +368,34 @@ pub fn load_icon_rgba() -> Result<(Vec<u8>, u32, u32), String> {
     Ok((img.into_raw(), w, h))
 }
 
-pub struct TrayMenuItems {
-    toggle: MenuItem,
-    open_browser: MenuItem,
-    settings: MenuItem,
-    open_sd: MenuItem,
-    open_sd_folder: MenuItem,
-    pip: MenuItem,
-    always_on_top: MenuItem,
-    snapshot: MenuItem,
-    quit: MenuItem,
-}
-
-impl TrayMenuItems {
-    pub fn update_language(&self, lang: &str) {
-        let l = tray_labels(lang);
-        self.toggle.set_text(l[0]);
-        self.open_browser.set_text(l[1]);
-        self.settings.set_text(l[2]);
-        self.open_sd.set_text(l[3]);
-        self.open_sd_folder.set_text(l[4]);
-        self.pip.set_text(l[5]);
-        self.always_on_top.set_text(l[6]);
-        self.snapshot.set_text(l[7]);
-        self.quit.set_text(l[8]);
-    }
-}
-
-fn tray_labels(lang: &str) -> [&'static str; 9] {
-    match lang.to_ascii_lowercase().as_str() {
-        "tr" => [
-            "🪟 Göster / Gizle",
-            "🌐 Tarayıcıda Aç",
-            "⚙️ Ayarlar",
-            "💾 SD Kart Yöneticisi",
-            "📂 SD İndirilenler (Explorer)",
-            "📺 Mini Pencere (PiP)",
-            "📌 Her Zaman Üstte",
-            "📷 Kareyi Kaydet",
-            "🚪 Çıkış",
-        ],
-        "de" => [
-            "🪟 Ein- / Ausblenden",
-            "🌐 Im Browser öffnen",
-            "⚙️ Einstellungen",
-            "💾 SD-Karten-Manager",
-            "📂 SD-Downloads (Explorer)",
-            "📺 Mini-Fenster (PiP)",
-            "📌 Immer im Vordergrund",
-            "📷 Foto speichern",
-            "🚪 Beenden",
-        ],
-        "es" => [
-            "🪟 Mostrar / Ocultar",
-            "🌐 Abrir en navegador",
-            "⚙️ Ajustes",
-            "💾 Gestor de tarjeta SD",
-            "📂 Descargas SD (Explorador)",
-            "📺 Mini ventana (PiP)",
-            "📌 Siempre visible",
-            "📷 Guardar captura",
-            "🚪 Salir",
-        ],
-        "fr" => [
-            "🪟 Afficher / Masquer",
-            "🌐 Ouvrir dans le navigateur",
-            "⚙️ Paramètres",
-            "💾 Gestionnaire carte SD",
-            "📂 Téléchargements SD",
-            "📺 Mini fenêtre (PiP)",
-            "📌 Toujours au-dessus",
-            "📷 Capturer l'image",
-            "🚪 Quitter",
-        ],
-        "ru" => [
-            "🪟 Показать / Скрыть",
-            "🌐 Открыть в браузере",
-            "⚙️ Настройки",
-            "💾 Менеджер SD-карты",
-            "📂 Загрузки SD (Проводник)",
-            "📺 Мини-окно (PiP)",
-            "📌 Поверх всех окон",
-            "📷 Сохранить кадр",
-            "🚪 Выход",
-        ],
-        _ => [
-            "🪟 Show / Hide",
-            "🌐 Open in Browser",
-            "⚙️ Settings",
-            "💾 SD Card Manager",
-            "📂 SD Downloads (Explorer)",
-            "📺 Mini Window (PiP)",
-            "📌 Always on Top",
-            "📷 Save Snapshot",
-            "🚪 Quit",
-        ],
-    }
-}
-
 pub fn create_tray_icon(lang: &str) -> Result<(TrayIcon, TrayMenuIds, TrayMenuItems), String> {
     let (rgba, w, h) = load_icon_rgba()?;
-    let icon = Icon::from_rgba(rgba, w, h).map_err(|e| format!("Ikon yuklenemedi: {e}"))?;
+    let icon = Icon::from_rgba(rgba, w, h).map_err(|e| format!("Tepsi ikonu olusturulamadi: {e}"))?;
     let l = tray_labels(lang);
 
-    let item_toggle = MenuItem::new(l[0], true, None);
-    let item_browser = MenuItem::new(l[1], true, None);
-    let item_settings = MenuItem::new(l[2], true, None);
-    let item_sd = MenuItem::new(l[3], true, None);
-    let item_sd_folder = MenuItem::new(l[4], true, None);
-    let item_pip = MenuItem::new(l[5], true, None);
-    let item_aot = MenuItem::new(l[6], true, None);
-    let item_snap = MenuItem::new(l[7], true, None);
-    let item_quit = MenuItem::new(l[8], true, None);
+    let green = [34, 197, 94, 255];
+    let blue = [59, 130, 246, 255];
+    let amber = [245, 158, 11, 255];
+    let cyan = [6, 182, 212, 255];
+    let red = [239, 68, 68, 255];
+    let slate = [148, 163, 184, 255];
+
+    let item_toggle = IconMenuItem::new(l[0], true, make_menu_icon(G_WINDOW, green), None);
+    let item_browser = IconMenuItem::new(l[1], true, make_menu_icon(G_GLOBE, blue), None);
+    let item_settings = IconMenuItem::new(l[2], true, make_menu_icon(G_GEAR, slate), None);
+    let item_light = IconMenuItem::new(l[3], true, make_menu_icon(G_BULB, amber), None);
+    let item_sd = IconMenuItem::new(l[4], true, make_menu_icon(G_SD, green), None);
+    let item_sd_folder = IconMenuItem::new(l[5], true, make_menu_icon(G_FOLDER, amber), None);
+    let item_pip = IconMenuItem::new(l[6], true, make_menu_icon(G_PIP, cyan), None);
+    let item_aot = IconMenuItem::new(l[7], true, make_menu_icon(G_PIN, blue), None);
+    let item_snap = IconMenuItem::new(l[8], true, make_menu_icon(G_CAM, green), None);
+    let item_quit = IconMenuItem::new(l[9], true, make_menu_icon(G_QUIT, red), None);
 
     let ids = TrayMenuIds {
         toggle: item_toggle.id().clone(),
         open_browser: item_browser.id().clone(),
         settings: item_settings.id().clone(),
+        toggle_light: item_light.id().clone(),
         open_sd: item_sd.id().clone(),
         open_sd_folder: item_sd_folder.id().clone(),
         pip: item_pip.id().clone(),
@@ -185,6 +409,7 @@ pub fn create_tray_icon(lang: &str) -> Result<(TrayIcon, TrayMenuIds, TrayMenuIt
     let _ = menu.append(&item_browser);
     let _ = menu.append(&item_settings);
     let _ = menu.append(&PredefinedMenuItem::separator());
+    let _ = menu.append(&item_light);
     let _ = menu.append(&item_sd);
     let _ = menu.append(&item_sd_folder);
     let _ = menu.append(&PredefinedMenuItem::separator());
@@ -205,6 +430,7 @@ pub fn create_tray_icon(lang: &str) -> Result<(TrayIcon, TrayMenuIds, TrayMenuIt
         toggle: item_toggle,
         open_browser: item_browser,
         settings: item_settings,
+        toggle_light: item_light,
         open_sd: item_sd,
         open_sd_folder: item_sd_folder,
         pip: item_pip,
@@ -230,6 +456,8 @@ where
             d_menu(TrayAction::OpenInBrowser);
         } else if event.id == ids.settings {
             d_menu(TrayAction::OpenSettings);
+        } else if event.id == ids.toggle_light {
+            d_menu(TrayAction::ToggleLight);
         } else if event.id == ids.open_sd {
             d_menu(TrayAction::OpenSdManager);
         } else if event.id == ids.open_sd_folder {
@@ -276,6 +504,7 @@ pub enum TrayAction {
     ToggleWindow,
     OpenInBrowser,
     OpenSettings,
+    ToggleLight,
     OpenSdManager,
     OpenSdFolder,
     TogglePip,

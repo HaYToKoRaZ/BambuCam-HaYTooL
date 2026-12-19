@@ -870,6 +870,13 @@ impl CameraManager {
         self.mqtt.snapshot()
     }
 
+    pub fn toggle_chamber_light(&self) -> Result<bool, String> {
+        let currently_on = self.mqtt.snapshot().chamber_light_on;
+        let action = if currently_on { "light_off" } else { "light_on" };
+        self.send_printer_command(action, None)?;
+        Ok(!currently_on)
+    }
+
     pub fn send_printer_command(&self, action: &str, value: Option<i64>) -> Result<(), String> {
         let is_light = matches!(action, "light_on" | "light_off");
         let allowed = {
