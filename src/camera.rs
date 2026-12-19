@@ -244,6 +244,7 @@ pub struct CameraManager {
     store: Arc<FrameStore>,
     timelapse: Arc<TimelapseManager>,
     mqtt: Arc<crate::mqtt::MqttManager>,
+    thumb_cache: Mutex<std::collections::HashMap<String, Vec<u8>>>,
     worker_stop: Mutex<Option<Arc<AtomicBool>>>,
     auto_setup_notice: Mutex<Option<String>>,
 }
@@ -264,6 +265,7 @@ impl CameraManager {
             store,
             timelapse,
             mqtt: crate::mqtt::MqttManager::new(),
+            thumb_cache: Mutex::new(std::collections::HashMap::new()),
             worker_stop: Mutex::new(None),
             auto_setup_notice: Mutex::new(None),
         })
@@ -355,10 +357,22 @@ impl CameraManager {
                 .find(|p| p.id == cfg.active_printer_id)
                 .map(|p| p.name.clone())
                 .unwrap_or_else(|| cfg.ip.clone());
+            let mut serial = cfg.serial.trim().to_string();
+            if serial.is_empty() {
+                let custom = if cfg.bambu_conf_path.trim().is_empty() {
+                    None
+                } else {
+                    Some(cfg.bambu_conf_path.as_str())
+                };
+                let found = detect_bambu_printers(custom);
+                if found.len() == 1 {
+                    serial = found[0].serial.clone();
+                }
+            }
             (
                 cfg.ip.trim().to_string(),
                 cfg.port,
-                cfg.serial.trim().to_string(),
+                serial,
                 code,
                 src,
                 cfg.notify_connection,
@@ -873,6 +887,33 @@ impl CameraManager {
             return Err("Yazici IP ayarlanmadi.".to_string());
         }
         crate::ftps::download_file(&ip, &access_code, remote_path, &snap_dir)
+    }
+
+    pub fn sd_thumb(&self, remote_path: &str) -> Result<Vec<u8>, String> {
+        if let Some(cached) = self.thumb_cache.lock().unwrap().get(remote_path).cloned() {
+            return Ok(cached);
+        }
+        let (ip, code, allowed) = {
+            let cfg = self.cfg.lock().unwrap();
+            let (c, _) = resolve_access_code(&cfg);
+            (cfg.ip.trim().to_string(), c, cfg.enable_sd_card)
+        };
+        if !allowed {
+            return Err("SD kart ozelligi kapali.".to_string());
+        }
+        let access_code = code.ok_or_else(|| "Erisim kodu bulunamadi.".to_string())?;
+        if ip.is_empty() {
+            return Err("Yazici IP ayarlanmadi.".to_string());
+        }
+        let bytes = crate::ftps::fetch_bytes(&ip, &access_code, remote_path, 1_500_000)?;
+        if !bytes.is_empty() {
+            let mut cache = self.thumb_cache.lock().unwrap();
+            if cache.len() > 64 {
+                cache.clear();
+            }
+            cache.insert(remote_path.to_string(), bytes.clone());
+        }
+        Ok(bytes)
     }
 
     pub fn sd_delete(&self, remote_path: &str) -> Result<(), String> {

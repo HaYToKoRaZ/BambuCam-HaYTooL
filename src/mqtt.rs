@@ -169,6 +169,24 @@ impl MqttManager {
                 let pwm = ((pct as f64) * 2.55).round() as i64;
                 json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M106 P1 S{pwm}\n") } })
             }
+            "home" => json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": "G28\n" } }),
+            "move_x" => {
+                let mm = value.unwrap_or(0).clamp(-50, 50);
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 X{mm} F3000\nG90\n") } })
+            }
+            "move_y" => {
+                let mm = value.unwrap_or(0).clamp(-50, 50);
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 Y{mm} F3000\nG90\n") } })
+            }
+            "move_z" => {
+                let mm = value.unwrap_or(0).clamp(-50, 50);
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M211 S\nG91\nG0 Z{mm} F600\nG90\n") } })
+            }
+            "extrude" => {
+                let mm = value.unwrap_or(10).clamp(-50, 50);
+                json!({ "print": { "sequence_id": seq, "command": "gcode_line", "param": format!("M83\nG0 E{mm} F300\n") } })
+            }
+            "pushall" => json!({ "pushing": { "sequence_id": seq, "command": "pushall" } }),
             _ => return Err(format!("Bilinmeyen komut: {action}")),
         };
 
@@ -264,7 +282,7 @@ fn mqtt_session(
     let conn_deadline = Instant::now() + Duration::from_secs(4);
     let mut got_connack = false;
     while Instant::now() < conn_deadline && !stop.load(Ordering::SeqCst) {
-        if let Some((pkt_type, payload)) = read_mqtt_packet(&mut tls)? {
+        if let Some((pkt_type, _flags, payload)) = read_mqtt_packet(&mut tls)? {
             if pkt_type == 2 {
                 if payload.len() >= 2 && payload[1] != 0 {
                     return Err(format!("MQTT yetkilendirme reddedildi (kod {})", payload[1]));
@@ -329,12 +347,24 @@ fn mqtt_session(
         }
 
         // Gelen paketleri oku
-        if let Some((pkt_type, payload)) = read_mqtt_packet(&mut tls)? {
+        if let Some((pkt_type, flags, payload)) = read_mqtt_packet(&mut tls)? {
             if pkt_type == 3 {
-                if let Some((topic, body)) = parse_mqtt_publish(&payload) {
+                let qos = (flags >> 1) & 0x03;
+                if let Some((topic, pkt_id, body)) = parse_mqtt_publish(&payload, qos) {
+                    if qos == 1 {
+                        if let Some(id) = pkt_id {
+                            let [hi, lo] = id.to_be_bytes();
+                            let _ = tls.write_all(&[0x40, 0x02, hi, lo]); // PUBACK
+                            let _ = tls.flush();
+                        }
+                    }
                     if active_serial.is_empty() {
                         if let Some(sn) = extract_serial_from_topic(&topic) {
                             active_serial = sn;
+                            let pushall = json!({ "pushing": { "sequence_id": "0", "command": "pushall" } }).to_string();
+                            let pub_pkt = build_mqtt_publish(&format!("device/{active_serial}/request"), &pushall);
+                            let _ = tls.write_all(&pub_pkt);
+                            let _ = tls.flush();
                         }
                     }
                     if let Ok(val) = serde_json::from_slice::<Value>(body) {
@@ -537,7 +567,7 @@ fn build_mqtt_publish(topic: &str, payload: &str) -> Vec<u8> {
     pkt
 }
 
-fn read_mqtt_packet(stream: &mut TlsStream<TcpStream>) -> Result<Option<(u8, Vec<u8>)>, String> {
+fn read_mqtt_packet(stream: &mut TlsStream<TcpStream>) -> Result<Option<(u8, u8, Vec<u8>)>, String> {
     let mut header = [0u8; 1];
     match stream.read(&mut header) {
         Ok(0) => return Err("MQTT baglantisi kapandi".to_string()),
@@ -549,6 +579,7 @@ fn read_mqtt_packet(stream: &mut TlsStream<TcpStream>) -> Result<Option<(u8, Vec
     }
 
     let pkt_type = header[0] >> 4;
+    let flags = header[0] & 0x0F;
     let mut rem_len: usize = 0;
     let mut mult: usize = 1;
     for _ in 0..4 {
@@ -571,10 +602,10 @@ fn read_mqtt_packet(stream: &mut TlsStream<TcpStream>) -> Result<Option<(u8, Vec
             .read_exact(&mut payload)
             .map_err(|e| format!("MQTT govde okuma hatasi: {e}"))?;
     }
-    Ok(Some((pkt_type, payload)))
+    Ok(Some((pkt_type, flags, payload)))
 }
 
-fn parse_mqtt_publish(payload: &[u8]) -> Option<(String, &[u8])> {
+fn parse_mqtt_publish(payload: &[u8], qos: u8) -> Option<(String, Option<u16>, &[u8])> {
     if payload.len() < 2 {
         return None;
     }
@@ -583,7 +614,16 @@ fn parse_mqtt_publish(payload: &[u8]) -> Option<(String, &[u8])> {
         return None;
     }
     let topic = String::from_utf8_lossy(&payload[2..2 + tlen]).into_owned();
-    Some((topic, &payload[2 + tlen..]))
+    let mut offset = 2 + tlen;
+    let mut pkt_id = None;
+    if qos > 0 {
+        if payload.len() < offset + 2 {
+            return None;
+        }
+        pkt_id = Some(u16::from_be_bytes([payload[offset], payload[offset + 1]]));
+        offset += 2;
+    }
+    Some((topic, pkt_id, &payload[offset..]))
 }
 
 #[cfg(test)]

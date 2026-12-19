@@ -77,7 +77,6 @@ fn connect_ftps_control(ip: &str, access_code: &str) -> Result<(TlsStream<TcpStr
 
 fn read_ftp_reply(stream: &mut TlsStream<TcpStream>) -> Result<(u16, String), String> {
     let mut reader = BufReader::new(stream);
-    let mut last_line = String::new();
     let mut expected_code: Option<String> = None;
 
     loop {
@@ -99,12 +98,10 @@ fn read_ftp_reply(stream: &mut TlsStream<TcpStream>) -> Result<(u16, String), St
             } else if sep == b' ' {
                 if expected_code.is_none() || expected_code.as_deref() == Some(code_str) {
                     let code: u16 = code_str.parse().unwrap_or(0);
-                    last_line = trimmed;
-                    return Ok((code, last_line));
+                    return Ok((code, trimmed));
                 }
             }
         }
-        last_line = trimmed;
     }
 }
 
@@ -248,6 +245,32 @@ pub fn download_file(
     let _ = ftp_cmd(&mut ctrl, "QUIT", &[221]);
 
     Ok((file_name, dest_path.to_string_lossy().into_owned()))
+}
+
+pub fn fetch_bytes(ip: &str, access_code: &str, remote_path: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
+    let clean = sanitize_remote_path(remote_path)?;
+    let (mut ctrl, connector) = connect_ftps_control(ip, access_code)?;
+    let mut data = open_pasv_data(&mut ctrl, ip, &connector)?;
+    ftp_cmd(&mut ctrl, &format!("RETR {clean}"), &[150, 125])?;
+
+    let mut out = Vec::new();
+    let mut buf = [0u8; 8192];
+    loop {
+        match data.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                if out.len() + n > max_bytes {
+                    break;
+                }
+                out.extend_from_slice(&buf[..n]);
+            }
+            Err(e) => return Err(format!("Onizleme okunamadi: {e}")),
+        }
+    }
+    drop(data);
+    let _ = read_ftp_reply(&mut ctrl);
+    let _ = ftp_cmd(&mut ctrl, "QUIT", &[221]);
+    Ok(out)
 }
 
 pub fn delete_file(ip: &str, access_code: &str, remote_path: &str) -> Result<(), String> {

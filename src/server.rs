@@ -184,7 +184,11 @@ fn handle_client(
         return;
     }
     let method = parts[0];
-    let path = parts[1].split('?').next().unwrap_or("/");
+    let raw_target = parts[1];
+    let (path, query) = match raw_target.split_once('?') {
+        Some((p, q)) => (p, q),
+        None => (raw_target, ""),
+    };
 
     let mut headers = HashMap::new();
     loop {
@@ -255,6 +259,24 @@ fn handle_client(
             }
             let body = serde_json::to_vec(&manager.telemetry()).unwrap_or_default();
             send_bytes(&mut stream, 200, "OK", "application/json; charset=utf-8", &body);
+        }
+        ("GET", "/api/sd/thumb") => {
+            if !is_local_peer(peer) {
+                send_json(&mut stream, 403, "Forbidden", &json!({"error": "Sadece yerel erisim"}));
+                return;
+            }
+            let remote = extract_query_param(query, "path").unwrap_or_default();
+            match manager.sd_thumb(&remote) {
+                Ok(bytes) if !bytes.is_empty() => {
+                    let mime = if remote.to_ascii_lowercase().ends_with(".png") {
+                        "image/png"
+                    } else {
+                        "image/jpeg"
+                    };
+                    send_bytes(&mut stream, 200, "OK", mime, &bytes);
+                }
+                _ => send_bytes(&mut stream, 404, "Not Found", "text/plain; charset=utf-8", b"yok"),
+            }
         }
         ("POST", "/api/printer/command") => {
             if !is_valid_ui_post(peer, &headers) {
@@ -500,6 +522,41 @@ fn handle_client(
         }
         _ => send_bytes(&mut stream, 404, "Not Found", "text/plain; charset=utf-8", b"bulunamadi"),
     }
+}
+
+fn extract_query_param(query: &str, key: &str) -> Option<String> {
+    for pair in query.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == key {
+                return Some(percent_decode(v));
+            }
+        }
+    }
+    None
+}
+
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(val) = u8::from_str_radix(hex, 16) {
+                    out.push(val);
+                    i += 3;
+                    continue;
+                }
+            }
+        } else if bytes[i] == b'+' {
+            out.push(b' ');
+            i += 1;
+            continue;
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 fn read_json_body(

@@ -1468,64 +1468,392 @@ kbd {
   align-items: center;
 }
 
-/* Yazici Kontrolleri Popover */
-.ctrl-popover {
-  position: fixed;
-  right: 16px;
-  bottom: 62px;
-  width: 280px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
-  z-index: 75;
+/* Bambu Studio Tarzi 3 Sutunlu Yazici Kontrol Modali */
+.ctrl-modal {
+  max-width: 720px;
+}
+
+.ctrl-head-left {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  color: var(--text);
+  align-items: center;
+  gap: 10px;
 }
 
-.ctrl-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.ctrl-sub {
+.ctrl-mqtt-pill {
   font-size: 11px;
   font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-top: 2px;
 }
 
-.ctrl-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.ctrl-row .btn.active {
+.ctrl-mqtt-pill.ok {
   background: var(--accent-soft);
-  border-color: var(--accent);
   color: var(--accent);
 }
 
-.ctrl-grid {
-  display: grid;
-  grid-template-columns: 74px 1fr auto;
-  gap: 6px;
-  align-items: center;
-  font-size: 12px;
+.ctrl-mqtt-pill.err {
+  background: rgba(220, 38, 38, 0.2);
+  color: #fca5a5;
 }
 
-/* SD Kart Modali */
+.bambu-ctrl-grid {
+  display: grid;
+  grid-template-columns: 230px 1fr 140px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 680px) {
+  .bambu-ctrl-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ctrl-col {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+body[data-color-mode="light"] .ctrl-col {
+  background: #f8fafc;
+}
+
+.ctrl-stat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ctrl-stat-row.compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ctrl-stat-lbl {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ctrl-stat-val {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ctrl-stat-val strong {
+  font-size: 17px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ctrl-inline-edit {
+  display: flex;
+  gap: 6px;
+}
+
+.ctrl-inline-edit .tl-input {
+  flex: 1;
+  width: 60px;
+}
+
+.ctrl-bottom-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.ctrl-tile {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  border-radius: 9px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.ctrl-tile:hover,
+.ctrl-tile.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tile-big {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tile-sub {
+  font-size: 11px;
+}
+
+/* Dairesel XY Yon Pedi + Z Yatak */
+.ctrl-col-center {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.xy-pad {
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 70%);
+  border: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  align-items: center;
+  justify-items: center;
+  padding: 8px;
+}
+
+.xy-btn {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.xy-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.xy-y10  { grid-column: 3; grid-row: 1; }
+.xy-y1   { grid-column: 3; grid-row: 2; }
+.xy-x-10 { grid-column: 1; grid-row: 3; }
+.xy-x-1  { grid-column: 2; grid-row: 3; }
+.xy-home {
+  grid-column: 3;
+  grid-row: 3;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.xy-home:hover {
+  background: var(--accent-hover);
+  color: #ffffff;
+}
+.xy-x1   { grid-column: 4; grid-row: 3; }
+.xy-x10  { grid-column: 5; grid-row: 3; }
+.xy-y-1  { grid-column: 3; grid-row: 4; }
+.xy-y-10 { grid-column: 3; grid-row: 5; }
+
+.z-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.z-lbl {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+/* Sag Sutun: Ekstruder & Baski Aksiyonlari */
+.ctrl-col-right {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ext-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.ext-btn {
+  width: 48px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+.ext-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ext-body {
+  width: 34px;
+  height: 36px;
+  border-radius: 7px;
+  background: #e2e8f0;
+  border: 2px solid #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ext-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.ext-tip {
+  width: 12px;
+  height: 7px;
+  background: #64748b;
+  border-radius: 0 0 4px 4px;
+}
+
+.ext-lbl {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.print-acts {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* SD Timelapse Video Galerisi Modali */
+.tl-modal {
+  max-width: 780px;
+  height: 82vh;
+  max-height: 600px;
+}
+
+.tl-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  padding: 2px 4px 6px 0;
+}
+
+.tl-card {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-color-mode="light"] .tl-card {
+  background: #f8fafc;
+}
+
+.tl-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0b0f14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.tl-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tl-size-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #ffffff;
+}
+
+.tl-card-body {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tl-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tl-card-date {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.tl-card-acts {
+  display: flex;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.tl-card-acts .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Modern SD Kart Dosya Yoneticisi */
 .sd-modal {
-  max-width: 600px;
-  height: 76vh;
-  max-height: 540px;
+  max-width: 680px;
+  height: 80vh;
+  max-height: 580px;
+}
+
+.sd-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
 }
 
 .sd-tabs {
@@ -1533,7 +1861,6 @@ kbd {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
 }
 
 .sd-tabs .btn.active {
@@ -1542,8 +1869,42 @@ kbd {
   color: var(--accent);
 }
 
+.sd-search {
+  width: 190px;
+  background: #0d1014;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 12px;
+  outline: none;
+}
+
+body[data-color-mode="light"] .sd-search {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.sd-pathbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+body[data-color-mode="light"] .sd-pathbar {
+  background: #f1f5f9;
+}
+
 .sd-status {
-  margin-left: auto;
+  font-family: "Segoe UI", system-ui, sans-serif;
   font-size: 11.5px;
   color: var(--muted);
 }
@@ -1553,18 +1914,17 @@ kbd {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   padding-right: 4px;
 }
 
 .sd-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
 }
 
@@ -1572,7 +1932,24 @@ body[data-color-mode="light"] .sd-row {
   background: #f8fafc;
 }
 
+.sd-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 5px;
+  flex: none;
+  min-width: 46px;
+  text-align: center;
+}
+
+.badge-dir  { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+.badge-vid  { background: var(--accent-soft); color: var(--accent); }
+.badge-3mf  { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+.badge-img  { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+.badge-file { background: rgba(148, 163, 184, 0.2); color: var(--muted); }
+
 .sd-info {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
