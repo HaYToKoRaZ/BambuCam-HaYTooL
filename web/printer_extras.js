@@ -56,6 +56,10 @@ window.BambuPrinterExtras = (function () {
       descCtrl: "Yalnızca LAN + Geliştirici Modu (veya FW ≤ 01.07) ile çalışır; aksi halde yazıcı ekranında güvenlik uyarısı çıkar.",
       lblSd: "SD / Hafıza Kartı Yöneticisi (FTPS 990)",
       descSd: "Yazıcı SD kartındaki timelapse ve 3MF dosyalarını görüntüleyip indirmenizi sağlar.",
+      scLight: "Kabin Işığı (Aç / Kapat)",
+      scSd: "SD Kart Yöneticisi",
+      scTl: "SD Timelapse Galerisi",
+      scCtrl: "Yazıcı Kontrol HUD",
       items: "öğe",
       videos: "video",
       moreItems: "Daha Fazla Göster",
@@ -106,6 +110,10 @@ window.BambuPrinterExtras = (function () {
       descCtrl: "Requires LAN + Developer Mode (or FW ≤ 01.07); otherwise printer shows a security warning.",
       lblSd: "SD / Memory Card Manager (FTPS 990)",
       descSd: "Browse, preview and download timelapses and 3MF files from your printer's SD card.",
+      scLight: "Chamber Light (On / Off)",
+      scSd: "SD Card Manager",
+      scTl: "SD Timelapse Gallery",
+      scCtrl: "Printer Control HUD",
       items: "items",
       videos: "videos",
       moreItems: "Show More",
@@ -156,6 +164,10 @@ window.BambuPrinterExtras = (function () {
       descCtrl: "Erfordert LAN + Entwicklermodus (oder FW ≤ 01.07).",
       lblSd: "SD-Karten-Manager (FTPS 990)",
       descSd: "Timelapse-Videos und 3MF-Dateien von der SD-Karte durchsuchen und laden.",
+      scLight: "Kammerlicht (An / Aus)",
+      scSd: "SD-Karten-Manager",
+      scTl: "SD-Timelapse-Galerie",
+      scCtrl: "Druckersteuerung HUD",
       items: "Einträge",
       videos: "Videos",
       moreItems: "Mehr anzeigen",
@@ -206,6 +218,10 @@ window.BambuPrinterExtras = (function () {
       descCtrl: "Requiere modo LAN + Desarrollador (o FW ≤ 01.07).",
       lblSd: "Gestor de Tarjeta SD (FTPS 990)",
       descSd: "Explora y descarga timelapses y archivos 3MF desde la tarjeta SD.",
+      scLight: "Luz de cámara (Enc / Apag)",
+      scSd: "Gestor de Tarjeta SD",
+      scTl: "Galería Timelapse SD",
+      scCtrl: "Panel de Control HUD",
       items: "elementos",
       videos: "videos",
       moreItems: "Mostrar más",
@@ -256,6 +272,10 @@ window.BambuPrinterExtras = (function () {
       descCtrl: "Nécessite LAN + Mode Développeur (ou FW ≤ 01.07).",
       lblSd: "Gestionnaire Carte SD (FTPS 990)",
       descSd: "Parcourez et téléchargez vos timelapses et fichiers 3MF depuis la carte SD.",
+      scLight: "Lumière (Allumer / Éteindre)",
+      scSd: "Gestionnaire Carte SD",
+      scTl: "Galerie Timelapse SD",
+      scCtrl: "Contrôles HUD",
       items: "éléments",
       videos: "vidéos",
       moreItems: "Afficher plus",
@@ -306,6 +326,10 @@ window.BambuPrinterExtras = (function () {
       descCtrl: "Требуется LAN + Режим разработчика (или FW ≤ 01.07).",
       lblSd: "Менеджер SD-карты (FTPS 990)",
       descSd: "Просмотр и загрузка таймлапсов и 3MF-файлов с SD-карты принтера.",
+      scLight: "Подсветка (Вкл / Выкл)",
+      scSd: "Менеджер SD-карты",
+      scTl: "Галерея Таймлапсов SD",
+      scCtrl: "Панель Управления HUD",
       items: "элементов",
       videos: "видео",
       moreItems: "Показать ещё",
@@ -357,6 +381,10 @@ window.BambuPrinterExtras = (function () {
     if ($("descPrinterCtrl")) $("descPrinterCtrl").textContent = tr("descCtrl");
     if ($("lblSdCard")) $("lblSdCard").textContent = tr("lblSd");
     if ($("descSdCard")) $("descSdCard").textContent = tr("descSd");
+    if ($("scLblLight")) $("scLblLight").textContent = tr("scLight");
+    if ($("scLblSd")) $("scLblSd").textContent = tr("scSd");
+    if ($("scLblTl")) $("scLblTl").textContent = tr("scTl");
+    if ($("scLblCtrl")) $("scLblCtrl").textContent = tr("scCtrl");
     updateViewToggleBtn(effectiveSdView());
     if (currentSdItems.length) renderSdItems();
     if (tlVideosCache.length) renderTimelapseGallery();
@@ -1178,10 +1206,26 @@ window.BambuPrinterExtras = (function () {
   }
 
   function openSdModal(dir) {
+    if (!flags.sdCard) return;
     if ($("sdBackdrop")) {
       $("sdBackdrop").classList.remove("hidden");
       loadSdDir(dir || currentSdDir || "/timelapse");
     }
+  }
+
+  function openTlModal() {
+    if (!flags.sdCard) return;
+    if ($("tlBackdrop")) {
+      $("tlBackdrop").classList.remove("hidden");
+      loadTimelapseGallery();
+    }
+  }
+
+  function toggleCtrlModal() {
+    if (!flags.printerControls || !$("ctrlBackdrop")) return;
+    const isHidden = $("ctrlBackdrop").classList.contains("hidden");
+    $("ctrlBackdrop").classList.toggle("hidden", !isHidden);
+    if (isHidden) sendCmd("pushall", null, null);
   }
 
   function init(callbacks) {
@@ -1338,6 +1382,8 @@ window.BambuPrinterExtras = (function () {
     syncFeatureFlags,
     toggleLight,
     openSdModal,
+    openTlModal,
+    toggleCtrlModal,
     closeCtrlModal,
     closeSdModal,
     closeTlModal,

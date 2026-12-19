@@ -263,6 +263,9 @@ document.addEventListener("keydown", (e) => {
   else if (k === "m" || k === "M") { e.preventDefault(); sendIpc("minimize_window"); }
   else if (k === "h" || k === "H") { e.preventDefault(); sendIpc("close_to_tray"); }
   else if (k === "l" || k === "L") { e.preventDefault(); if (window.BambuPrinterExtras) window.BambuPrinterExtras.toggleLight(); }
+  else if (k === "d" || k === "D") { e.preventDefault(); if (window.BambuPrinterExtras) window.BambuPrinterExtras.openSdModal(); }
+  else if (k === "g" || k === "G") { e.preventDefault(); if (window.BambuPrinterExtras) window.BambuPrinterExtras.openTlModal(); }
+  else if (k === "c" || k === "C") { e.preventDefault(); if (window.BambuPrinterExtras) window.BambuPrinterExtras.toggleCtrlModal(); }
 });
 
 async function poll() {
