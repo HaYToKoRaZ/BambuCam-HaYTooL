@@ -360,23 +360,25 @@ body {
   width: 30px;
   height: 26px;
   border-radius: 6px;
-  border: none;
-  background: rgba(255, 255, 255, 0.06);
-  color: #e2e8f0;
+  border: 1px solid var(--accent-soft);
+  background: var(--accent-soft);
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .win-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--accent-hover);
+  border-color: var(--accent);
   color: #ffffff;
 }
 
 .win-btn.win-close:hover {
-  background: #dc2626;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #ffffff;
 }
 

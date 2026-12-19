@@ -4,7 +4,7 @@ window.BambuSettings = (function () {
     langPref: "auto",
     theme: "green",
     colorMode: "auto",
-    autoPauseBg: true,
+    autoPauseBg: false,
     autoResumeFg: true,
     startMinimized: false,
     autostartEnabled: false,

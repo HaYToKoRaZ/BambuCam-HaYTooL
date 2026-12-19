@@ -49,7 +49,7 @@ pub struct AppConfig {
     pub color_mode: String,
     #[serde(default)]
     pub rotated: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub auto_pause_bg: bool,
     #[serde(default = "default_true")]
     pub auto_resume_fg: bool,
@@ -161,7 +161,7 @@ impl Default for AppConfig {
             theme: default_theme(),
             color_mode: default_color_mode(),
             rotated: false,
-            auto_pause_bg: true,
+            auto_pause_bg: false,
             auto_resume_fg: true,
             start_minimized: false,
             notify_connection: true,
@@ -349,7 +349,7 @@ fn build_bilingual_guide() -> serde_json::Value {
         "auto_pause_bg": {
             "tr": "Pencere arka plandayken otomatik duraklat",
             "en": "Auto-pause stream in background",
-            "default": true
+            "default": false
         },
         "auto_resume_fg": {
             "tr": "Pencere öne gelince otomatik devam et",
